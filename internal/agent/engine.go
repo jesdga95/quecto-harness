@@ -1623,7 +1623,10 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 		// next request carries execute's prompt and tools, and the budget
 		// starts again for the work the plan describes.
 		if e.takeApproval(s) {
-			b = e.briefFor(ctx, s, cfg)
+			// The MCP tools stay the ones the turn started with, and the new
+			// mode's rules apply to them; a change saved meanwhile waits for
+			// the next turn.
+			b = e.briefWith(ctx, s, cfg, true, b.offer.MCP)
 			runner.MCPTools = mcpTable(b.offer)
 			calls = 0
 			e.estimateBase(s, a, b)
@@ -1983,7 +1986,7 @@ func (e *Engine) publishUsage(s *Session) {
 }
 
 func (e *Engine) autoAllow(s *Session, runner *tools.Runner, mode config.Mode, r *store.PermissionRecord) bool {
-	if e.perms.Evaluate(s.Project, r.Tool, r.Command, r.Path, runner.Outside(r.Path), mode) != perms.ActionAllow {
+	if e.evaluate(s, runner, r.Tool, r.Command, r.Path, mode) != perms.ActionAllow {
 		return false
 	}
 	r.Decision = "auto"
@@ -2041,6 +2044,15 @@ func (e *Engine) decide(ctx context.Context, s *Session, cfg config.Config, a co
 		e.publish(s.ID, ev("error", map[string]any{"kind": "allowlist", "message": d.Note}))
 	}
 	return d, false
+}
+
+// evaluate asks the policy about one call. An MCP call is judged as the
+// tool this turn offered under that name, never by the name alone.
+func (e *Engine) evaluate(s *Session, runner *tools.Runner, tool, command, path string, mode config.Mode) perms.Action {
+	if t, ok := runner.MCPTools[tool]; ok {
+		return e.perms.EvaluateMCP(t.Server, t.Tool, mode)
+	}
+	return e.perms.Evaluate(s.Project, tool, command, path, runner.Outside(path), mode)
 }
 
 // publishDecided closes a card that is open in the browser. The tab that
