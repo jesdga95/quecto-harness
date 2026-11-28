@@ -10,19 +10,20 @@ export type Toast = {
   kind: ToastKind;
   text: string;
   sticky: boolean;
+  path?: string;
 };
 
 let next = 1;
 
 export const toasts = $state<{ items: Toast[] }>({ items: [] });
 
-export function toast(text: string, kind: ToastKind = "error", sticky = false): number {
+export function toast(text: string, kind: ToastKind = "error", sticky = false, path?: string): number {
   const clean = text.trim();
-  const same = toasts.items.find((t) => t.text === clean && t.kind === kind);
+  const same = toasts.items.find((t) => t.text === clean && t.kind === kind && t.path === path);
   if (same) return same.id;
 
   const id = next++;
-  toasts.items = [...toasts.items, { id, kind, text: clean, sticky }];
+  toasts.items = [...toasts.items, { id, kind, text: clean, sticky, path }];
   if (!sticky) setTimeout(() => dismiss(id), 6000);
   return id;
 }

@@ -4,6 +4,7 @@
   import Warning from "phosphor-svelte/lib/WarningIcon";
   import WifiSlash from "phosphor-svelte/lib/WifiSlashIcon";
   import X from "phosphor-svelte/lib/XIcon";
+  import CopyButton from "./CopyButton.svelte";
   import { dismiss, toasts } from "../state/toast.svelte";
 </script>
 
@@ -24,7 +25,15 @@
       {:else}
         <Warning />
       {/if}
-      <p class="min-w-0 flex-1 break-words">{item.text}</p>
+      <div class="min-w-0 flex-1 break-words">
+        <p>{item.text}</p>
+        {#if item.path}
+          <div class="mt-1 flex items-center gap-1">
+            <code class="min-w-0 select-all break-all">{item.path}</code>
+            <CopyButton text={item.path} label="Copy folder path" />
+          </div>
+        {/if}
+      </div>
       <button class="toast-x" aria-label="Dismiss" onclick={() => dismiss(item.id)}>
         <X />
       </button>
