@@ -380,7 +380,7 @@ type sender struct {
 }
 
 // Steer is a message typed while a turn was running. The turn picks up the
-// ones waiting together, so the model reads them as one message.
+// ones waiting together; consecutive messages from one sender join into one.
 type Steer struct {
 	// ID names the message for as long as it waits.
 	ID          string
@@ -425,38 +425,40 @@ func (s *Session) queue(from sender, text string, attachments []store.Attachment
 	return nil
 }
 
-// takeSteers removes the waiting messages, all of them or only the one named,
-// and returns them as the single message the turn carries on with. The caller
-// holds the lock.
-func (s *Session) takeSteers(only string) (Steer, bool) {
-	var taken []*Steer
+// takeSteers removes the waiting messages, all of them or only the one named.
+// Consecutive messages from one sender join into one, so each sender's words
+// stay apart and in the order they arrived. The caller holds the lock.
+func (s *Session) takeSteers(only string) []Steer {
+	var taken []Steer
 	kept := s.steers[:0:0]
 	for _, st := range s.steers {
-		if only == "" || st.ID == only {
-			taken = append(taken, st)
-		} else {
+		if only != "" && st.ID != only {
 			kept = append(kept, st)
+			continue
 		}
-	}
-	if len(taken) == 0 {
-		return Steer{}, false
+		if n := len(taken); n > 0 && taken[n-1].From == st.From {
+			last := &taken[n-1]
+			last.Text = joinMessages(last.Text, st.Text)
+			last.Attachments = append(last.Attachments, st.Attachments...)
+			continue
+		}
+		taken = append(taken, Steer{Text: st.Text, From: st.From,
+			Attachments: append([]store.Attachment(nil), st.Attachments...)})
 	}
 	s.steers = kept
-	return joinSteers(taken), true
+	return taken
 }
 
-// joinSteers puts the messages on lines of their own. Attachments follow in
-// order, and the sender is kept only when every message has the same one.
-func joinSteers(list []*Steer) Steer {
-	out := Steer{From: list[0].From}
-	for _, st := range list {
-		out.Text = joinMessages(out.Text, st.Text)
-		out.Attachments = append(out.Attachments, st.Attachments...)
-		if st.From != out.From {
-			out.From = sender{}
-		}
+// entry is the message as the transcript keeps it. One delivered while a turn
+// runs is marked steer, so the model reads it as an update to the request.
+func (m Steer) entry(mode config.WorkMode, steer bool) store.Entry {
+	e := store.Entry{Kind: "user", Role: "user", Content: m.Text, From: m.From.Name,
+		FromSession: m.From.Session, Attachments: m.Attachments,
+		InContext: true, Visible: true, Meta: map[string]any{"mode": string(mode)}}
+	if steer {
+		e.Meta["steer"] = true
 	}
-	return out
+	return e
 }
 
 // joinMessages puts two messages on their own lines.
@@ -752,7 +754,12 @@ func (s *Session) contextMessagesUntil(a config.Agent, osName, date string, b br
 			} else if m != mode {
 				switched, mode = modeRules(m, b), m
 			}
-			msgs = append(msgs, userMessage(e, images, switched, s.features))
+			last := msgs[len(msgs)-1]
+			if e.Meta["steer"] == true && (last.Role == "tool" || last.Update) {
+				msgs = appendToolUpdate(msgs, e, images, switched, s.features)
+			} else {
+				msgs = append(msgs, userMessage(e, images, switched, s.features))
+			}
 		case "compaction":
 			// Sent above, ahead of the messages it kept.
 		case "assistant":
@@ -822,26 +829,49 @@ func modeRules(m config.WorkMode, b brief) string {
 	return prompts.ModeExecute()
 }
 
+// A change of mode keeps the update in a user message of its own.
+// Attachments, including text files, follow in a separate user message.
+func appendToolUpdate(msgs []llm.Message, e store.Entry, images map[string]llm.Part, rules string, features llm.Features) []llm.Message {
+	attachments := e.Attachments
+	e.Attachments = nil
+	update := userMessage(e, nil, rules, features)
+	update.Update = rules == ""
+	msgs = append(msgs, update)
+	files := withAttachments("", attachments, images, features)
+	if files.Content != "" || len(files.Parts) > 0 {
+		msgs = append(msgs, files)
+	}
+	return msgs
+}
+
+func messageText(e store.Entry) string {
+	if e.From != "" {
+		return prompts.Message(e.From, e.FromSession, e.Content)
+	}
+	if e.Meta["steer"] == true {
+		return prompts.Steer(e.Content)
+	}
+	return e.Content
+}
+
 // userMessage is the message as typed, with each attached text file under it
 // and each image, document and video beside it, and rules for a mode it was the first sent in
 // ahead of it. A message with an image is an array of parts, which is the only
 // shape that carries one.
 func userMessage(e store.Entry, images map[string]llm.Part, rules string, features llm.Features) llm.Message {
-	var b strings.Builder
+	text := messageText(e)
 	if rules != "" {
-		b.WriteString(rules)
-		b.WriteString("\n\n")
+		text = rules + "\n\n" + text
 	}
-	// A message from a person and one from another agent arrive on the same
-	// role, so the sender is named in the text or the model cannot tell them
-	// apart.
-	if e.From != "" {
-		b.WriteString(prompts.Message(e.From, e.FromSession, e.Content))
-	} else {
-		b.WriteString(e.Content)
-	}
+	return withAttachments(text, e.Attachments, images, features)
+}
+
+func withAttachments(text string, attachments []store.Attachment, images map[string]llm.Part, features llm.Features) llm.Message {
+	var b strings.Builder
+	b.WriteString(text)
 	var parts []llm.Part
-	for _, a := range e.Attachments {
+	for _, a := range attachments {
+		var note string
 		switch a.Kind {
 		case "image":
 			// The picture goes as a part, so the model sees it. A path is not
@@ -850,6 +880,7 @@ func userMessage(e store.Entry, images map[string]llm.Part, rules string, featur
 			if part, ok := images[a.File]; ok {
 				parts = append(parts, part)
 			}
+			continue
 		case "document", "video":
 			// A document carries its own name. One the server is not sent is
 			// named in the text, so the model knows it was attached.
@@ -857,12 +888,14 @@ func userMessage(e store.Entry, images map[string]llm.Part, rules string, featur
 				parts = append(parts, part)
 				continue
 			}
-			b.WriteString("\n\n")
-			b.WriteString(prompts.NotSent(filepath.Base(a.Path), notSentReason(a, features)))
+			note = prompts.NotSent(filepath.Base(a.Path), notSentReason(a, features))
 		default:
-			b.WriteString("\n\n")
-			b.WriteString(prompts.Attachment(a.Path, a.Content))
+			note = prompts.Attachment(a.Path, a.Content)
 		}
+		if b.Len() > 0 {
+			b.WriteString("\n\n")
+		}
+		b.WriteString(note)
 	}
 	if len(parts) == 0 {
 		return llm.Message{Role: "user", Content: b.String()}
