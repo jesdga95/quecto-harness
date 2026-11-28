@@ -757,6 +757,10 @@
   .composer:focus-within {
     border-color: var(--edge-focus);
   }
+  /* Execute is the default, so its edge stays neutral; plan mode tints it. */
+  .composer:not(.is-plan, :focus-within) {
+    border-color: var(--border);
+  }
   /* Plan mode reads files and changes none, and the field says so in its edge. */
   .composer.is-plan {
     border-color: var(--plan-edge);
@@ -2737,7 +2741,7 @@
     width: 14px;
     height: 14px;
     flex: none;
-    color: var(--accent);
+    color: var(--muted);
   }
   .plan-now {
     min-width: 0;
@@ -2794,12 +2798,13 @@
     background: transparent;
   }
   .todo .box.is-done {
-    border: 2px solid var(--ok);
-    color: var(--ok);
+    border: 2px solid var(--border-2);
+    color: var(--muted);
   }
+  /* The one live step takes the logo's brace colour. */
   .todo .box.is-doing {
-    border: 2px solid var(--accent);
-    color: var(--accent);
+    border: 2px solid var(--mark);
+    color: var(--mark);
   }
   .todo .spinner {
     padding: 2px;
