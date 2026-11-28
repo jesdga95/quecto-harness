@@ -68,6 +68,20 @@ func (r *recorder) states() []string {
 	return out
 }
 
+// waitLastState waits, bounded, until the last status published is state,
+// and returns every status published by then.
+func (r *recorder) waitLastState(t *testing.T, state string) []string {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		states := r.states()
+		if len(states) > 0 && states[len(states)-1] == state || time.Now().After(deadline) {
+			return states
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
 type harness struct {
 	engine  *Engine
 	cfg     *config.Store
@@ -283,7 +297,9 @@ func TestPlainReply(t *testing.T) {
 	if fill == 0 {
 		t.Error("fill was not computed")
 	}
-	states := h.rec.states()
+	// The session is idle before the idle status is published, so the test
+	// waits for that event rather than for the state.
+	states := h.rec.waitLastState(t, "idle")
 	// A session created by its first message has never read its model, so the
 	// turn reads it, which is the loading in the middle of the preflight.
 	want := []string{"preflight", "loading", "preflight", "streaming", "final", "idle"}
@@ -2727,7 +2743,7 @@ func mustJSON(v any) string {
 }
 
 func TestContextBreakdownIsEstimatedFromThePrompt(t *testing.T) {
-	h := newHarness(t, "stream_plain.txt", "stream_title.txt")
+	h := newHarness(t, "stream_plain_wide.txt", "stream_title.txt")
 	s := h.session(t)
 	h.engine.Send(s.ID, "what is in this project", nil)
 	waitIdle(t, s)
@@ -2758,8 +2774,8 @@ func TestContextBreakdownIsEstimatedFromThePrompt(t *testing.T) {
 	if want := schemaChars / charsPerToken; parts.Tools != want {
 		t.Errorf("tools = %d, want %d", parts.Tools, want)
 	}
-	// The turn reported 3950 prompt and 48 completion tokens.
-	if want := 3950 + 48 - parts.System - parts.Tools; parts.Messages != want {
+	// The turn reported 9950 prompt and 48 completion tokens.
+	if want := 9950 + 48 - parts.System - parts.Tools; parts.Messages != want {
 		t.Errorf("messages = %d, want %d", parts.Messages, want)
 	}
 }
@@ -2846,7 +2862,7 @@ func TestProjectRulesReachTheRequest(t *testing.T) {
 // A file that grows between turns is a different prompt, and the estimate is
 // re-taken at the next turn start rather than the old one standing.
 func TestProjectRulesReestimatedWhenTheFileGrows(t *testing.T) {
-	h := newHarness(t, "stream_plain.txt", "stream_plain.txt")
+	h := newHarness(t, "stream_plain_wide.txt", "stream_plain_wide.txt")
 	if err := os.WriteFile(filepath.Join(h.project, "AGENTS.md"), []byte(rulesMarker), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -2903,7 +2919,7 @@ func TestProjectRulesReadCaseInsensitive(t *testing.T) {
 }
 
 func TestContextBreakdownIncludesProjectRules(t *testing.T) {
-	h := newHarness(t, "stream_plain.txt")
+	h := newHarness(t, "stream_plain_wide.txt")
 	if err := os.WriteFile(filepath.Join(h.project, "AGENTS.md"), []byte(rulesMarker), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -2926,14 +2942,14 @@ func TestContextBreakdownIncludesProjectRules(t *testing.T) {
 	if want := (sysChars - baseChars) / charsPerToken; parts.Rules != want {
 		t.Errorf("rules = %d, want %d", parts.Rules, want)
 	}
-	// The turn reported 3950 prompt and 48 completion tokens.
-	if want := 3950 + 48 - parts.System - parts.Rules - parts.Tools; parts.Messages != want {
+	// The turn reported 9950 prompt and 48 completion tokens.
+	if want := 9950 + 48 - parts.System - parts.Rules - parts.Tools; parts.Messages != want {
 		t.Errorf("messages = %d, want %d", parts.Messages, want)
 	}
 }
 
 func TestProjectRulesOverTheLimitAreNotInjected(t *testing.T) {
-	h := newHarness(t, "stream_plain.txt", "stream_plain.txt")
+	h := newHarness(t, "stream_plain_wide.txt", "stream_plain_wide.txt")
 	big := bytes.Repeat([]byte("x "), (tools.MaxAttachment+2048)/2)
 	if err := os.WriteFile(filepath.Join(h.project, "AGENTS.md"), big, 0o644); err != nil {
 		t.Fatal(err)
