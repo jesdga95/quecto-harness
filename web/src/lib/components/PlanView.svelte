@@ -1,17 +1,18 @@
 <script lang="ts">
   import type { Component } from "svelte";
-  import CheckCircle from "phosphor-svelte/lib/CheckCircleIcon";
+  import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
   import Database from "phosphor-svelte/lib/DatabaseIcon";
   import FileCode from "phosphor-svelte/lib/FileCodeIcon";
   import ListNumbers from "phosphor-svelte/lib/ListNumbersIcon";
   import Question from "phosphor-svelte/lib/QuestionIcon";
+  import Robot from "phosphor-svelte/lib/RobotIcon";
   import SealCheck from "phosphor-svelte/lib/SealCheckIcon";
-  import Target from "phosphor-svelte/lib/TargetIcon";
+  import TerminalWindow from "phosphor-svelte/lib/TerminalWindowIcon";
   import TestTube from "phosphor-svelte/lib/TestTubeIcon";
+  import TreeStructure from "phosphor-svelte/lib/TreeStructureIcon";
   import Warning from "phosphor-svelte/lib/WarningIcon";
   import { escapeHtml } from "../highlight";
   import type { Plan } from "../plan";
-  import { app } from "../state/app.svelte";
 
   let { plan }: { plan: Plan } = $props();
 
@@ -29,86 +30,45 @@
     return { path: line.slice(0, at), rest: line.slice(at + 2) };
   }
 
-  // While execute carries the plan out, its todo list is these steps, so a
-  // step shows where the work has got to.
-  const status = $derived.by(() => {
-    const out = new Map<string, string>();
-    if (app.workMode !== "execute") return out;
-    for (const todo of app.todos) out.set(todo.content, todo.status);
-    return out;
-  });
-
   const lists: { key: "code" | "tests" | "validation"; label: string; icon: Component; paths: boolean }[] = [
     { key: "code", label: "Code", icon: FileCode, paths: true },
     { key: "tests", label: "Tests", icon: TestTube, paths: true },
     { key: "validation", label: "Validation", icon: SealCheck, paths: false },
   ];
-  const none = $derived(/^none\.?$/i.test(plan.migration));
+
 </script>
 
-{#snippet head(Icon: Component, label: string, count?: number, tone = "")}
-  <div class="plan-head-row">
-    <span class="plan-icon {tone}"><Icon size={15} /></span>
-    <span class="plan-title">
-      <span class="plan-label">{label}</span>
-      {#if count}<span class="num text-[12px] text-muted">{count}</span>{/if}
-    </span>
+{#snippet head(Icon: Component, label: string)}
+  <div class="plan-sh">
+    <Icon size={14} />
+    <span class="plan-label">{label}</span>
   </div>
+{/snippet}
+
+{#snippet bullets(items: string[], paths = false)}
+  <ul class="plan-items">
+    {#each items as line, i (i)}
+      {@const parts = paths ? split(line) : { path: "", rest: line }}
+      <li>
+        {#if parts.path}<span class="plan-path">{parts.path}</span>{/if}
+        <span>{@html inline(parts.rest)}</span>
+      </li>
+    {/each}
+  </ul>
 {/snippet}
 
 <div class="plan-view">
   {#if plan.goal}
-    <section>
-      {@render head(Target, "Goal")}
-      <p class="plan-body">{@html inline(plan.goal)}</p>
-    </section>
-  {/if}
-
-  {#each lists as sec (sec.key)}
-    {#if plan[sec.key].length > 0}
-      <section>
-        {@render head(sec.icon, sec.label, plan[sec.key].length)}
-        <ul class="plan-body plan-list">
-          {#each plan[sec.key] as line, i (i)}
-            {@const parts = sec.paths ? split(line) : { path: "", rest: line }}
-            <li>
-              {#if parts.path}<span class="plan-path">{parts.path}</span>{/if}
-              <span>{@html inline(parts.rest)}</span>
-            </li>
-          {/each}
-        </ul>
-      </section>
-    {/if}
-  {/each}
-
-  {#if plan.migration}
-    <section>
-      {@render head(Database, "Migration")}
-      <p class="plan-body" class:text-muted={none}>{@html inline(plan.migration)}</p>
-    </section>
-  {/if}
-
-  {#if plan.risks.length > 0}
-    <section>
-      {@render head(Warning, "Risks", plan.risks.length, "is-warn")}
-      <ul class="plan-body plan-list">
-        {#each plan.risks as line, i (i)}
-          <li><span>{@html inline(line)}</span></li>
-        {/each}
-      </ul>
-    </section>
+    <p class="plan-lede">{@html inline(plan.goal)}</p>
   {/if}
 
   {#if plan.steps.length > 0}
     <section>
-      {@render head(ListNumbers, "Steps", plan.steps.length)}
-      <ol class="plan-body plan-steps">
+      {@render head(ListNumbers, "Steps")}
+      <ol class="plan-steps">
         {#each plan.steps as step, i (i)}
-          {@const state = status.get(step) ?? ""}
-          <li class:is-done={state === "completed"} class:is-doing={state === "in_progress"}>
-            <span class="plan-step-mark">
-              {#if state === "completed"}<CheckCircle size={15} weight="fill" />{:else}{i + 1}{/if}
-            </span>
+          <li>
+            <span class="plan-box"></span>
             <span>{@html inline(step)}</span>
           </li>
         {/each}
@@ -116,14 +76,64 @@
     </section>
   {/if}
 
+  {#if plan.execution.length > 0}
+    <section>
+      {@render head(TreeStructure, "Agents")}
+      <div class="plan-agents">
+        {#each plan.execution as a (a.agent)}
+          <details class="plan-agent">
+            <summary>
+              {#if a.agent === 0}<TerminalWindow size={14} />{:else}<Robot size={14} />{/if}
+              <span class="plan-who">{a.agent === 0 ? "Main" : `Agent ${a.agent}`}</span>
+              <span class="plan-peek">
+                {#if a.files.length > 0}
+                  <span class="plan-file">{a.files[0]}</span>
+                  {#if a.files.length > 1}<span class="plan-more">+{a.files.length - 1}</span>{/if}
+                {/if}
+              </span>
+              <CaretRight class="plan-caret" size={12} />
+            </summary>
+            <div class="plan-agent-body">
+              {@html inline(a.goal)}
+              {#if a.files.length > 0}
+                <div class="plan-files">
+                  {#each a.files as file (file)}<span class="plan-file">{file}</span>{/each}
+                </div>
+              {/if}
+            </div>
+          </details>
+        {/each}
+      </div>
+    </section>
+  {/if}
+
+  {#each lists as sec (sec.key)}
+    {#if plan[sec.key].length > 0}
+      <section>
+        {@render head(sec.icon, sec.label)}
+        {@render bullets(plan[sec.key], sec.paths)}
+      </section>
+    {/if}
+  {/each}
+
+  {#if plan.migration}
+    <section>
+      {@render head(Database, "Migration")}
+      {@render bullets([plan.migration])}
+    </section>
+  {/if}
+
+  {#if plan.risks.length > 0}
+    <section>
+      {@render head(Warning, "Risks")}
+      {@render bullets(plan.risks)}
+    </section>
+  {/if}
+
   {#if plan.open.length > 0}
     <section>
-      {@render head(Question, "Open", plan.open.length)}
-      <ul class="plan-body plan-list">
-        {#each plan.open as line, i (i)}
-          <li><span>{@html inline(line)}</span></li>
-        {/each}
-      </ul>
+      {@render head(Question, "Open")}
+      {@render bullets(plan.open)}
     </section>
   {/if}
 </div>

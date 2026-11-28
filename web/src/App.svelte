@@ -88,7 +88,8 @@
     }
   }
 
-  // Plan mode colours the whole page, overlays included, so it is marked on the root.
+  // The work mode colours the whole page, overlays included, so it is marked on
+  // the root, where the mode tokens are set.
   $effect(() => {
     document.documentElement.classList.toggle("mode-plan", app.workMode === "plan");
   });

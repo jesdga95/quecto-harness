@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
+	"slices"
 	"strings"
 
 	"github.com/jesdga95/quecto-harness/internal/config"
@@ -97,15 +99,16 @@ func (s *Session) WorkMode() config.WorkMode {
 // draftPatch is a write_plan call: the sections it sends, each nil when it
 // was left out, so a section left out keeps what the draft holds.
 type draftPatch struct {
-	Title      *string   `json:"title"`
-	Goal       *string   `json:"goal"`
-	Code       *[]string `json:"code"`
-	Tests      *[]string `json:"tests"`
-	Validation *[]string `json:"validation"`
-	Migration  *string   `json:"migration"`
-	Risks      *[]string `json:"risks"`
-	Steps      *[]string `json:"steps"`
-	Open       *[]string `json:"open"`
+	Title      *string             `json:"title"`
+	Goal       *string             `json:"goal"`
+	Code       *[]string           `json:"code"`
+	Tests      *[]string           `json:"tests"`
+	Validation *[]string           `json:"validation"`
+	Migration  *string             `json:"migration"`
+	Risks      *[]string           `json:"risks"`
+	Steps      *[]string           `json:"steps"`
+	Execution  *[]store.Assignment `json:"execution"`
+	Open       *[]string           `json:"open"`
 }
 
 func parseDraft(raw json.RawMessage) (draftPatch, error) {
@@ -143,6 +146,10 @@ func (p draftPatch) merge(d *store.Plan) []string {
 	text("migration", p.Migration, &d.Migration)
 	list("risks", p.Risks, &d.Risks)
 	list("steps", p.Steps, &d.Steps)
+	if p.Execution != nil {
+		d.Execution = *p.Execution
+		wrote = append(wrote, "execution")
+	}
 	list("open", p.Open, &d.Open)
 	return wrote
 }
@@ -174,6 +181,9 @@ func missing(d store.Plan) []string {
 	if len(d.Steps) == 0 {
 		out = append(out, "steps")
 	}
+	if len(d.Execution) == 0 {
+		out = append(out, "execution")
+	}
 	return out
 }
 
@@ -193,6 +203,13 @@ func (e *Engine) writePlan(s *Session, raw json.RawMessage) (tools.Result, error
 	patch, err := parseDraft(raw)
 	if err != nil {
 		return tools.Result{}, err
+	}
+	if patch.Execution != nil {
+		checked, err := checkExecution(*patch.Execution, e.planSlots(s))
+		if err != nil {
+			return tools.Result{}, err
+		}
+		patch.Execution = &checked
 	}
 	s.mu.Lock()
 	if s.Draft == nil {
@@ -232,7 +249,7 @@ func seedTodos(p store.Plan) []store.Todo {
 func renderPlan(p store.Plan) string {
 	return prompts.Plan(prompts.PlanVars{Title: p.Title, Goal: p.Goal, Code: p.Code,
 		Tests: p.Tests, Validation: p.Validation, Migration: p.Migration, Risks: p.Risks,
-		Steps: p.Steps, Open: p.Open})
+		Steps: p.Steps, Execution: executionLines(p.Execution), Open: p.Open})
 }
 
 // submitPlan puts the draft to the user on a card and blocks the turn until it
@@ -292,7 +309,7 @@ func (e *Engine) takeApproval(s *Session) bool {
 	s.Plan = plan
 	s.Todos = seedTodos(*plan)
 	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user",
-		Content: prompts.PlanApproved(plan.Title, renderPlan(*plan)), InContext: true, Visible: true,
+		Content: prompts.PlanApproved(plan.Title, renderPlan(*plan), hasWorkers(*plan)), InContext: true, Visible: true,
 		Meta: map[string]any{"mode": string(config.WorkExecute), "kickoff": true}})
 	todos := append([]store.Todo(nil), s.Todos...)
 	s.mu.Unlock()
@@ -319,4 +336,71 @@ func (e *Engine) unavailable(s *Session, call llm.ToolCall, offer tools.Offer) s
 		InContext: true, Visible: true})
 	s.mu.Unlock()
 	return entry
+}
+
+// checkExecution validates the assignments of a plan against the number of
+// agents that can work at once, and returns them cleaned. An agent has one
+// entry, every file one owner, and agent 0 is the one that planned.
+func checkExecution(in []store.Assignment, slots int) ([]store.Assignment, error) {
+	seen := map[int]bool{}
+	owner := map[string]int{}
+	out := make([]store.Assignment, 0, len(in))
+	for _, a := range in {
+		if a.Agent < 0 || a.Agent >= slots {
+			return nil, fmt.Errorf("write_plan: agent %d is outside 0 to %d: %s", a.Agent, slots-1, slotsHint(slots))
+		}
+		if seen[a.Agent] {
+			return nil, fmt.Errorf("write_plan: agent %d has two entries: list all its files in one", a.Agent)
+		}
+		seen[a.Agent] = true
+		goal := strings.TrimSpace(a.Goal)
+		files := trimAll(a.Files)
+		// The agent that planned may own no file: its work can be to check what
+		// the others wrote.
+		if goal == "" {
+			return nil, fmt.Errorf("write_plan: agent %d needs a goal", a.Agent)
+		}
+		if len(files) == 0 && a.Agent > 0 {
+			return nil, fmt.Errorf("write_plan: agent %d needs at least one file", a.Agent)
+		}
+		for i, f := range files {
+			f = path.Clean(strings.ReplaceAll(f, "\\", "/"))
+			files[i] = f
+			key := strings.ToLower(f)
+			if other, taken := owner[key]; taken {
+				return nil, fmt.Errorf("write_plan: %s belongs to agent %d and agent %d: a file has one owner", f, other, a.Agent)
+			}
+			owner[key] = a.Agent
+		}
+		out = append(out, store.Assignment{Agent: a.Agent, Goal: goal, Files: files})
+	}
+	slices.SortFunc(out, func(x, y store.Assignment) int { return x.Agent - y.Agent })
+	return out, nil
+}
+
+func slotsHint(slots int) string {
+	if slots == 1 {
+		return "no other agent is available, so every file is agent 0's"
+	}
+	return "agent 0 is you"
+}
+
+// executionLines is the assignments of a plan as the model reads them back.
+func executionLines(in []store.Assignment) []string {
+	out := make([]string, len(in))
+	for i, a := range in {
+		out[i] = fmt.Sprintf("agent %d: %s (files: %s)", a.Agent, a.Goal, strings.Join(a.Files, ", "))
+	}
+	return out
+}
+
+// hasWorkers reports whether a plan hands files to an agent other than the one
+// that planned.
+func hasWorkers(p store.Plan) bool {
+	for _, a := range p.Execution {
+		if a.Agent > 0 {
+			return true
+		}
+	}
+	return false
 }

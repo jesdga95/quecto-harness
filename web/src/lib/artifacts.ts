@@ -4,11 +4,10 @@
 
 import type { ProjectFile, TranscriptItem } from "./api";
 import { inProject, previewOf } from "./files";
-import { planMarkdown, type Plan } from "./plan";
 
 export interface Artifact {
   id: string;
-  kind: "svg" | "page" | "file" | "plan" | "image" | "markdown";
+  kind: "svg" | "page" | "file" | "image" | "markdown";
   /** The name its source is coloured by. */
   name: string;
   source: string;
@@ -85,24 +84,4 @@ export function projectArtifacts(
       fromWrite,
     };
   });
-}
-
-/** The id of the plan's place in the panel. There is one draft per session. */
-export const PLAN_ID = "plan:draft";
-
-/** The plan draft's place in the panel, once it has a section. */
-export function planArtifacts(draft: Plan | null): Artifact[] {
-  if (!draft) return [];
-  const source = planMarkdown(draft);
-  if (!draft.title && source.trim() === "") return [];
-  return [
-    {
-      id: PLAN_ID,
-      kind: "plan",
-      name: "plan.md",
-      source,
-      complete: true,
-      title: draft.title || "Plan",
-    },
-  ];
 }

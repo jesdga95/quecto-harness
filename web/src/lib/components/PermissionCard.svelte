@@ -64,7 +64,7 @@
 
 <div class="card overflow-hidden">
   <div class="flex items-center gap-2 px-4 pt-3 text-[13px]">
-    <ShieldCheck size={15} class="text-accent" />
+    <ShieldCheck size={15} class="text-mode" />
     <span class="font-medium">
       {cardTitle(item.tool, item.agent ?? "")}
     </span>

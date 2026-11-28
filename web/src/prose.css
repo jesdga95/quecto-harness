@@ -83,7 +83,7 @@
 }
 
 .prose a {
-  color: var(--accent);
+  color: var(--mode);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -123,7 +123,7 @@
 }
 .prose input[type="checkbox"] {
   margin-right: 6px;
-  accent-color: var(--accent);
+  accent-color: var(--mode);
 }
 
 .prose blockquote {
@@ -158,7 +158,7 @@
   border: 0;
   background: none;
   font: inherit;
-  color: var(--accent);
+  color: var(--mode);
   cursor: pointer;
   vertical-align: baseline;
 }
@@ -175,7 +175,7 @@
   gap: 5px;
   padding: 1px 6px;
   border-radius: 5px;
-  background: var(--accent-bg);
+  background: var(--mode-bg);
   font-family: var(--font-mono);
   font-size: 13px;
 }
@@ -190,31 +190,20 @@
   text-underline-offset: 2px;
 }
 .md-file:focus-visible {
-  outline: 2px solid var(--edge-focus);
+  outline: 2px solid var(--mode-edge-focus);
   outline-offset: 2px;
   border-radius: 5px;
 }
 /* In a typed message the bubble already wears the chip's tint, so the chip
    takes a deeper one. */
 .bubble .md-file.is-code {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  background: color-mix(in srgb, var(--mode) 14%, transparent);
 }
 .bubble .md-file.is-code code {
   padding: 0;
   background: none;
   color: inherit;
 }
-/* Plan mode carries its colour into file links, the chip's tint with them. */
-.mode-plan .md-file {
-  color: var(--plan);
-}
-.mode-plan .md-file.is-code {
-  background: var(--plan-bg);
-}
-.mode-plan .md-file:focus-visible {
-  outline-color: var(--plan-edge-focus);
-}
-
 /* The block scrolls inside its own box, so a long line moves the code and
    leaves the width of the page alone. */
 .md-code {
@@ -332,5 +321,5 @@
   height: 0.95em;
   margin-left: 3px;
   vertical-align: -0.13em;
-  background: var(--accent);
+  background: var(--mode);
 }

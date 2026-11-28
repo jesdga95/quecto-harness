@@ -1983,6 +1983,12 @@ func (e *Engine) publishUsage(s *Session) {
 }
 
 func (e *Engine) autoAllow(s *Session, runner *tools.Runner, mode config.Mode, r *store.PermissionRecord) bool {
+	// An agent of the approved plan writes its own files without a card, and
+	// a write elsewhere is refused by the call itself.
+	if s.scope != nil && (r.Tool == "write" || r.Tool == "edit") {
+		r.Decision = "auto"
+		return true
+	}
 	if e.perms.Evaluate(s.Project, r.Tool, r.Command, r.Path, runner.Outside(r.Path), mode) != perms.ActionAllow {
 		return false
 	}
@@ -2188,9 +2194,13 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 		case "web_search":
 			res, err = runner.WebSearch(ctx, args)
 		case "write":
-			res, err = runner.WriteFile(ctx, args)
+			if err = e.inScope(s, runner, call); err == nil {
+				res, err = runner.WriteFile(ctx, args)
+			}
 		case "edit":
-			res, err = runner.ReplaceInFile(ctx, args)
+			if err = e.inScope(s, runner, call); err == nil {
+				res, err = runner.ReplaceInFile(ctx, args)
+			}
 		case "bash":
 			res, err = e.runBash(ctx, s, runner, call)
 		case "processes":

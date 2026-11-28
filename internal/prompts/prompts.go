@@ -9,7 +9,7 @@ import (
 	"text/template"
 )
 
-//go:embed system.md system_execute.md mode_plan.md mode_execute.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md
+//go:embed system.md system_execute.md mode_plan.md mode_execute.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md slot_task.md
 var files embed.FS
 
 // hasTool is the has the prompt templates take: whether the tools a turn sends
@@ -44,6 +44,7 @@ var (
 	repeatTmpl     = template.Must(template.New("repeat").Parse(mustRead("repeat.md")))
 	noteTmpl       = template.Must(template.New("note").Parse(mustRead("todo_note.md")))
 	movedTmpl      = template.Must(template.New("moved").Parse(mustRead("bash_moved.md")))
+	slotTaskTmpl   = template.Must(template.New("slot_task").Parse(mustRead("slot_task.md")))
 )
 
 func mustRead(name string) string {
@@ -144,6 +145,7 @@ type PlanVars struct {
 	Migration  string
 	Risks      []string
 	Steps      []string
+	Execution  []string
 	Open       []string
 }
 
@@ -173,15 +175,33 @@ func PlanContinue(left, total int, next string) string {
 // PlanApproved is the message that starts the turn carrying out a plan. It
 // carries the plan as Plan renders it, so the plan is in the history from the
 // point it was approved.
-func PlanApproved(title, plan string) string {
+func PlanApproved(title, plan string, execution bool) string {
 	var b strings.Builder
-	if err := approvedTmpl.Execute(&b, struct{ Title, Plan string }{title, plan}); err != nil {
+	if err := approvedTmpl.Execute(&b, struct {
+		Title, Plan string
+		Execution   bool
+	}{title, plan, execution}); err != nil {
 		panic("prompts: render plan_approved.md: " + err.Error())
 	}
 	return strings.TrimRight(b.String(), " \t\r\n")
 }
 
-// PlanCarried is an approved plan carried past the compaction that summarised
+// SlotTask is the brief of a run that takes one agent of an approved plan, in
+// front of the task the caller wrote.
+func SlotTask(agent int, goal string, files []string, task string) string {
+	var b strings.Builder
+	v := struct {
+		Agent      int
+		Goal, Task string
+		Files      []string
+	}{agent, goal, task, files}
+	if err := slotTaskTmpl.Execute(&b, v); err != nil {
+		panic("prompts: render slot_task.md: " + err.Error())
+	}
+	return strings.TrimRight(b.String(), " \t\r\n")
+}
+
+// PlanCarried is an approved plan carried past past the compaction that summarised
 // the message it was approved in.
 func PlanCarried(plan string) string {
 	var b strings.Builder
@@ -193,10 +213,15 @@ func PlanCarried(plan string) string {
 
 // ModePlan is plan mode's rules, carried in the first message sent in it.
 // canAsk and canSearch say whether ask_user_question, write_plan and
-// exit_plan_mode, and web_search, are offered.
-func ModePlan(canAsk, canSearch bool) string {
+// exit_plan_mode, and web_search, are offered. slots is how many agents the
+// plan may use at once, the planner being agent 0.
+func ModePlan(canAsk, canSearch bool, slots int) string {
 	var b strings.Builder
-	if err := modePlanTmpl.Execute(&b, struct{ CanAsk, CanSearch bool }{canAsk, canSearch}); err != nil {
+	v := struct {
+		CanAsk, CanSearch bool
+		Slots, Last       int
+	}{canAsk, canSearch, slots, slots - 1}
+	if err := modePlanTmpl.Execute(&b, v); err != nil {
 		panic("prompts: render mode_plan.md: " + err.Error())
 	}
 	return strings.TrimRight(b.String(), " \t\r\n")

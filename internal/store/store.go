@@ -150,6 +150,14 @@ type Todo struct {
 // Plan is a plan in its sections. Plan mode writes it as a draft, and once
 // approved execute mode carries it in its system prompt and its steps are what
 // the todo list started from.
+// Assignment is the work of one agent in a plan: what it is for and the files
+// it alone writes.
+type Assignment struct {
+	Agent int      `json:"agent"`
+	Goal  string   `json:"goal"`
+	Files []string `json:"files"`
+}
+
 type Plan struct {
 	Title      string   `json:"title"`
 	Goal       string   `json:"goal"`
@@ -159,7 +167,10 @@ type Plan struct {
 	Migration  string   `json:"migration"`
 	Risks      []string `json:"risks"`
 	Steps      []string `json:"steps"`
-	Open       []string `json:"open"`
+	// Execution assigns every file to an agent, agent 0 being the one that
+	// planned.
+	Execution []Assignment `json:"execution"`
+	Open      []string     `json:"open"`
 }
 
 // Session is the on-disk document. The system prompt is not in it: it is

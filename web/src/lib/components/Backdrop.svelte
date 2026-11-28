@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { app } from "../state/app.svelte";
-
   let layer = $state<HTMLDivElement | null>(null);
 
   // The light leans toward the pointer along the x axis. Only its layers move,
@@ -36,7 +34,6 @@
   });
 </script>
 
-<div class="glow" class:is-plan={app.workMode === "plan"} bind:this={layer} aria-hidden="true">
-  <div class="glow-set glow-exec"><i class="glow-band"></i><i class="glow-pool"></i></div>
-  <div class="glow-set glow-plan"><i class="glow-band"></i><i class="glow-pool"></i></div>
+<div class="glow" bind:this={layer} aria-hidden="true">
+  <div class="glow-set"><i class="glow-band"></i><i class="glow-pool"></i></div>
 </div>

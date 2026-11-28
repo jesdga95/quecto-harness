@@ -62,8 +62,7 @@
           <span class="min-w-0 flex-1">
             <span
               class="block"
-              class:text-accent={m.value === current.value && m.value === "execute"}
-              class:text-plan={m.value === current.value && m.value === "plan"}>{m.label}</span
+              class:text-mode={m.value === current.value}>{m.label}</span
             >
             <span class="block text-[12px] text-muted">{m.hint}</span>
           </span>

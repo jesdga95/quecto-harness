@@ -134,7 +134,7 @@
   onmousedown={(e) => e.preventDefault()}
 >
   <button class="quote-pop-btn" tabindex={open ? 0 : -1} onclick={quote}>
-    <Quotes size={15} weight="fill" class="text-accent" />
+    <Quotes size={15} weight="fill" class="text-mode" />
     Quote
     <span class="quote-pop-key">Q</span>
   </button>

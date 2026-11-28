@@ -1,5 +1,11 @@
 /** A plan in its sections, as the draft and the card read it. Every field is
     optional on the wire. */
+export interface Assignment {
+  agent: number;
+  goal: string;
+  files: string[];
+}
+
 export interface Plan {
   title: string;
   goal: string;
@@ -9,12 +15,26 @@ export interface Plan {
   migration: string;
   risks: string[];
   steps: string[];
+  /** Who writes which file. Agent 0 is the one that planned. */
+  execution: Assignment[];
   open: string[];
 }
 
 function strings(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((v): v is string => typeof v === "string" && v.trim() !== "");
+}
+
+function assignments(value: unknown): Assignment[] {
+  if (!Array.isArray(value)) return [];
+  const out: Assignment[] = [];
+  for (const v of value) {
+    if (typeof v !== "object" || v === null) continue;
+    const a = v as Record<string, unknown>;
+    if (typeof a.agent !== "number") continue;
+    out.push({ agent: a.agent, goal: text(a.goal), files: strings(a.files) });
+  }
+  return out;
 }
 
 function text(value: unknown): string {
@@ -33,13 +53,14 @@ export function toPlan(wire: unknown): Plan | null {
     migration: text(w.migration),
     risks: strings(w.risks),
     steps: strings(w.steps),
+    execution: assignments(w.execution),
     open: strings(w.open),
   };
 }
 
 /** The sections a write_plan call sent, in the order the plan holds them. */
 export function sectionsOf(args: Record<string, unknown>): string[] {
-  const order = ["title", "goal", "code", "tests", "validation", "migration", "risks", "steps", "open"];
+  const order = ["title", "goal", "code", "tests", "validation", "migration", "risks", "steps", "execution", "open"];
   return order.filter((k) => k in args);
 }
 
@@ -56,6 +77,12 @@ export function planMarkdown(p: Plan): string {
   if (p.migration) out.push("## Migration", p.migration);
   if (p.risks.length > 0) out.push("## Risks", list(p.risks));
   if (p.steps.length > 0) out.push("## Steps", p.steps.map((s, i) => `${i + 1}. ${s}`).join("\n"));
+  if (p.execution.length > 0) {
+    out.push(
+      "## Execution",
+      p.execution.map((a) => `- ${a.agent === 0 ? "Main" : `Agent ${a.agent}`}: ${a.goal} (${a.files.map((f) => `\`${f}\``).join(", ")})`).join("\n"),
+    );
+  }
   if (p.open.length > 0) out.push("## Open", list(p.open));
   return out.join("\n\n") + "\n";
 }

@@ -1,8 +1,7 @@
 <script lang="ts">
   import ListChecks from "phosphor-svelte/lib/ListChecksIcon";
   import type { TranscriptItem } from "../api";
-  import { PLAN_ID } from "../artifacts";
-  import { answer, app, showArtifact } from "../state/app.svelte";
+  import { answer, app, openSection } from "../state/app.svelte";
 
   let { item }: { item: Extract<TranscriptItem, { kind: "tool" }> } = $props();
 
@@ -28,7 +27,7 @@
 
 <div class="card plan-card overflow-hidden">
   <div class="flex items-center gap-2 px-4 pt-3 text-[13px]">
-    <ListChecks size={15} class="text-accent" />
+    <ListChecks size={15} class="text-mode" />
     <span class="font-medium">{plan?.title || "Plan"}</span>
     {#if plan}
       <span class="ml-auto text-[12px] text-muted">
@@ -58,7 +57,7 @@
     {:else}
       <button class="chip chip-brand chip-tall" onclick={approve}>Approve and execute</button>
       <button class="chip chip-tall" onclick={() => (revising = true)}>Keep planning</button>
-      <button class="chip chip-plain chip-tall ml-auto" onclick={() => showArtifact(PLAN_ID)}>
+      <button class="chip chip-plain chip-tall ml-auto" onclick={() => openSection("plan")}>
         Open plan
       </button>
     {/if}

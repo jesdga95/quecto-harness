@@ -61,7 +61,7 @@
         <button class="popover-item" onclick={() => pick(m.value)}>
           <span class="item-tile" class:is-warn={m.value === "full"}><m.icon /></span>
           <span class="min-w-0 flex-1">
-            <span class="block" class:text-accent={m.value === current.value}>{m.label}</span>
+            <span class="block" class:text-mode={m.value === current.value}>{m.label}</span>
             <span class="block text-[12px] text-muted">{m.hint}</span>
           </span>
         </button>

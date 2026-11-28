@@ -48,7 +48,6 @@ import { asked } from "../question";
 import {
   fileArtifactId,
   projectArtifacts,
-  planArtifacts,
   writtenPreviews,
   type Artifact,
 } from "../artifacts";
@@ -61,7 +60,7 @@ const TAIL_LINES = 200;
 
 // The dock's five sections. They are always there; what the conversation opens
 // joins the one it belongs to.
-export type Section = "files" | "git" | "agents" | "processes" | "context" | "attachments";
+export type Section = "plan" | "files" | "git" | "agents" | "processes" | "context" | "attachments";
 
 // Every screen reads this one object. It holds what the server would hold plus
 // the little the browser owns, like which panel is open and whether the last
@@ -205,10 +204,7 @@ const projectPaths = $derived.by(() => {
   for (const path of app.openFiles) if (!paths.includes(path)) paths.push(path);
   return paths;
 });
-const artifactList = $derived([
-  ...planArtifacts(app.draft),
-  ...projectArtifacts(projectPaths, app.files, written),
-]);
+const artifactList = $derived(projectArtifacts(projectPaths, app.files, written));
 
 export function artifacts(): Artifact[] {
   return artifactList;
@@ -1393,10 +1389,16 @@ function onEvent(event: HarnessEvent): void {
     return;
   }
 
-  // The draft is drawn in the panel, which opens on it as it is first written.
+  // The draft has a section of its own, which the panel opens on as the draft
+  // is first written, unless the reader closed the panel this turn or chose a
+  // file to look at.
   if (event.type === "plan_draft") {
+    const first = app.draft === null;
     app.draft = event.plan;
-    announceArtifacts();
+    if (first) {
+      if (!app.artifactPinned) app.section = "plan";
+      if (!app.artifactsDismissed && !app.panel) app.panel = true;
+    }
     return;
   }
 

@@ -406,7 +406,6 @@
   <QueueCard />
   <div
     class="composer composer-main"
-    class:is-plan={app.workMode === "plan"}
     class:is-compact={compact}
     bind:this={box}
   >

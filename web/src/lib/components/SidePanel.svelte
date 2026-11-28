@@ -6,7 +6,6 @@
   import DownloadSimple from "phosphor-svelte/lib/DownloadSimpleIcon";
   import FileCode from "phosphor-svelte/lib/FileCodeIcon";
   import Folder from "phosphor-svelte/lib/FolderIcon";
-  import ListChecks from "phosphor-svelte/lib/ListChecksIcon";
   import PenNib from "phosphor-svelte/lib/PenNibIcon";
   import X from "phosphor-svelte/lib/XIcon";
   import AttachmentsView from "./AttachmentsView.svelte";
@@ -16,7 +15,7 @@
   import ContextView from "./ContextView.svelte";
   import CopyButton from "./CopyButton.svelte";
   import FileIcon from "./FileIcon.svelte";
-  import PlanView from "./PlanView.svelte";
+  import PlanSection from "./PlanSection.svelte";
   import ProcessesView from "./ProcessesView.svelte";
   import Prose from "./Prose.svelte";
   import RunsView from "./RunsView.svelte";
@@ -85,7 +84,7 @@
       !big &&
       !unreadable &&
       !waiting &&
-      (shown.kind === "svg" || shown.kind === "page" || shown.kind === "plan" || shown.kind === "markdown"),
+      (shown.kind === "svg" || shown.kind === "page" || shown.kind === "markdown"),
   );
   // The line a file link asked for, when the file it named is the one on
   // screen. A line asked for is looked at, so the file is shown as its source.
@@ -208,9 +207,7 @@
         ? "image/svg+xml"
         : shown.kind === "page"
           ? "text/html"
-          : shown.kind === "plan"
-            ? "text/markdown"
-            : "text/plain";
+          : "text/plain";
     const blob = new Blob([shown.source], { type });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -232,8 +229,6 @@
 {#snippet fileIcon(artifact: Artifact)}
   {#if artifact.path}
     <FileIcon path={artifact.path} size={14} />
-  {:else if artifact.kind === "plan"}
-    <ListChecks size={14} class="shrink-0" />
   {:else if artifact.kind === "svg"}
     <PenNib size={14} class="shrink-0" />
   {:else if artifact.kind === "page"}
@@ -273,7 +268,9 @@
       </div>
     {/if}
 
-    {#if app.section === "git"}
+    {#if app.section === "plan"}
+      <PlanSection />
+    {:else if app.section === "git"}
       <GitView />
     {:else if app.section === "agents"}
       <RunsView />
@@ -303,7 +300,7 @@
               {/if}
             {/each}
           {:else if shown}
-            <span class="crumb">{shown.kind === "plan" ? "Plan draft" : "From a reply"}</span>
+            <span class="crumb">From a reply</span>
             <span class="crumb-sep">/</span>
             <span class="crumb is-last">{shown.title}</span>
           {/if}
@@ -393,14 +390,6 @@
                   <pre class="source-code" bind:this={codeBox}>{#if mark && markAt.height}<span class="source-mark" style="top:{markAt.top}px;height:{markAt.height}px"></span>{/if}<code bind:this={code}></code></pre>
                 </div>
               </div>
-            </div>
-          {:else if shown.kind === "plan"}
-            <div class="artifact-plan">
-              {#if app.draft}
-                <PlanView plan={app.draft} />
-              {:else}
-                <Prose text={shown.source} />
-              {/if}
             </div>
           {:else if shown.kind === "markdown"}
             <div class="artifact-plan">

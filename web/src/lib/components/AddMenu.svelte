@@ -91,7 +91,7 @@
           <span class="block text-[12px] text-muted">{searchNote}</span>
         </span>
         {#if searchOn}
-          <Check size={14} class="text-accent" />
+          <Check size={14} class="text-mode" />
         {/if}
       </button>
       <button class="popover-item" onclick={openMcp}>

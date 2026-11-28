@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -1108,5 +1109,60 @@ func TestSiblingSubagentsRunTogether(t *testing.T) {
 	}
 	if results != 2 {
 		t.Errorf("results = %d, want one per call", results)
+	}
+}
+
+// A run that takes an agent of the approved plan writes only that agent's
+// files, and the plan's agents are checked before anything starts.
+func TestSlotScopesARun(t *testing.T) {
+	h, _ := launcher(t)
+	h.replay.forModel("Beta-30B", "stream_plain.txt")
+	s := h.session(t)
+	s.mu.Lock()
+	s.Plan = &store.Plan{Execution: []store.Assignment{
+		{Agent: 0, Goal: "glue", Files: []string{"main.js"}},
+		{Agent: 1, Goal: "sky", Files: []string{"src/sky.js"}},
+	}}
+	s.mu.Unlock()
+
+	for want, slot := range map[string]int{"agent 0 is you": 0, "has no agent 5": 5} {
+		if _, err := h.engine.takeSlot(s, s.Plan, slot); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("slot %d: err = %v, want %q", slot, err, want)
+		}
+	}
+	if _, err := h.engine.takeSlot(s, &store.Plan{}, 1); err == nil || !strings.Contains(err.Error(), "no approved plan") {
+		t.Errorf("no workers in the plan: err = %v", err)
+	}
+
+	var call llm.ToolCall
+	call.Function.Name = "subagent"
+	call.Function.Arguments = `{"agent":"Reviewer","title":"Sky","task":"Write it.","slot":1}`
+	child, _, err := h.engine.startAgent(s, call, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(child.scope, []string{"src/sky.js"}) || child.slot != 1 {
+		t.Errorf("scope = %v, slot = %d", child.scope, child.slot)
+	}
+	waitIdle(t, child)
+
+	runner, err := tools.NewRunner(s.Project, h.cfg.Config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(path string) llm.ToolCall {
+		var c llm.ToolCall
+		c.Function.Name = "write"
+		c.Function.Arguments = `{"path":"` + path + `","content":"x"}`
+		return c
+	}
+	if err := h.engine.inScope(child, runner, write("./src/Sky.js")); err != nil {
+		t.Errorf("an owned file was refused: %v", err)
+	}
+	if err := h.engine.inScope(child, runner, write("main.js")); err == nil || !strings.Contains(err.Error(), "src/sky.js") {
+		t.Errorf("another agent's file: err = %v, want the owned files named", err)
+	}
+	if err := h.engine.inScope(s, runner, write("main.js")); err != nil {
+		t.Errorf("the caller was limited: %v", err)
 	}
 }

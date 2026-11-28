@@ -11,6 +11,8 @@ Risks:
 {{range .Risks}}- {{.}}
 {{end}}Steps:
 {{range .Steps}}- {{.}}
-{{end}}{{if .Open}}Open:
+{{end}}{{if .Execution}}Execution:
+{{range .Execution}}- {{.}}
+{{end}}{{end}}{{if .Open}}Open:
 {{range .Open}}- {{.}}
 {{end}}{{end}}

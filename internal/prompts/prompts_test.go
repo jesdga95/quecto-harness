@@ -342,11 +342,11 @@ func TestPlanModeRulesAreAMessage(t *testing.T) {
 	if strings.Contains(sys, "plan mode") {
 		t.Errorf("the system prompt speaks of plan mode: %q", sys)
 	}
-	rules := ModePlan(true, false)
+	rules := ModePlan(true, false, 1)
 	if !strings.Contains(rules, "plan mode") || !strings.Contains(rules, "exit_plan_mode") || !strings.Contains(rules, "write_plan") {
 		t.Errorf("the plan rules are missing: %q", rules)
 	}
-	child := ModePlan(false, false)
+	child := ModePlan(false, false, 1)
 	if strings.Contains(child, "exit_plan_mode") || strings.Contains(child, "write_plan") {
 		t.Errorf("a subagent in plan mode is told to submit a plan: %q", child)
 	}
@@ -369,7 +369,7 @@ func TestTheApprovedPlanIsCarried(t *testing.T) {
 			t.Errorf("the plan does not carry %q:\n%s", want, plan)
 		}
 	}
-	got := PlanApproved("Sort the list", plan)
+	got := PlanApproved("Sort the list", plan, false)
 	if !strings.Contains(got, `"Sort the list"`) || !strings.Contains(got, plan) {
 		t.Errorf("the kickoff message = %q", got)
 	}
@@ -428,5 +428,32 @@ func TestThePromptNamesOnlyTheToolsItSends(t *testing.T) {
 	}
 	if strings.Contains(full, note) {
 		t.Errorf("the full list carries the warning for a short one: %q", full)
+	}
+}
+
+// Every plan assigns its files to agents, and what the prompt says follows how
+// many agents can work at once.
+func TestExecutionSectionFollowsTheSlots(t *testing.T) {
+	alone := ModePlan(true, false, 1)
+	if !strings.Contains(alone, "every file is agent 0's") || strings.Contains(alone, "can work at the same time") {
+		t.Errorf("a plan with one slot:\n%s", alone)
+	}
+	three := ModePlan(true, false, 3)
+	if !strings.Contains(three, "Agents 1 to 2 can work at the same time") || !strings.Contains(three, "up to 3 agents") {
+		t.Errorf("a plan with three slots:\n%s", three)
+	}
+	plan := Plan(PlanVars{Title: "T", Goal: "G", Execution: []string{"agent 1: sky (files: sky.js)"}})
+	if !strings.Contains(plan, "Execution:\n- agent 1: sky (files: sky.js)") {
+		t.Errorf("plan = %q", plan)
+	}
+	if got := PlanApproved("T", plan, true); !strings.Contains(got, "giving each its number as slot") {
+		t.Errorf("approved = %q", got)
+	}
+	if got := PlanApproved("T", plan, false); strings.Contains(got, "as slot") {
+		t.Errorf("approved = %q", got)
+	}
+	got := SlotTask(2, "Draw the sea", []string{"water.js"}, "Go.")
+	if !strings.Contains(got, "agent 2") || !strings.Contains(got, "- water.js") || !strings.HasSuffix(got, "Go.") {
+		t.Errorf("slot task = %q", got)
 	}
 }

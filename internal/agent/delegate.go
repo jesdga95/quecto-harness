@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -39,6 +40,16 @@ type brief struct {
 	// file's name as it stands on disk. Both empty is a project with none.
 	rules     string
 	rulesName string
+}
+
+// slots is how many agents a plan may use at once: the caller and every run it
+// can start.
+func (b brief) slots() int {
+	n := 1
+	for _, a := range b.agents {
+		n += a.Slots
+	}
+	return n
 }
 
 // findRulesFile names the rules file in a project root, exact case first and
@@ -113,24 +124,47 @@ func (e *Engine) briefFor(ctx context.Context, s *Session, cfg config.Config) br
 	// What is named is what the caller may hand work to, so a list that names
 	// nothing offers the tool at all, the way a roster with no enabled agents
 	// did.
+	b.agents = handOff(cfg, me)
+	b.offer.Agents = len(b.agents) > 0
+	return b
+}
+
+// handOff lists the agents the caller may hand work to and how many runs each
+// takes at once. The count is the agent's limit less the slot the caller holds
+// when the agent is the one it runs on, read from stored config so the head of
+// the prompt is the same tokens each turn. An agent with no room left is not
+// listed at all.
+func handOff(cfg config.Config, me config.Agent) []prompts.AgentBrief {
+	var out []prompts.AgentBrief
 	for _, a := range cfg.Agents {
 		if !a.Enabled || !slices.Contains(me.Calls, a.ID) {
 			continue
 		}
-		// The count is the agent's limit less this turn's own slot, read from
-		// stored config so the head of the prompt is the same tokens each
-		// turn. An agent with no room left is not listed at all.
 		free := a.Concurrency
-		if a.ID == mine {
+		if a.ID == me.ID {
 			free--
 		}
 		if free < 1 {
 			continue
 		}
-		b.agents = append(b.agents, prompts.AgentBrief{Name: a.Name, Role: role(a), Slots: free})
+		out = append(out, prompts.AgentBrief{Name: a.Name, Role: role(a), Slots: free})
 	}
-	b.offer.Agents = len(b.agents) > 0
-	return b
+	return out
+}
+
+// planSlots is how many agents a plan may use at once: the one that plans, and
+// every run it can start. A plan with one slot gives every file to agent 0.
+func (e *Engine) planSlots(s *Session) int {
+	s.mu.Lock()
+	mine := s.AgentID
+	s.mu.Unlock()
+	cfg := e.cfg.Config()
+	me, _ := cfg.AgentByID(mine)
+	n := 1
+	for _, a := range handOff(cfg, me) {
+		n += a.Slots
+	}
+	return n
 }
 
 // mcpTools reads what the MCP servers offer a turn in project. A server left
@@ -343,6 +377,8 @@ func (e *Engine) startAgent(s *Session, call llm.ToolCall, waiter chan string) (
 		Task  string `json:"task"`
 		// Wait is decoded here so a value that is not a boolean fails the call.
 		Wait *bool `json:"wait"`
+		// Slot is the agent number of the approved plan this run takes.
+		Slot *int `json:"slot"`
 	}
 	if err := tools.DecodeArgs("subagent", json.RawMessage(call.Function.Arguments), &args); err != nil {
 		return nil, config.Agent{}, err
@@ -362,8 +398,20 @@ func (e *Engine) startAgent(s *Session, call llm.ToolCall, waiter chan string) (
 	cfg := e.cfg.Config()
 	s.mu.Lock()
 	mine, project, mode := s.AgentID, s.Project, s.Mode
+	plan := s.Plan
 	s.mu.Unlock()
 	me, _ := cfg.AgentByID(mine)
+
+	// A run that takes an agent of the approved plan writes only that agent's
+	// files, and is told so.
+	var slot *store.Assignment
+	if args.Slot != nil {
+		var err error
+		if slot, err = e.takeSlot(s, plan, *args.Slot); err != nil {
+			return nil, config.Agent{}, err
+		}
+		task = prompts.SlotTask(slot.Agent, slot.Goal, slot.Files, task)
+	}
 
 	target, err := findAgent(cfg, me, args.Agent)
 	if err != nil {
@@ -387,6 +435,9 @@ func (e *Engine) startAgent(s *Session, call llm.ToolCall, waiter chan string) (
 	// A subagent works in the mode of the session that launched it, so a
 	// planner's researcher changes no files either.
 	child.Mode = mode
+	if slot != nil {
+		child.scope, child.slot = slices.Clone(slot.Files), slot.Agent
+	}
 	child.Title = title
 	child.Named = true
 	child.waiter = waiter
@@ -574,4 +625,64 @@ func findAgent(cfg config.Config, me config.Agent, name string) (config.Agent, e
 	}
 	return config.Agent{}, fmt.Errorf("subagent: no agent named %q. There is %s",
 		want, strings.Join(names, ", "))
+}
+
+// takeSlot finds the assignment a run stands for. Agent 0 is the caller, and a
+// slot that is already running is refused, so two runs never share files.
+func (e *Engine) takeSlot(s *Session, plan *store.Plan, n int) (*store.Assignment, error) {
+	if plan == nil || !hasWorkers(*plan) {
+		return nil, errors.New("subagent: there is no approved plan that assigns work to agents: leave slot out")
+	}
+	if n == 0 {
+		return nil, errors.New("subagent: agent 0 is you: write those files yourself")
+	}
+	var found *store.Assignment
+	var names []string
+	for i := range plan.Execution {
+		a := &plan.Execution[i]
+		if a.Agent == 0 {
+			continue
+		}
+		names = append(names, strconv.Itoa(a.Agent))
+		if a.Agent == n {
+			found = a
+		}
+	}
+	if found == nil {
+		return nil, fmt.Errorf("subagent: the plan has no agent %d: its agents are %s", n, strings.Join(names, ", "))
+	}
+	for _, c := range e.liveChildren(s.ID) {
+		if c.slot == n {
+			return nil, fmt.Errorf("subagent: agent %d is already working: wait for it to finish", n)
+		}
+	}
+	return found, nil
+}
+
+// inScope refuses a write or an edit by a run to a file its agent does not
+// own. A session with no scope has no limit.
+func (e *Engine) inScope(s *Session, runner *tools.Runner, call llm.ToolCall) error {
+	s.mu.Lock()
+	scope := s.scope
+	s.mu.Unlock()
+	if scope == nil {
+		return nil
+	}
+	var args struct {
+		Path string `json:"path"`
+	}
+	if err := json.Unmarshal([]byte(call.Function.Arguments), &args); err != nil {
+		return nil
+	}
+	rel, err := runner.RelPath(args.Path)
+	if err != nil {
+		return fmt.Errorf("%s: %s", call.Function.Name, err)
+	}
+	for _, f := range scope {
+		if strings.EqualFold(f, rel) {
+			return nil
+		}
+	}
+	return fmt.Errorf("%s: %s is not one of your files. Your files are %s. Another agent owns it: say in your reply what you need from it",
+		call.Function.Name, rel, strings.Join(scope, ", "))
 }

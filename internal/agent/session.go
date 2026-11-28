@@ -111,7 +111,11 @@ type Session struct {
 	// waiter receives the result of a subagent's first turn when the call that
 	// launched it waits for one. launches holds the subagents a turn started
 	// ahead of the calls that wait on them.
-	waiter   chan string
+	waiter chan string
+	// scope is the files a run may write, and slot the plan's agent number it
+	// stands for. A nil scope is no limit.
+	scope    []string
+	slot     int
 	launches map[string]*launch
 
 	// live is the reply the request under way has streamed so far. It is nil
@@ -805,7 +809,7 @@ func entryMode(e store.Entry) config.WorkMode {
 // modeRules is what the first message sent in a mode carries in front of it.
 func modeRules(m config.WorkMode, b brief) string {
 	if m == config.WorkPlan {
-		return prompts.ModePlan(b.offer.Ask, b.offer.Search)
+		return prompts.ModePlan(b.offer.Ask, b.offer.Search, b.slots())
 	}
 	return prompts.ModeExecute()
 }
