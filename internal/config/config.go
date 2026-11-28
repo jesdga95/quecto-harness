@@ -105,8 +105,10 @@ type Config struct {
 	// the result, or start the run in the background and carry on. The default is
 	// the background.
 	SubagentWait bool
-	Search       Search
-	Projects     []string
+	// MCPConfigured reports whether mcp.json lists any servers, including disabled ones.
+	MCPConfigured bool
+	Search        Search
+	Projects      []string
 }
 
 // Search is where a web search goes. Provider names the service; empty is

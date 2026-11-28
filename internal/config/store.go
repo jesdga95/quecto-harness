@@ -89,7 +89,14 @@ func (c Config) clone() Config {
 func (s *Store) Config() Config {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.cfg.clone()
+	return s.snapshotConfig()
+}
+
+// snapshotConfig copies the settings while the caller holds the lock.
+func (s *Store) snapshotConfig() Config {
+	c := s.cfg.clone()
+	c.MCPConfigured = len(s.mcp) > 0
+	return c
 }
 
 func (s *Store) Notes() []string {
@@ -103,15 +110,15 @@ func (s *Store) Notes() []string {
 func (s *Store) Update(fn func(*Config)) (Config, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	next := s.cfg.clone()
+	next := s.snapshotConfig()
 	fn(&next)
 	resolved, notes := next.File().Resolve(Defaults())
 	if err := s.writeConfig(resolved); err != nil {
-		return s.cfg.clone(), err
+		return s.snapshotConfig(), err
 	}
 	s.cfg = resolved
 	s.notes = notes
-	return s.cfg.clone(), nil
+	return s.snapshotConfig(), nil
 }
 
 // writeConfig writes c to config.json. The caller holds the lock.
