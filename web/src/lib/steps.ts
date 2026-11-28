@@ -102,6 +102,8 @@ export function stepName(item: TranscriptItem): string {
       return "Agent";
     case "send_message":
       return "Message";
+    case "remember":
+      return "Memory";
     default:
       return "Shell";
   }

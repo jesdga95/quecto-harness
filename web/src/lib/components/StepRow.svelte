@@ -15,6 +15,7 @@
   import Robot from "phosphor-svelte/lib/RobotIcon";
   import ShieldCheck from "phosphor-svelte/lib/ShieldCheckIcon";
   import Stop from "phosphor-svelte/lib/StopIcon";
+  import BookmarkSimple from "phosphor-svelte/lib/BookmarkSimpleIcon";
   import Terminal from "phosphor-svelte/lib/TerminalIcon";
   import WarningCircle from "phosphor-svelte/lib/WarningCircleIcon";
   import FileBlock from "./FileBlock.svelte";
@@ -202,6 +203,8 @@
       {#if background}<Ghost />{:else}<Robot />{/if}
     {:else if item.kind === "tool" && item.name === "send_message"}
       <PaperPlaneTilt />
+    {:else if item.kind === "tool" && item.name === "remember"}
+      <BookmarkSimple />
     {:else if mcp}
       <Plug />
     {:else}
@@ -209,7 +212,7 @@
     {/if}
 
     <span class="name">{name}</span>
-    <span class="sep">&middot;</span>
+    {#if desc}<span class="sep">&middot;</span>{/if}
     <span class="desc" class:path={isPath && !failed} class:text-crit={failed}>{desc}</span>
 
     {#if proc}

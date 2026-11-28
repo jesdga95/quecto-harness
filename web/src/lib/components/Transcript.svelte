@@ -493,8 +493,7 @@
                 <span class="spinner"></span>
                 <span class="fold-now">
                   <span class="fold-name">{now.name}</span>
-                  <span class="sep">&middot;</span>
-                  {now.desc}
+                  {#if now.desc}<span class="sep">&middot;</span> {now.desc}{/if}
                 </span>
                 <span class="text-[12px]">{foldLabel(turn.fold)}</span>
               {:else}
