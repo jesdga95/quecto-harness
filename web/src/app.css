@@ -2699,6 +2699,141 @@
 
   /* Permission cards waiting on a person, stacked over the composer. Several
      subagents can ask at once, so the stack scrolls past a point. */
+  /* Messages typed against the running turn, in a card of their own above the
+     composer. */
+  .queue-card {
+    margin-bottom: 10px;
+    padding: 4px 8px 6px 16px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    backdrop-filter: blur(22px) saturate(140%);
+  }
+  .queue-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 8px 4px 0;
+    border: 0;
+    background: none;
+    font-size: 12.5px;
+    text-align: left;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .queue-title {
+    font-weight: 500;
+    color: var(--text);
+  }
+  .queue-note {
+    color: var(--muted);
+  }
+  .queue-head .caret {
+    display: inline-grid;
+    place-items: center;
+    margin-left: auto;
+    transition: transform 120ms ease;
+  }
+  .queue-head .caret svg {
+    width: 13px;
+    height: 13px;
+    color: var(--border-2);
+  }
+  .queue-head .caret.is-open {
+    transform: rotate(90deg);
+  }
+  .queue-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .queue-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+  }
+  .queue-row .box {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border: 2px dotted var(--border-2);
+    border-radius: 3.5px;
+  }
+  .queue-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .queue-acts {
+    display: flex;
+    flex: none;
+    gap: 2px;
+  }
+  .queue-act {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .queue-act svg {
+    width: 14px;
+    height: 14px;
+  }
+  .queue-act:hover:not(:disabled) {
+    background: var(--hair);
+    color: var(--text);
+  }
+  .queue-act.is-del:hover {
+    background: var(--crit-bg);
+    color: var(--crit);
+  }
+  .queue-act:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  /* The composer says which queued message its text will replace. */
+  .edit-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .edit-badge b {
+    font-weight: 500;
+    color: var(--text-2);
+  }
+  .edit-badge button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .edit-badge button:hover {
+    background: var(--hair);
+    color: var(--text);
+  }
+
   .perm-dock {
     display: flex;
     flex-direction: column;

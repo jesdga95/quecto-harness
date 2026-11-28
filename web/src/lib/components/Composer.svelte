@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { COMPOSE_EVENT } from "../keys";
   import AddMenu from "./AddMenu.svelte";
   import ArrowUp from "phosphor-svelte/lib/ArrowUpIcon";
@@ -12,6 +13,7 @@
   import PermissionCard from "./PermissionCard.svelte";
   import QuestionCard from "./QuestionCard.svelte";
   import PlanPanel from "./PlanPanel.svelte";
+  import QueueCard from "./QueueCard.svelte";
   import {
     app,
     decide,
@@ -28,6 +30,8 @@
     stop,
     answerNow,
     toolset,
+    cancelSteerEdit,
+    saveSteerEdit,
   } from "../state/app.svelte";
   import { previewKind, sheetText } from "../attachments";
   import AttachmentTile from "./AttachmentTile.svelte";
@@ -301,7 +305,31 @@
     });
   }
 
+  // A queued message taken in to be reworded fills the field. What was typed
+  // is kept and comes back when the edit ends.
+  let held = "";
+  let editingId = "";
+  $effect(() => {
+    const id = app.editing;
+    if (id === editingId) return;
+    untrack(() => {
+      if (id) {
+        if (!editingId) held = text;
+        text = app.steers.find((s) => s.id === id)?.text ?? "";
+        field?.focus();
+      } else {
+        text = held;
+        held = "";
+      }
+      editingId = id;
+    });
+  });
+
   function submit() {
+    if (app.editing) {
+      if (!empty) void saveSteerEdit(text);
+      return;
+    }
     if (disabled || empty) return;
     const value = withQuotes(takeQuotes(), text);
     const attached = files;
@@ -345,6 +373,11 @@
       hits = [];
       return;
     }
+    if (event.key === "Escape" && app.editing) {
+      event.preventDefault();
+      cancelSteerEdit();
+      return;
+    }
     const bare = !event.shiftKey && !event.repeat && !event.isComposing;
     if (bare && (event.key === "Enter" || event.key === "Escape") && cards.length > 0) {
       if (empty) {
@@ -370,6 +403,7 @@
       {/each}
     </div>
   {/if}
+  <QueueCard />
   <div
     class="composer composer-main"
     class:is-plan={app.workMode === "plan"}
@@ -378,6 +412,12 @@
   >
     <!-- The model's todo list is the top of the same box while it has one. -->
     <PlanPanel />
+    {#if app.editing}
+      <div class="edit-badge">
+        <b>Editing queued message</b>
+        <button onclick={cancelSteerEdit}><X size={11} />Cancel</button>
+      </div>
+    {/if}
     {#if question}
       <QuestionCard item={question} />
     {:else}

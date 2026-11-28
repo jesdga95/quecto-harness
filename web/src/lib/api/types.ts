@@ -368,8 +368,8 @@ export type HarnessEvent =
   | { type: "compacted"; before: number; after: number; summary: string; seq?: number }
   /** The model rewrote the plan. It replaces the one held. */
   | { type: "todos"; todos: Todo[] }
-  /** A message is waiting for the running turn, as it now stands. */
-  | { type: "queued"; steer: Steer }
+  /** The messages waiting for the running turn, as they now stand. */
+  | { type: "queued"; steers: Steer[] }
   /** The harness appended a user message, which is a queued one being picked
       up by the turn it was typed against. */
   | { type: "message"; seq: number; text: string; files: Attached[]; from: string; steer?: boolean }
@@ -490,11 +490,13 @@ export interface Sent {
   queued: boolean;
   seq: number;
   files: Attached[];
-  steer: Steer | null;
+  steers: Steer[];
 }
 
 /** A message typed while a turn was running, waiting for it. */
 export interface Steer {
+  /** Names the message for as long as it waits. */
+  id: string;
   text: string;
   files: Attached[];
   /** The agent that sent it. Empty is the person. */
@@ -776,8 +778,8 @@ export interface Transcript {
   answerNow?: boolean;
   /** When the request under way was sent, in milliseconds since the epoch. */
   waitingSince?: number;
-  /** The message waiting for a turn that is still running. */
-  steer: Steer | null;
+  /** The messages waiting for a turn that is still running. */
+  steers: Steer[];
   /** The mode the next turn runs in. */
   mode: WorkMode;
   /** The thinking level the session uses in place of its agent's. Empty is
@@ -882,6 +884,12 @@ export interface HarnessApi {
   /** Asks the reply under way to stop thinking and answer. False when it has
       nothing left to end. */
   answerNow(id: string): Promise<boolean>;
+  /** Rewords a queued message. False when the turn already picked it up. */
+  editSteer(id: string, steer: string, text: string): Promise<boolean>;
+  /** Removes a queued message. False when the turn already picked it up. */
+  deleteSteer(id: string, steer: string): Promise<boolean>;
+  /** Delivers a queued message ahead of the step in hand. */
+  sendSteerNow(id: string, steer: string): Promise<boolean>;
   compact(id: string): Promise<void>;
   decide(permissionId: string, decision: PermissionDecision): Promise<void>;
   answer(questionId: string, answer: Answer): Promise<void>;

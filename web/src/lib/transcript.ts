@@ -1,4 +1,4 @@
-import type { Attached, HarnessEvent, PermissionDecision, TranscriptItem } from "./api/types";
+import type { Attached, HarnessEvent, PermissionDecision, Steer, TranscriptItem } from "./api/types";
 
 let seq = 0;
 
@@ -255,4 +255,16 @@ export function pushUser(
   steer = false,
 ): void {
   items.push({ kind: "user", id: nextId("u"), seq, text, files, edited, from, at: Date.now(), steer });
+}
+
+/** The messages a turn picks up together, as the one it carries on with: a
+    line each, and a sender only when every message has the same one. */
+export function joinSteers(list: Steer[]): Steer {
+  const out: Steer = { id: "", text: "", files: [], from: list[0]?.from ?? "" };
+  for (const st of list) {
+    out.text = out.text && st.text ? `${out.text}\n${st.text}` : out.text || st.text;
+    out.files.push(...st.files);
+    if (st.from !== out.from) out.from = "";
+  }
+  return out;
 }

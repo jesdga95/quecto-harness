@@ -45,7 +45,7 @@ import type {
   Usage,
   WorkMode,
 } from "./types";
-import { applyEvent, nextId, outcomeLabel, pushUser } from "../transcript";
+import { applyEvent, joinSteers, nextId, outcomeLabel, pushUser } from "../transcript";
 import { answerText, type Asked } from "../question";
 
 // What a measurement of the fixed parts comes back with. The harness measures
@@ -737,6 +737,9 @@ export class MockApi implements HarnessApi {
     | null = null;
   // The work in flight. A compaction holds the session the way a turn does, so
   // a message typed against it waits, but a stop does not reach it.
+  private steerSeq = 0;
+  /** The queued message a send now asked for, held until the cut turn ends. */
+  private sendOnly = "";
   private running: { session: string; cancelled: boolean; compacting?: boolean } | null = null;
   // When the running turn began, so the cost line under the answer is real
   // wall clock rather than a made-up number.
@@ -941,7 +944,7 @@ export class MockApi implements HarnessApi {
       items: t.items.map((i) => ({ ...i })),
       usage: { ...t.usage },
       todos: t.todos.map((todo) => ({ ...todo })),
-      steer: t.steer ? { text: t.steer.text, from: t.steer.from, files: [...t.steer.files] } : null,
+      steers: t.steers.map((st) => ({ ...st, files: [...st.files] })),
       // A session the mock is not running keeps the status it was seeded with,
       // so a subagent left part way through still reads as working.
       status: run ? (run.compacting ? "compacting" : "streaming") : t.status,
@@ -1270,7 +1273,7 @@ export class MockApi implements HarnessApi {
       items: [],
       usage: { prompt_tokens: 0, completion_tokens: 0, n_ctx: this.ctxOf(model) },
       todos: [],
-      steer: null,
+      steers: [],
       status: "idle",
       mode: "execute",
       toolset: this.config.toolset,
@@ -1476,31 +1479,26 @@ export class MockApi implements HarnessApi {
     mode?: WorkMode,
   ): Promise<Sent> {
     const t = this.transcripts.get(session);
-    if (!t) return { queued: false, seq: 0, files: [], steer: null };
+    if (!t) return { queued: false, seq: 0, files: [], steers: [] };
     if (mode) t.mode = mode;
     const attached: Attached[] = files.map((path) => ({
       path,
       kind: /\.(png|jpe?g|gif|webp)$/i.test(path) ? "image" : "text",
       bytes: 2400,
     }));
-    // A message typed while a turn runs waits for it, joined to whatever is
+    // A message typed while a turn runs waits for it, behind whatever is
     // already waiting.
     if (this.running?.session === session) {
-      const held = t.steer;
-      t.steer = {
-        text: held && held.text ? `${held.text}\n${text}` : text,
-        files: [...(held?.files ?? []), ...attached],
-        from: "",
-      };
-      const queued = { text: t.steer.text, from: "", files: [...t.steer.files] };
-      this.emit(session, { type: "queued", steer: queued });
-      return { queued: true, seq: 0, files: [], steer: queued };
+      t.steers.push({ id: `q${++this.steerSeq}`, text, files: attached, from: "" });
+      const steers = t.steers.map((st) => ({ ...st, files: [...st.files] }));
+      this.emit(session, { type: "queued", steers });
+      return { queued: true, seq: 0, files: [], steers };
     }
     const seq = this.mintSeq(session);
     pushUser(t.items, text, attached, seq);
     if (t.session.title === "New session") t.session.title = title(text);
     void this.runTurn(session, t);
-    return { queued: false, seq, files: attached, steer: null };
+    return { queued: false, seq, files: attached, steers: [] };
   }
 
   // The harness rewrites the history and tells every tab to refetch, which is
@@ -1735,25 +1733,62 @@ export class MockApi implements HarnessApi {
     }
   }
 
-  /** Sends a message the work it was typed against ended without picking up.
-      A stop leaves one behind, and so does a compaction. */
+  /** Sends the messages the work they were typed against ended without
+      picking up. A stop leaves some behind, and so does a compaction. */
   private flushSteer(session: string, t: Transcript): void {
-    const held = t.steer;
-    if (!held) return;
-    t.steer = null;
+    if (t.steers.length === 0) return;
+    const only = this.sendOnly;
+    this.sendOnly = "";
+    const taken = only ? t.steers.filter((st) => st.id === only) : t.steers.splice(0);
+    if (only) t.steers = t.steers.filter((st) => st.id !== only);
+    if (taken.length === 0) return;
+    const held = joinSteers(taken);
+    this.emit(session, { type: "queued", steers: t.steers.map((st) => ({ ...st, files: [...st.files] })) });
     void this.sendMessage(session, held.text, held.files.map((f) => f.path));
   }
 
-  /** Picks up a message typed against this turn, so it carries on with it. */
-  private absorb(session: string, t: Transcript): boolean {
-    const held = t.steer;
-    if (!held) return false;
-    t.steer = null;
+  /** Picks up the messages typed against this turn, or only the one named, so
+      the turn carries on with them. */
+  private absorb(session: string, t: Transcript, only?: string): boolean {
+    const taken = only ? t.steers.filter((st) => st.id === only) : t.steers.splice(0);
+    if (only) t.steers = t.steers.filter((st) => st.id !== only);
+    if (taken.length === 0) return false;
+    const held = joinSteers(taken);
     const seq = this.mintSeq(session);
     pushUser(t.items, held.text, held.files, seq, false, held.from);
     this.emit(session, { type: "message", seq, text: held.text, from: held.from, files: held.files });
+    this.emit(session, { type: "queued", steers: t.steers.map((st) => ({ ...st, files: [...st.files] })) });
     if (this.running?.session === session) this.running = null;
     void this.runTurn(session, t);
+    return true;
+  }
+
+  async editSteer(session: string, steer: string, text: string): Promise<boolean> {
+    await this.tick();
+    const t = this.transcripts.get(session);
+    const held = t?.steers.find((st) => st.id === steer);
+    if (!t || !held) return false;
+    held.text = text;
+    this.emit(session, { type: "queued", steers: t.steers.map((st) => ({ ...st, files: [...st.files] })) });
+    return true;
+  }
+
+  async deleteSteer(session: string, steer: string): Promise<boolean> {
+    await this.tick();
+    const t = this.transcripts.get(session);
+    if (!t || !t.steers.some((st) => st.id === steer)) return false;
+    t.steers = t.steers.filter((st) => st.id !== steer);
+    this.emit(session, { type: "queued", steers: t.steers.map((st) => ({ ...st, files: [...st.files] })) });
+    return true;
+  }
+
+  async sendSteerNow(session: string, steer: string): Promise<boolean> {
+    await this.tick();
+    const t = this.transcripts.get(session);
+    if (!t || !t.steers.some((st) => st.id === steer)) return false;
+    const run = this.running;
+    if (run && run.session === session && !run.compacting) run.cancelled = true;
+    this.sendOnly = steer;
     return true;
   }
 
@@ -2083,7 +2118,7 @@ export class MockApi implements HarnessApi {
       items: auditorItems,
       usage: split({ prompt_tokens: 5200, completion_tokens: 300, n_ctx: 262144 }),
       todos: [],
-      steer: null,
+      steers: [],
       status: "running",
       mode: "execute",
       toolset: "full",
@@ -2099,7 +2134,7 @@ export class MockApi implements HarnessApi {
       items: workerItems,
       usage: split({ prompt_tokens: 8100, completion_tokens: 900, n_ctx: 131072 }),
       todos: [],
-      steer: null,
+      steers: [],
       status: "idle",
       mode: "execute",
       toolset: "full",
@@ -2126,7 +2161,7 @@ export class MockApi implements HarnessApi {
       items,
       usage: split({ prompt_tokens: 39400, completion_tokens: 2600, n_ctx: 131072 }),
       todos: MOCK_TODOS.map((todo) => ({ ...todo })),
-      steer: null,
+      steers: [],
       status: "idle",
       mode: "execute",
       toolset: "full",
@@ -2138,7 +2173,7 @@ export class MockApi implements HarnessApi {
         items: [],
         usage: { prompt_tokens: 0, completion_tokens: 0, n_ctx: this.ctxOf(s.model) },
         todos: [],
-        steer: null,
+        steers: [],
         status: "idle",
         mode: "execute",
         toolset: "full",

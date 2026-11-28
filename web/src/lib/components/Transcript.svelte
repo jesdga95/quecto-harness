@@ -240,7 +240,7 @@
   // moment they scroll up.
   $effect(() => {
     void count;
-    void app.steer?.text.length;
+    void app.steers.length;
     void tailLength;
     if (scroller && atBottom) scroller.scrollTop = scroller.scrollHeight;
   });
@@ -555,22 +555,6 @@
             {/if}
             {@render waitClock()}
           </div>
-        </div>
-      {/if}
-
-      {#if app.steer}
-        <div class="mt-4 flex flex-col items-end gap-1">
-          <div class="bubble bubble-queued">
-            {#if app.steer.files.length > 0}
-              {@render attachments(app.steer.files)}
-            {/if}
-            {#if app.steer.text}
-              {@render message(app.steer.text)}
-            {/if}
-          </div>
-          <span class="text-[12px] text-muted">
-            {app.status === "compacting" ? "Waiting for the compaction" : "Waiting for this turn"}
-          </span>
         </div>
       {/if}
     </div>

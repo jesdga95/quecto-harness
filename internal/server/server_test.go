@@ -953,10 +953,22 @@ func TestBusySession(t *testing.T) {
 	if w.Code != http.StatusAccepted || decode(t, w)["queued"] != true {
 		t.Errorf("message while busy = %d: %s", w.Code, w.Body.String())
 	}
-	steer, _ := decode(t, f.do(t, "GET", "/api/sessions/"+id, nil))["steer"].(map[string]any)
-	if steer == nil || steer["text"] != "again" {
-		t.Errorf("snapshot steer = %v, want the queued message", steer)
+	steers, _ := decode(t, f.do(t, "GET", "/api/sessions/"+id, nil))["steers"].([]any)
+	if len(steers) != 1 || steers[0].(map[string]any)["text"] != "again" {
+		t.Errorf("snapshot steers = %v, want the queued message", steers)
 	}
+	// A queued message can be reworded, and is gone once it is deleted.
+	steerID, _ := steers[0].(map[string]any)["id"].(string)
+	if w := f.do(t, "PUT", "/api/sessions/"+id+"/steers/"+steerID, map[string]string{"text": "once more"}); w.Code != 200 {
+		t.Errorf("edit = %d: %s", w.Code, w.Body.String())
+	}
+	if w := f.do(t, "DELETE", "/api/sessions/"+id+"/steers/"+steerID, nil); w.Code != 200 {
+		t.Errorf("delete = %d: %s", w.Code, w.Body.String())
+	}
+	if w := f.do(t, "DELETE", "/api/sessions/"+id+"/steers/"+steerID, nil); w.Code != http.StatusGone {
+		t.Errorf("second delete = %d, want 410", w.Code)
+	}
+	f.do(t, "POST", "/api/sessions/"+id+"/message", map[string]string{"text": "again"})
 	if w := f.do(t, "POST", "/api/sessions/"+id+"/compact", nil); w.Code != http.StatusConflict {
 		t.Errorf("compact while busy = %d, want 409", w.Code)
 	}

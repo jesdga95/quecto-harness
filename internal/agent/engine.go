@@ -458,7 +458,7 @@ func (e *Engine) Busy() map[string]State {
 type Sent struct {
 	Queued bool
 	Seq    int
-	Steer  *Steer
+	Steers []Steer
 }
 
 // Send starts a turn with the message, or queues it against the one running.
@@ -497,10 +497,10 @@ func (e *Engine) deliverFrom(s *Session, from sender, text string, attachments [
 			s.mu.Unlock()
 			return Sent{}, err
 		}
+		held := s.steersLocked()
 		s.mu.Unlock()
-		held := s.Steer()
 		e.publish(s.ID, ev("queued", steerFields(held)))
-		return Sent{Queued: true, Steer: held}, nil
+		return Sent{Queued: true, Steers: held}, nil
 	}
 	s.state = StatePreflight
 	ctx, cancel := context.WithCancel(e.ctx)
@@ -526,25 +526,116 @@ func (e *Engine) deliverFrom(s *Session, from sender, text string, attachments [
 	return Sent{Seq: entry.Seq}, nil
 }
 
-// absorbSteer appends the queued message, so the turn carries on with it in
-// the history. It reports whether there was one.
+// absorbSteer appends the queued messages as one, so the turn carries on with
+// it in the history. It reports whether there was one.
 func (e *Engine) absorbSteer(s *Session) bool {
+	return e.absorb(s, "")
+}
+
+// absorb appends the queued messages, or only the one named, as one entry.
+func (e *Engine) absorb(s *Session, only string) bool {
 	s.mu.Lock()
-	held := s.steer
-	if held == nil {
+	held, ok := s.takeSteers(only)
+	if !ok {
 		s.mu.Unlock()
 		return false
 	}
-	s.steer = nil
 	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user", Content: held.Text,
 		From: held.From.Name, FromSession: held.From.Session,
 		Attachments: held.Attachments, InContext: true, Visible: true,
 		Meta: map[string]any{"mode": string(s.Mode), "steer": true}})
+	left := s.steersLocked()
 	s.mu.Unlock()
 
 	e.save(s)
 	e.publishMessage(s, entry)
+	// The queue is redrawn without the message taken, which is now in the
+	// transcript.
+	e.publish(s.ID, ev("queued", steerFields(left)))
 	return true
+}
+
+// ErrSteerGone is returned for a queued message the turn has already picked up.
+var ErrSteerGone = errors.New("The message was already sent: it is in the conversation now")
+
+// EditSteer replaces the text of a queued message. Attachments stay as they
+// were.
+func (e *Engine) EditSteer(id, steerID, text string) error {
+	s, err := e.Get(id)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	var found *Steer
+	for _, st := range s.steers {
+		if st.ID == steerID {
+			found = st
+		}
+	}
+	if found == nil {
+		s.mu.Unlock()
+		return ErrSteerGone
+	}
+	if strings.TrimSpace(text) == "" && len(found.Attachments) == 0 {
+		s.mu.Unlock()
+		return ErrEmptyText
+	}
+	found.Text = text
+	held := s.steersLocked()
+	s.mu.Unlock()
+	e.publish(s.ID, ev("queued", steerFields(held)))
+	return nil
+}
+
+// DeleteSteer removes a queued message before the turn picks it up.
+func (e *Engine) DeleteSteer(id, steerID string) error {
+	s, err := e.Get(id)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	found := false
+	for i, st := range s.steers {
+		if st.ID == steerID {
+			s.steers = append(s.steers[:i:i], s.steers[i+1:]...)
+			found = true
+			break
+		}
+	}
+	held := s.steersLocked()
+	s.mu.Unlock()
+	if !found {
+		return ErrSteerGone
+	}
+	e.publish(s.ID, ev("queued", steerFields(held)))
+	return nil
+}
+
+// SendNow delivers one queued message without waiting for the step in hand.
+// A reply still being written is cut where it stands and what was written
+// stays. A command or a subagent that is running is never interrupted, so
+// then the message goes in when it finishes, as any queued one does. It
+// reports whether a reply was cut.
+func (e *Engine) SendNow(id, steerID string) (bool, error) {
+	s, err := e.Get(id)
+	if err != nil {
+		return false, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	found := false
+	for _, st := range s.steers {
+		found = found || st.ID == steerID
+	}
+	if !found {
+		return false, ErrSteerGone
+	}
+	if s.cutStream == nil {
+		return false, nil
+	}
+	s.sendNow = steerID
+	s.cutStream()
+	return true, nil
 }
 
 // publishMessage draws a message no browser has drawn for itself. A message
@@ -560,12 +651,13 @@ func (e *Engine) publishMessage(s *Session, entry store.Entry) {
 // one behind, and the message was typed to be delivered.
 func (e *Engine) flushSteer(s *Session) {
 	s.mu.Lock()
-	held := s.steer
-	s.steer = nil
+	taken, ok := s.takeSteers("")
 	s.mu.Unlock()
-	if held == nil {
+	if !ok {
 		return
 	}
+	e.publish(s.ID, ev("queued", steerFields(nil)))
+	held := &taken
 	sent, err := e.deliverFrom(s, held.From, held.Text, held.Attachments)
 	if err != nil {
 		e.publish(s.ID, ev("error", map[string]any{"kind": "internal", "message": err.Error()}))
@@ -577,13 +669,14 @@ func (e *Engine) flushSteer(s *Session) {
 	}
 }
 
-// steerFields renders a queued message for the browser.
-func steerFields(held *Steer) map[string]any {
-	if held == nil {
-		return map[string]any{"text": "", "attachments": []map[string]any{}}
+// steerFields renders the queue for the browser.
+func steerFields(held []Steer) map[string]any {
+	out := make([]map[string]any, 0, len(held))
+	for _, st := range held {
+		out = append(out, map[string]any{"id": st.ID, "text": st.Text, "from": st.From.Name,
+			"attachments": AttachmentFields(st.Attachments)})
 	}
-	return map[string]any{"text": held.Text, "from": held.From.Name,
-		"attachments": AttachmentFields(held.Attachments)}
+	return map[string]any{"steers": out}
 }
 
 // AttachmentFields is what a browser needs to draw an attachment, a text
@@ -1285,12 +1378,17 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 	overflowed := false
 	carried := newCarry()
 
+	// skipAbsorb holds the rest of the queue back for one pass, after a single
+	// message was sent ahead of it.
+	skipAbsorb := false
 	for iteration := 0; ; iteration++ {
 		e.setState(s, StatePreflight)
 		// A message typed during the last step joins the history here, once
 		// the work that was already under way has finished. It lands before
 		// the context is measured, so one large enough to need it compacts.
-		if e.absorbSteer(s) {
+		if skipAbsorb {
+			skipAbsorb = false
+		} else if e.absorbSteer(s) {
 			seen.reset()
 		}
 
@@ -1349,6 +1447,15 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 		schemas := e.schemaTokens(s)
 
 		res, rec, err := e.request(ctx, s, back, req, schemas)
+		var cutFor *cutForSteer
+		if errors.As(err, &cutFor) {
+			// What was written stays in the reply; the message goes in after it.
+			e.keepPartial(s, rec)
+			e.absorb(s, cutFor.id)
+			seen.reset()
+			skipAbsorb = true
+			continue
+		}
 		if llm.Kind(err) == llm.KindOverflow && !overflowed && s.Compactable() {
 			// The fill is an estimate, so a window can be overrun before the
 			// threshold is reached. Compacting and asking again recovers once.
@@ -1547,7 +1654,11 @@ func (e *Engine) request(ctx context.Context, s *Session, back Backend, req llm.
 		var first time.Time
 		sent := time.Now()
 		req.RequestID = e.offerAnswerNow(s, back, e.featuresOf(s))
-		res, err := back.Chat(ctx, req, func(event llm.Event) error {
+		rctx, cut := context.WithCancel(ctx)
+		s.mu.Lock()
+		s.cutStream = cut
+		s.mu.Unlock()
+		res, err := back.Chat(rctx, req, func(event llm.Event) error {
 			if first.IsZero() && carriesOutput(event.Kind) {
 				first = time.Now()
 			}
@@ -1555,12 +1666,22 @@ func (e *Engine) request(ctx context.Context, s *Session, back Backend, req llm.
 			return nil
 		})
 		e.withdrawAnswerNow(s)
+		s.mu.Lock()
+		s.cutStream = nil
+		cutFor := s.sendNow
+		s.sendNow = ""
+		s.mu.Unlock()
+		cut()
 		if err == nil && res.Content == "" && res.Reasoning == "" && len(res.ToolCalls) == 0 {
 			err = errEmptyReply
 		}
 		rec := callUsage(res, sent, first, schemas, stopped(err))
 		if err == nil {
 			return res, rec, nil
+		}
+		// Cut by the reader to send a message, and not by a stop.
+		if cutFor != "" && ctx.Err() == nil && stopped(err) {
+			return res, rec, &cutForSteer{id: cutFor}
 		}
 		if !retryable(err) || attempt >= len(e.retry) || ctx.Err() != nil {
 			return res, rec, err
@@ -1575,6 +1696,11 @@ func (e *Engine) request(ctx context.Context, s *Session, back Backend, req llm.
 		e.setState(s, StateStreaming)
 	}
 }
+
+// cutForSteer reports that a reply was ended so a queued message could go in.
+type cutForSteer struct{ id string }
+
+func (c *cutForSteer) Error() string { return "the reply was cut to send a queued message" }
 
 // stopped reports that a request ended because this harness ended it, which is
 // what separates a call whose usage is unknown because it was cut off from one

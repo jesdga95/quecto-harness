@@ -66,7 +66,7 @@ func TestSteerBecomesTheNextTurn(t *testing.T) {
 	if h.replay.Count() != 2 {
 		t.Errorf("requests = %d, want the turn to have carried on", h.replay.Count())
 	}
-	if s.Steer() != nil {
+	if len(s.Steers()) > 0 {
 		t.Error("the queue still holds the message it delivered")
 	}
 }
@@ -114,7 +114,7 @@ func TestSteerWaitsForTheToolBatch(t *testing.T) {
 	}
 }
 
-// Two messages typed against one turn arrive as one, a line each.
+// Two messages typed against one turn wait as two and arrive as one, a line each.
 func TestSteersJoin(t *testing.T) {
 	h := newHarness(t, "stream_plain.txt", "stream_plain.txt")
 	h.replay.Delay = 8 * time.Millisecond
@@ -122,8 +122,8 @@ func TestSteersJoin(t *testing.T) {
 	h.engine.Send(s.ID, "what is here", nil)
 	queueDuringTurn(t, h, s, "one")
 	sent := queueDuringTurn(t, h, s, "two")
-	if sent.Steer == nil || sent.Steer.Text != "one\ntwo" {
-		t.Fatalf("queue = %+v, want the two joined", sent.Steer)
+	if len(sent.Steers) != 2 || sent.Steers[0].Text != "one" || sent.Steers[1].Text != "two" {
+		t.Fatalf("queue = %+v, want the two kept apart", sent.Steers)
 	}
 	waitIdle(t, s)
 
@@ -160,7 +160,7 @@ func TestStopDeliversTheQueue(t *testing.T) {
 	if last.Kind != "assistant" {
 		t.Errorf("last entry = %+v, want the reply to the delivered message", last)
 	}
-	if s.Steer() != nil {
+	if len(s.Steers()) > 0 {
 		t.Error("the queue still holds the message the stop delivered")
 	}
 	// No browser drew this one for itself, so the harness has to.
@@ -204,8 +204,8 @@ func TestSteerOverTheAttachmentCapIsRefused(t *testing.T) {
 	if _, err := h.engine.Send(s.ID, "and these", []string{path, path, path}); err == nil {
 		t.Fatal("six files were accepted into one message")
 	}
-	held := s.Steer()
-	if held == nil || held.Text != "these" || len(held.Attachments) != 3 {
+	held := s.Steers()
+	if len(held) != 1 || held[0].Text != "these" || len(held[0].Attachments) != 3 {
 		t.Errorf("queue = %+v, want what was typed before the refusal", held)
 	}
 	waitIdle(t, s)
@@ -229,5 +229,111 @@ func TestSteerIsNotStored(t *testing.T) {
 			t.Fatal("a queued message was written to the session document")
 		}
 	}
+	waitIdle(t, s)
+}
+
+// A queued message can be reworded or withdrawn until the turn picks it up.
+func TestSteerEditAndDelete(t *testing.T) {
+	h := newHarness(t, "stream_plain.txt", "stream_plain.txt")
+	h.replay.Delay = 8 * time.Millisecond
+	s := h.session(t)
+	h.engine.Send(s.ID, "what is here", nil)
+	queueDuringTurn(t, h, s, "one")
+	sent := queueDuringTurn(t, h, s, "two")
+	if len(sent.Steers) != 2 {
+		t.Fatalf("queue = %+v, want two", sent.Steers)
+	}
+	if err := h.engine.EditSteer(s.ID, sent.Steers[0].ID, "uno"); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.engine.DeleteSteer(s.ID, sent.Steers[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.engine.DeleteSteer(s.ID, sent.Steers[1].ID); err != ErrSteerGone {
+		t.Errorf("second delete = %v, want ErrSteerGone", err)
+	}
+	if err := h.engine.EditSteer(s.ID, sent.Steers[0].ID, " "); err != ErrEmptyText {
+		t.Errorf("empty edit = %v, want ErrEmptyText", err)
+	}
+	waitIdle(t, s)
+
+	doc, _, _, _ := s.Snapshot()
+	if doc.Entries[2].Content != "uno" {
+		t.Errorf("third entry = %q, want the edited message alone", doc.Entries[2].Content)
+	}
+	if err := h.engine.EditSteer(s.ID, sent.Steers[0].ID, "late"); err != ErrSteerGone {
+		t.Errorf("edit after pickup = %v, want ErrSteerGone", err)
+	}
+}
+
+// waitForDelta blocks until some of the reply has streamed, so a cut has
+// something to keep.
+func waitForDelta(t *testing.T, h *harness) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if len(h.rec.ofType("delta")) > 0 {
+			return
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+	t.Fatal("the reply never started streaming")
+}
+
+// Send now cuts the reply being written, keeps what was written and delivers
+// that message ahead of the rest of the queue.
+func TestSendNowCutsTheReply(t *testing.T) {
+	h := newHarness(t, "stream_plain.txt", "stream_plain.txt", "stream_plain.txt")
+	h.replay.Delay = 40 * time.Millisecond
+	s := h.session(t)
+	h.engine.Send(s.ID, "what is here", nil)
+	queueDuringTurn(t, h, s, "later")
+	sent := queueDuringTurn(t, h, s, "now")
+	waitForDelta(t, h)
+	cut, err := h.engine.SendNow(s.ID, sent.Steers[1].ID)
+	if err != nil || !cut {
+		t.Fatalf("SendNow = %v, %v, want a reply cut", cut, err)
+	}
+	waitForEntry(t, s, "now")
+	waitIdle(t, s)
+
+	doc, _, _, _ := s.Snapshot()
+	order := []string{}
+	for _, e := range doc.Entries {
+		if e.Kind == "user" {
+			order = append(order, e.Content)
+		}
+	}
+	if strings.Join(order, "|") != "what is here|now|later" {
+		t.Errorf("user messages = %v, want the chosen one first and the other after", order)
+	}
+	first := doc.Entries[1]
+	if first.Kind != "assistant" || first.Meta["interrupted"] != true {
+		t.Errorf("second entry = %+v, want the cut reply kept", first)
+	}
+}
+
+// A command that is running is not interrupted: the message stays queued.
+func TestSendNowLeavesACommandRunning(t *testing.T) {
+	h := newHarness(t, "stream_sleep.txt", "stream_plain.txt")
+	h.cfg.Update(func(c *config.Config) { c.Mode = config.ModeAllowlist })
+	h.cfg.AddAllow(h.project, "sleep")
+	s := h.session(t)
+	h.engine.Send(s.ID, "sleep", nil)
+	waitForState(t, s, StateExecuting)
+	sent, err := h.engine.Send(s.ID, "after", nil)
+	if err != nil || !sent.Queued {
+		t.Fatalf("send during a command = %+v %v", sent, err)
+	}
+	cut, err := h.engine.SendNow(s.ID, sent.Steers[0].ID)
+	if err != nil || cut {
+		t.Fatalf("SendNow during a command = %v, %v, want nothing cut", cut, err)
+	}
+	time.Sleep(100 * time.Millisecond)
+	if s.State() != StateExecuting || len(s.Steers()) != 1 {
+		t.Errorf("state = %v, queue = %d, want the command running and the message still queued",
+			s.State(), len(s.Steers()))
+	}
+	h.engine.Stop(s.ID)
 	waitIdle(t, s)
 }

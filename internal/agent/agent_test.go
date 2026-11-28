@@ -1592,7 +1592,7 @@ func TestCompactDeliversQueuedMessage(t *testing.T) {
 	waitForRequests(t, h, 2)
 	waitIdle(t, s)
 
-	if held := s.Steer(); held != nil {
+	if held := s.Steers(); len(held) > 0 {
 		t.Fatalf("the queued message was left behind: %+v", held)
 	}
 	doc, _, _, _ := s.Snapshot()

@@ -72,10 +72,15 @@ type Session struct {
 	Compactions int
 	Todos       []store.Todo
 
-	// steer is the message waiting for the running turn to pick it up. It is
-	// not part of the document: a message that outlives the turn it was typed
-	// against is sent as an ordinary one instead.
-	steer *Steer
+	// steers are the messages waiting for the running turn to pick them up,
+	// oldest first. They are not part of the document: messages that outlive
+	// the turn they were typed against are sent as an ordinary one instead.
+	steers   []*Steer
+	steerSeq int
+	// cutStream ends the request being streamed, and is nil outside one.
+	// sendNow names the steer the reader asked to deliver by cutting it.
+	cutStream context.CancelFunc
+	sendNow   string
 
 	caps llm.Caps
 	// features is what the server does for this model beyond its protocol.
@@ -363,48 +368,84 @@ type sender struct {
 	Session string
 }
 
-// Steer is a message typed while a turn was running. There is one per
-// session: a second joins the first, since the model reads them as one turn
-// either way.
+// Steer is a message typed while a turn was running. The turn picks up the
+// ones waiting together, so the model reads them as one message.
 type Steer struct {
+	// ID names the message for as long as it waits.
+	ID          string
 	Text        string
 	Attachments []store.Attachment
-	// From is the agent that sent it, empty for the person. Two messages from
-	// different senders join with no sender, since the joined text names each
-	// of them already.
+	// From is the agent that sent it, empty for the person.
 	From sender
 }
 
-// Steer is the message waiting for the running turn, or nil.
-func (s *Session) Steer() *Steer {
+// Steers are the messages waiting for the running turn, oldest first.
+func (s *Session) Steers() []Steer {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.steer == nil {
-		return nil
-	}
-	held := *s.steer
-	held.Attachments = append([]store.Attachment(nil), s.steer.Attachments...)
-	return &held
+	return s.steersLocked()
 }
 
-// queue adds a message to the one waiting, on a line of its own. A set of
-// attachments that would
-// take the joined message over the cap is refused whole, so the queue is
-// never left holding half of what was typed. The caller holds the lock.
+// steersLocked copies the queue. The caller holds the lock.
+func (s *Session) steersLocked() []Steer {
+	out := make([]Steer, 0, len(s.steers))
+	for _, st := range s.steers {
+		held := *st
+		held.Attachments = append([]store.Attachment(nil), st.Attachments...)
+		out = append(out, held)
+	}
+	return out
+}
+
+// queue adds a message behind the ones waiting. A set of attachments that
+// would take the queue over the cap is refused whole, so the queue is never
+// left holding half of what was typed. The caller holds the lock.
 func (s *Session) queue(from sender, text string, attachments []store.Attachment) error {
-	next := &Steer{Text: text, Attachments: attachments, From: from}
-	if s.steer != nil {
-		next.Text = joinMessages(s.steer.Text, text)
-		next.Attachments = append(append([]store.Attachment(nil), s.steer.Attachments...), attachments...)
-		if s.steer.From != from {
-			next.From = sender{}
+	total := len(attachments)
+	for _, st := range s.steers {
+		total += len(st.Attachments)
+	}
+	if total > maxAttachments {
+		return fmt.Errorf("Attach %d files: at most %d fit in one message", total, maxAttachments)
+	}
+	s.steerSeq++
+	s.steers = append(s.steers, &Steer{ID: fmt.Sprintf("q%d", s.steerSeq),
+		Text: text, Attachments: attachments, From: from})
+	return nil
+}
+
+// takeSteers removes the waiting messages, all of them or only the one named,
+// and returns them as the single message the turn carries on with. The caller
+// holds the lock.
+func (s *Session) takeSteers(only string) (Steer, bool) {
+	var taken []*Steer
+	kept := s.steers[:0:0]
+	for _, st := range s.steers {
+		if only == "" || st.ID == only {
+			taken = append(taken, st)
+		} else {
+			kept = append(kept, st)
 		}
 	}
-	if len(next.Attachments) > maxAttachments {
-		return fmt.Errorf("Attach %d files: at most %d fit in one message", len(next.Attachments), maxAttachments)
+	if len(taken) == 0 {
+		return Steer{}, false
 	}
-	s.steer = next
-	return nil
+	s.steers = kept
+	return joinSteers(taken), true
+}
+
+// joinSteers puts the messages on lines of their own. Attachments follow in
+// order, and the sender is kept only when every message has the same one.
+func joinSteers(list []*Steer) Steer {
+	out := Steer{From: list[0].From}
+	for _, st := range list {
+		out.Text = joinMessages(out.Text, st.Text)
+		out.Attachments = append(out.Attachments, st.Attachments...)
+		if st.From != out.From {
+			out.From = sender{}
+		}
+	}
+	return out
 }
 
 // joinMessages puts two messages on their own lines.
