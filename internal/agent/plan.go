@@ -341,7 +341,7 @@ func (e *Engine) unavailable(s *Session, call llm.ToolCall, offer tools.Offer) s
 
 // checkExecution validates the assignments of a plan against the number of
 // agents that can work at once, and returns them cleaned and in order. An
-// agent has one entry and a goal, and agent 0 is the one that planned.
+// agent has one entry, a label and a goal, and agent 0 is the one that planned.
 func checkExecution(in []store.Assignment, slots int) ([]store.Assignment, error) {
 	seen := map[int]bool{}
 	out := make([]store.Assignment, 0, len(in))
@@ -357,7 +357,11 @@ func checkExecution(in []store.Assignment, slots int) ([]store.Assignment, error
 		if goal == "" {
 			return nil, fmt.Errorf("write_plan: agent %d needs a goal", a.Agent)
 		}
-		out = append(out, store.Assignment{Agent: a.Agent, Goal: goal})
+		label := strings.TrimSpace(a.Label)
+		if label == "" {
+			return nil, fmt.Errorf("write_plan: agent %d needs a label of two to four words", a.Agent)
+		}
+		out = append(out, store.Assignment{Agent: a.Agent, Label: label, Goal: goal})
 	}
 	slices.SortFunc(out, func(x, y store.Assignment) int { return x.Agent - y.Agent })
 	return out, nil
@@ -374,7 +378,7 @@ func slotsHint(slots int) string {
 func executionLines(in []store.Assignment) []string {
 	out := make([]string, len(in))
 	for i, a := range in {
-		out[i] = fmt.Sprintf("agent %d: %s", a.Agent, a.Goal)
+		out[i] = fmt.Sprintf("agent %d, %s: %s", a.Agent, a.Label, a.Goal)
 	}
 	return out
 }

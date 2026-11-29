@@ -2,6 +2,7 @@
     optional on the wire. */
 export interface Assignment {
   agent: number;
+  label: string;
   goal: string;
 }
 
@@ -33,7 +34,7 @@ function assignments(value: unknown): Assignment[] {
     if (typeof v !== "object" || v === null) continue;
     const a = v as Record<string, unknown>;
     if (typeof a.agent !== "number") continue;
-    out.push({ agent: a.agent, goal: text(a.goal) });
+    out.push({ agent: a.agent, label: text(a.label), goal: text(a.goal) });
   }
   return out;
 }
@@ -82,7 +83,7 @@ export function planMarkdown(p: Plan): string {
   if (p.execution.length > 0) {
     out.push(
       "## Execution",
-      p.execution.map((a) => `- ${a.agent === 0 ? "Main" : `Agent ${a.agent}`}: ${a.goal}`).join("\n"),
+      p.execution.map((a) => `- ${a.agent === 0 ? "Main" : `Agent ${a.agent}`}${a.label ? `, ${a.label}` : ""}: ${a.goal}`).join("\n"),
     );
   }
   if (p.open.length > 0) out.push("## Open", list(p.open));

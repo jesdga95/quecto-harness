@@ -365,9 +365,10 @@ func buildSchemas() []llm.Tool {
 							"type": "object",
 							"properties": ordered{
 								{"agent", map[string]any{"type": "integer", "minimum": 0, "description": "The agent's number. 0 is the agent that plans."}},
+								{"label", map[string]any{"type": "string", "description": "Two to four words naming the agent's work, shown as the title of its entry."}},
 								{"goal", map[string]any{"type": "string", "description": "What the agent does, naming the files it writes."}},
 							},
-							"required":             []string{"agent", "goal"},
+							"required":             []string{"agent", "label", "goal"},
 							"additionalProperties": false,
 						},
 					},

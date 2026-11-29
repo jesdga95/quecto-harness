@@ -154,6 +154,7 @@ type Todo struct {
 // does. Agent 0 is the one that planned.
 type Assignment struct {
 	Agent int    `json:"agent"`
+	Label string `json:"label"`
 	Goal  string `json:"goal"`
 }
 

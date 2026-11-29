@@ -96,6 +96,8 @@
             <summary>
               {#if a.agent === 0}<TerminalWindow size={14} />{:else}<Robot size={14} />{/if}
               <span class="plan-who">{a.agent === 0 ? "Main" : `Agent ${a.agent}`}</span>
+              {#if a.label}<span class="plan-label">{a.label}</span>{/if}
+              <span class="plan-fill"></span>
               <CaretRight class="plan-caret" size={12} />
             </summary>
             <div class="plan-agent-body">{@html inline(a.goal)}</div>
