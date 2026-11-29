@@ -654,6 +654,7 @@ export class MockApi implements HarnessApi {
     toolset: "full",
     compact_at: 0.8,
     max_tool_calls: 50,
+    subagent_wait: false,
     shell: "/bin/sh",
     command_timeout_s: 120,
     background_after_s: 30,

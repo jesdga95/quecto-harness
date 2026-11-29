@@ -54,6 +54,7 @@
       toolset: "full",
       compact_at: 0.8,
       max_tool_calls: 50,
+      subagent_wait: false,
       shell: "/bin/sh",
       command_timeout_s: 120,
       background_after_s: 30,
@@ -131,6 +132,7 @@
     "background_after_s",
     "output_limit_bytes",
     "max_tool_calls",
+    "subagent_wait",
   ] as const;
 
   /** What the config pane changed, field by field. The agent and the project

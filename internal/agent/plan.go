@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path"
 	"slices"
 	"strings"
 
@@ -339,40 +338,24 @@ func (e *Engine) unavailable(s *Session, call llm.ToolCall, offer tools.Offer) s
 }
 
 // checkExecution validates the assignments of a plan against the number of
-// agents that can work at once, and returns them cleaned. An agent has one
-// entry, every file one owner, and agent 0 is the one that planned.
+// agents that can work at once, and returns them cleaned and in order. An
+// agent has one entry and a goal, and agent 0 is the one that planned.
 func checkExecution(in []store.Assignment, slots int) ([]store.Assignment, error) {
 	seen := map[int]bool{}
-	owner := map[string]int{}
 	out := make([]store.Assignment, 0, len(in))
 	for _, a := range in {
 		if a.Agent < 0 || a.Agent >= slots {
 			return nil, fmt.Errorf("write_plan: agent %d is outside 0 to %d: %s", a.Agent, slots-1, slotsHint(slots))
 		}
 		if seen[a.Agent] {
-			return nil, fmt.Errorf("write_plan: agent %d has two entries: list all its files in one", a.Agent)
+			return nil, fmt.Errorf("write_plan: agent %d has two entries: put all its work in one", a.Agent)
 		}
 		seen[a.Agent] = true
 		goal := strings.TrimSpace(a.Goal)
-		files := trimAll(a.Files)
-		// The agent that planned may own no file: its work can be to check what
-		// the others wrote.
 		if goal == "" {
 			return nil, fmt.Errorf("write_plan: agent %d needs a goal", a.Agent)
 		}
-		if len(files) == 0 && a.Agent > 0 {
-			return nil, fmt.Errorf("write_plan: agent %d needs at least one file", a.Agent)
-		}
-		for i, f := range files {
-			f = path.Clean(strings.ReplaceAll(f, "\\", "/"))
-			files[i] = f
-			key := strings.ToLower(f)
-			if other, taken := owner[key]; taken {
-				return nil, fmt.Errorf("write_plan: %s belongs to agent %d and agent %d: a file has one owner", f, other, a.Agent)
-			}
-			owner[key] = a.Agent
-		}
-		out = append(out, store.Assignment{Agent: a.Agent, Goal: goal, Files: files})
+		out = append(out, store.Assignment{Agent: a.Agent, Goal: goal})
 	}
 	slices.SortFunc(out, func(x, y store.Assignment) int { return x.Agent - y.Agent })
 	return out, nil
@@ -380,7 +363,7 @@ func checkExecution(in []store.Assignment, slots int) ([]store.Assignment, error
 
 func slotsHint(slots int) string {
 	if slots == 1 {
-		return "no other agent is available, so every file is agent 0's"
+		return "no other agent is available, so all the work is agent 0's"
 	}
 	return "agent 0 is you"
 }
@@ -389,12 +372,12 @@ func slotsHint(slots int) string {
 func executionLines(in []store.Assignment) []string {
 	out := make([]string, len(in))
 	for i, a := range in {
-		out[i] = fmt.Sprintf("agent %d: %s (files: %s)", a.Agent, a.Goal, strings.Join(a.Files, ", "))
+		out[i] = fmt.Sprintf("agent %d: %s", a.Agent, a.Goal)
 	}
 	return out
 }
 
-// hasWorkers reports whether a plan hands files to an agent other than the one
+// hasWorkers reports whether a plan hands work to an agent other than the one
 // that planned.
 func hasWorkers(p store.Plan) bool {
 	for _, a := range p.Execution {

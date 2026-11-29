@@ -176,6 +176,24 @@
 </div>
 
 <div class="field-card">
+  <label class="flex cursor-pointer items-center justify-between gap-6">
+    <span class="flex min-w-0 flex-col gap-0.5">
+      <span class="text-[13px]">Wait for subagents</span>
+      <span class="text-[12px] text-muted">
+        A subagent call starts in the background unless it says otherwise, and the result arrives
+        as a message. On makes a call wait for the result.
+      </span>
+    </span>
+    <input
+      class="switch"
+      type="checkbox"
+      checked={config.subagent_wait}
+      onchange={(e) => onchange({ subagent_wait: e.currentTarget.checked })}
+    />
+  </label>
+</div>
+
+<div class="field-card">
   <h4 class="field-head">Context</h4>
   <div class="grid grid-cols-2 gap-3">
     <label class="flex flex-col gap-1.5">

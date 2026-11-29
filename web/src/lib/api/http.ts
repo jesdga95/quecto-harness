@@ -91,6 +91,7 @@ interface WireConfig {
   toolset?: string;
   compact_at?: number;
   max_tool_calls?: number;
+  subagent_wait?: boolean;
   shell?: string;
   command_timeout_s?: number;
   background_after_s?: number;
@@ -802,6 +803,7 @@ function toConfig(c: WireConfig): Config {
     toolset: toToolset(c.toolset),
     compact_at: c.compact_at ?? 0.8,
     max_tool_calls: c.max_tool_calls ?? 50,
+    subagent_wait: c.subagent_wait ?? false,
     shell: c.shell ?? "/bin/sh",
     command_timeout_s: c.command_timeout_s ?? 120,
     background_after_s: c.background_after_s ?? 30,

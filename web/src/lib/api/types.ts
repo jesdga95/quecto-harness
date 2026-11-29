@@ -164,6 +164,9 @@ export interface Config {
   compact_at: number;
   /** Tool calls one turn may make. Zero is no limit. */
   max_tool_calls: number;
+  /** What a subagent call does when it does not say: wait for the result, or
+      start the run and carry on. */
+  subagent_wait: boolean;
   shell: string;
   command_timeout_s: number;
   /** Seconds a bash call is waited on before it moves to the background.

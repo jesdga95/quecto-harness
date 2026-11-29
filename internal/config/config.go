@@ -32,6 +32,7 @@ type File struct {
 	BackgroundAfterS *int        `json:"background_after_s,omitempty"`
 	OutputLimitBytes *int        `json:"output_limit_bytes,omitempty"`
 	MaxToolCalls     *int        `json:"max_tool_calls,omitempty"`
+	SubagentWait     *bool       `json:"subagent_wait,omitempty"`
 	Search           *FileSearch `json:"search,omitempty"`
 	Projects         []string    `json:"projects"`
 }
@@ -100,6 +101,10 @@ type Config struct {
 	// MaxToolCalls bounds the tool calls one turn may make. Zero is no bound,
 	// which leaves the Stop button as the only thing that ends a runaway turn.
 	MaxToolCalls int
+	// SubagentWait is what a subagent call does when it does not say: wait for
+	// the result, or start the run in the background and carry on. The default is
+	// the background.
+	SubagentWait bool
 	Search       Search
 	Projects     []string
 }
@@ -435,6 +440,7 @@ func Defaults() Config {
 		BackgroundAfter:  30 * time.Second,
 		OutputLimitBytes: 16384,
 		MaxToolCalls:     50,
+		SubagentWait:     false,
 		Search: Search{
 			MaxHits:  DefaultSearchMaxHits,
 			MaxChars: DefaultSearchMaxChars,
@@ -543,6 +549,9 @@ func (f File) Resolve(d Config) (Config, []string) {
 			note("max_tool_calls " + strconv.Itoa(*f.MaxToolCalls) + " is outside 0 to 1000, using 50")
 		}
 	}
+	if f.SubagentWait != nil {
+		c.SubagentWait = *f.SubagentWait
+	}
 	c.Search = resolveSearch(f.Search, d.Search, note)
 	if f.Projects != nil {
 		seen := map[string]bool{}
@@ -575,6 +584,7 @@ func (c Config) File() File {
 	timeout, limit := int(c.CommandTimeout/time.Second), c.OutputLimitBytes
 	after := int(c.BackgroundAfter / time.Second)
 	maxCalls, agent := c.MaxToolCalls, c.AgentID
+	subagentWait := c.SubagentWait
 	sProvider, sMaxHits, sMaxChars := string(c.Search.Provider), c.Search.MaxHits, c.Search.MaxChars
 	sTimeout, sPaused := int(c.Search.Timeout/time.Second), c.Search.Paused
 	sAccounts := make([]FileSearchAccount, 0, len(c.Search.Accounts))
@@ -636,6 +646,7 @@ func (c Config) File() File {
 		BackgroundAfterS: &after,
 		OutputLimitBytes: &limit,
 		MaxToolCalls:     &maxCalls,
+		SubagentWait:     &subagentWait,
 		Search:           &block,
 		Projects:         projects,
 	}

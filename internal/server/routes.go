@@ -62,6 +62,7 @@ type configJSON struct {
 	BackgroundAfterS int     `json:"background_after_s"`
 	OutputLimitBytes int     `json:"output_limit_bytes"`
 	MaxToolCalls     int     `json:"max_tool_calls"`
+	SubagentWait     bool    `json:"subagent_wait"`
 	Listen           string  `json:"listen"`
 	Note             string  `json:"note,omitempty"`
 }
@@ -71,7 +72,7 @@ func toConfigJSON(c config.Config) configJSON {
 		Agent: c.AgentID, Permissions: string(c.Mode), Toolset: string(c.Toolset), CompactAt: c.CompactAt,
 		Shell: c.Shell, CommandTimeoutS: int(c.CommandTimeout / time.Second),
 		BackgroundAfterS: int(c.BackgroundAfter / time.Second),
-		OutputLimitBytes: c.OutputLimitBytes, MaxToolCalls: c.MaxToolCalls, Listen: c.Listen,
+		OutputLimitBytes: c.OutputLimitBytes, MaxToolCalls: c.MaxToolCalls, SubagentWait: c.SubagentWait, Listen: c.Listen,
 	}
 }
 
@@ -1076,6 +1077,7 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 		BackgroundAfterS *int     `json:"background_after_s"`
 		OutputLimitBytes *int     `json:"output_limit_bytes"`
 		MaxToolCalls     *int     `json:"max_tool_calls"`
+		SubagentWait     *bool    `json:"subagent_wait"`
 		Listen           *string  `json:"listen"`
 	}
 	if !readJSON(w, r, &body) {
@@ -1122,6 +1124,9 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 		}
 		if body.MaxToolCalls != nil {
 			c.MaxToolCalls = *body.MaxToolCalls
+		}
+		if body.SubagentWait != nil {
+			c.SubagentWait = *body.SubagentWait
 		}
 		if body.Listen != nil {
 			c.Listen = *body.Listen

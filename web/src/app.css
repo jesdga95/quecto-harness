@@ -3972,8 +3972,8 @@
     color: var(--text);
     overflow-wrap: anywhere;
   }
-  /* The agents: one flat list, closed to the name and files and open to the
-     details. */
+  /* The agents: one flat list, closed to the name and the start of what it
+     does, and open to all of it. */
   .plan-agents {
     display: flex;
     flex-direction: column;
@@ -3996,31 +3996,9 @@
     color: var(--muted);
   }
   .plan-who {
-    flex: none;
-    width: 58px;
+    flex: 1;
     font-size: 13px;
     color: var(--text);
-  }
-  .plan-peek {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .plan-peek .plan-file {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .plan-more {
-    flex: none;
-    padding: 0 4px;
-    font-size: 11.5px;
-    color: var(--muted);
   }
   .plan-caret {
     flex: none;
@@ -4032,24 +4010,8 @@
   }
   .plan-agent-body {
     padding: 0 0 10px 26px;
-    font-size: 12.5px;
+    font-size: 13px;
     line-height: 1.55;
-  }
-  .plan-files {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 8px;
-  }
-  .plan-file {
-    padding: 0 7px;
-    border-radius: 6px;
-    background: var(--surface-2);
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    line-height: 20px;
-    color: var(--text-2);
-    overflow-wrap: anywhere;
   }
 
   /* The plan is a section of the dock: the whole height, scrolling, with its

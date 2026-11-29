@@ -111,11 +111,7 @@ type Session struct {
 	// waiter receives the result of a subagent's first turn when the call that
 	// launched it waits for one. launches holds the subagents a turn started
 	// ahead of the calls that wait on them.
-	waiter chan string
-	// scope is the files a run may write, and slot the plan's agent number it
-	// stands for. A nil scope is no limit.
-	scope    []string
-	slot     int
+	waiter   chan string
 	launches map[string]*launch
 
 	// live is the reply the request under way has streamed so far. It is nil
@@ -683,7 +679,7 @@ func (s *Session) systemMessage(a config.Agent, osName, date string, b brief) ll
 	content := prompts.System(prompts.SystemVars{
 		Project: s.Project, OS: osName, Date: date,
 		CanAsk: b.offer.Ask, CanMessage: b.offer.Message, CanSearch: b.offer.Search,
-		Agents: b.agents, Launcher: b.launcher,
+		Agents: b.agents, SubagentWait: b.subagentWait, Launcher: b.launcher,
 		Rules: b.rules, RulesName: b.rulesName,
 		Instructions: a.Instructions,
 		Tools:        names,

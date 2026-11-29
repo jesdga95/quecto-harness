@@ -4,7 +4,7 @@ data: {"choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":
 
 data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"title\":\"Cache the list\",\"goal\":\"Serve the list from memory rather than reading it each time.\",\"code\":[\"list.go: keep the last result\"],\"tests\":[\"list_test.go: a second read hits the cache\"],"}}]}}],"created":1757141666,"id":"chatcmpl-31","model":"Alpha-12B","object":"chat.completion.chunk"}
 
-data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"validation\":[\"go test ./...\"],\"migration\":\"None\",\"risks\":[\"A stale list after a write\"],\"steps\":[\"Add the cache\",\"Test it\"],\"execution\":[{\"agent\":0,\"goal\":\"Write the cache and its test.\",\"files\":[\"list.go\",\"list_test.go\"]}]}"}}]}}],"created":1757141666,"id":"chatcmpl-31","model":"Alpha-12B","object":"chat.completion.chunk"}
+data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"validation\":[\"go test ./...\"],\"migration\":\"None\",\"risks\":[\"A stale list after a write\"],\"steps\":[\"Add the cache\",\"Test it\"],\"execution\":[{\"agent\":0,\"goal\":\"Write the cache in list.go and its test in list_test.go.\"}]}"}}]}}],"created":1757141666,"id":"chatcmpl-31","model":"Alpha-12B","object":"chat.completion.chunk"}
 
 data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"created":1757141666,"id":"chatcmpl-31","model":"Alpha-12B","object":"chat.completion.chunk"}
 

@@ -9,7 +9,7 @@ import (
 	"text/template"
 )
 
-//go:embed system.md system_execute.md mode_plan.md mode_execute.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md slot_task.md
+//go:embed system.md system_execute.md mode_plan.md mode_execute.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md
 var files embed.FS
 
 // hasTool is the has the prompt templates take: whether the tools a turn sends
@@ -44,7 +44,6 @@ var (
 	repeatTmpl     = template.Must(template.New("repeat").Parse(mustRead("repeat.md")))
 	noteTmpl       = template.Must(template.New("note").Parse(mustRead("todo_note.md")))
 	movedTmpl      = template.Must(template.New("moved").Parse(mustRead("bash_moved.md")))
-	slotTaskTmpl   = template.Must(template.New("slot_task").Parse(mustRead("slot_task.md")))
 )
 
 func mustRead(name string) string {
@@ -92,7 +91,10 @@ type SystemVars struct {
 	CanSearch  bool
 	// Agents are the ones this session may hand work to. Launcher is the handle
 	// of the session that gave this one its task, empty when a person did.
-	Agents       []AgentBrief
+	Agents []AgentBrief
+	// SubagentWait is what a subagent call does when it does not say: wait, or
+	// start the agent in the background.
+	SubagentWait bool
 	Launcher     string
 	Instructions string
 	// Rules is the project's rules file as the harness read it this turn, and
@@ -182,21 +184,6 @@ func PlanApproved(title, plan string, execution bool) string {
 		Execution   bool
 	}{title, plan, execution}); err != nil {
 		panic("prompts: render plan_approved.md: " + err.Error())
-	}
-	return strings.TrimRight(b.String(), " \t\r\n")
-}
-
-// SlotTask is the brief of a run that takes one agent of an approved plan, in
-// front of the task the caller wrote.
-func SlotTask(agent int, goal string, files []string, task string) string {
-	var b strings.Builder
-	v := struct {
-		Agent      int
-		Goal, Task string
-		Files      []string
-	}{agent, goal, task, files}
-	if err := slotTaskTmpl.Execute(&b, v); err != nil {
-		panic("prompts: render slot_task.md: " + err.Error())
 	}
 	return strings.TrimRight(b.String(), " \t\r\n")
 }

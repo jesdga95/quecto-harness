@@ -360,15 +360,14 @@ func buildSchemas() []llm.Tool {
 					"steps":      map[string]any{"type": "array", "description": "The work in order, one line each, naming its files.", "items": map[string]any{"type": "string"}},
 					"execution": map[string]any{
 						"type":        "array",
-						"description": "Who writes which file, one entry for each agent. Agent 0 is you.",
+						"description": "Who does what, one entry for each agent. Agent 0 is you.",
 						"items": map[string]any{
 							"type": "object",
 							"properties": ordered{
 								{"agent", map[string]any{"type": "integer", "minimum": 0, "description": "The agent's number. 0 is the agent that plans."}},
-								{"goal", map[string]any{"type": "string", "description": "What the agent is for, in a sentence or two."}},
-								{"files", map[string]any{"type": "array", "description": "Every file the agent writes. A file belongs to one agent. Agent 0 may have none.", "items": map[string]any{"type": "string"}}},
+								{"goal", map[string]any{"type": "string", "description": "What the agent does, naming the files it writes."}},
 							},
-							"required":             []string{"agent", "goal", "files"},
+							"required":             []string{"agent", "goal"},
 							"additionalProperties": false,
 						},
 					},
@@ -392,11 +391,10 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"agent": map[string]any{"type": "string", "description": "The name of the agent to run the task."},
+					"agent": map[string]any{"type": "string", "description": "Required. The name of one of the listed agents, spelled exactly."},
 					"title": map[string]any{"type": "string", "description": "The task in a few words, in sentence case. The run is listed under it."},
 					"task":  map[string]any{"type": "string", "description": "The whole brief. That agent sees none of this conversation."},
-					"slot":  map[string]any{"type": "integer", "minimum": 1, "description": "The number of an agent in the approved plan's execution section. The run then writes only that agent's files."},
-					"wait":  map[string]any{"type": "boolean", "description": "False starts the agent and carries on without its result, which arrives later as a message. Waits when left out."},
+					"wait":  map[string]any{"type": "boolean", "description": "True waits for the result. False starts the agent and carries on, and the result arrives later as a message. Left out, the harness's setting decides."},
 				},
 				"required":             []string{"agent", "title", "task"},
 				"additionalProperties": false,

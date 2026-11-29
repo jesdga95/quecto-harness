@@ -4,6 +4,7 @@
   import Brain from "phosphor-svelte/lib/BrainIcon";
   import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
   import FileText from "phosphor-svelte/lib/FileTextIcon";
+  import Ghost from "phosphor-svelte/lib/GhostIcon";
   import ImageSquare from "phosphor-svelte/lib/ImageSquareIcon";
   import ListChecks from "phosphor-svelte/lib/ListChecksIcon";
   import MagnifyingGlass from "phosphor-svelte/lib/MagnifyingGlassIcon";
@@ -36,6 +37,16 @@
   // agent is doing is in a transcript of its own.
   const child = $derived(item.kind === "tool" ? item.child : undefined);
   const task = $derived(stringArg(item, "task"));
+  // A run the launcher is not waiting on. Once the call has answered, the
+  // harness says so in its result. Until then the call's own wait decides, or
+  // the setting when it does not say. The icon follows how the run was
+  // launched, so it does not change as the run ends.
+  const background = $derived.by(() => {
+    if (item.kind !== "tool" || item.name !== "subagent") return false;
+    if (!item.running) return item.meta?.background === true;
+    const wait = item.args.wait;
+    return wait === false || (wait === undefined && !app.config?.subagent_wait);
+  });
 
   // What a send_message call was given, so expanding the row shows the message
   // rather than the word the model got back for sending it.
@@ -188,7 +199,7 @@
     {:else if item.kind === "tool" && item.name === "ask_user_question"}
       <Question />
     {:else if item.kind === "tool" && item.name === "subagent"}
-      <Robot />
+      {#if background}<Ghost />{:else}<Robot />{/if}
     {:else if item.kind === "tool" && item.name === "send_message"}
       <PaperPlaneTilt />
     {:else if mcp}

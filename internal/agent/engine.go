@@ -2194,13 +2194,9 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 		case "web_search":
 			res, err = runner.WebSearch(ctx, args)
 		case "write":
-			if err = e.inScope(s, runner, call); err == nil {
-				res, err = runner.WriteFile(ctx, args)
-			}
+			res, err = runner.WriteFile(ctx, args)
 		case "edit":
-			if err = e.inScope(s, runner, call); err == nil {
-				res, err = runner.ReplaceInFile(ctx, args)
-			}
+			res, err = runner.ReplaceInFile(ctx, args)
 		case "bash":
 			res, err = e.runBash(ctx, s, runner, call)
 		case "processes":

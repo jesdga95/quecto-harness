@@ -1000,3 +1000,16 @@ func TestUpdateReturnsACopy(t *testing.T) {
 		t.Errorf("after a failed update, project = %q, want %q", p, want)
 	}
 }
+
+func TestSubagentWaitDefaultsToTheBackground(t *testing.T) {
+	if Defaults().SubagentWait {
+		t.Error("a subagent call waits by default")
+	}
+	c, _ := File{SubagentWait: ptr(true)}.Resolve(Defaults())
+	if !c.SubagentWait {
+		t.Error("subagent_wait true was not taken")
+	}
+	if got := c.File().SubagentWait; got == nil || !*got {
+		t.Errorf("saved subagent_wait = %v, want true", got)
+	}
+}

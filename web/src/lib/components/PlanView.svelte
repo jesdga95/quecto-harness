@@ -85,22 +85,9 @@
             <summary>
               {#if a.agent === 0}<TerminalWindow size={14} />{:else}<Robot size={14} />{/if}
               <span class="plan-who">{a.agent === 0 ? "Main" : `Agent ${a.agent}`}</span>
-              <span class="plan-peek">
-                {#if a.files.length > 0}
-                  <span class="plan-file">{a.files[0]}</span>
-                  {#if a.files.length > 1}<span class="plan-more">+{a.files.length - 1}</span>{/if}
-                {/if}
-              </span>
               <CaretRight class="plan-caret" size={12} />
             </summary>
-            <div class="plan-agent-body">
-              {@html inline(a.goal)}
-              {#if a.files.length > 0}
-                <div class="plan-files">
-                  {#each a.files as file (file)}<span class="plan-file">{file}</span>{/each}
-                </div>
-              {/if}
-            </div>
+            <div class="plan-agent-body">{@html inline(a.goal)}</div>
           </details>
         {/each}
       </div>

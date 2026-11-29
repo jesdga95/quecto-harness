@@ -435,25 +435,34 @@ func TestThePromptNamesOnlyTheToolsItSends(t *testing.T) {
 // many agents can work at once.
 func TestExecutionSectionFollowsTheSlots(t *testing.T) {
 	alone := ModePlan(true, false, 1)
-	if !strings.Contains(alone, "every file is agent 0's") || strings.Contains(alone, "can work at the same time") {
+	if !strings.Contains(alone, "all the work is agent 0's") || strings.Contains(alone, "can work at the same time") {
 		t.Errorf("a plan with one slot:\n%s", alone)
 	}
 	three := ModePlan(true, false, 3)
 	if !strings.Contains(three, "Agents 1 to 2 can work at the same time") || !strings.Contains(three, "up to 3 agents") {
 		t.Errorf("a plan with three slots:\n%s", three)
 	}
-	plan := Plan(PlanVars{Title: "T", Goal: "G", Execution: []string{"agent 1: sky (files: sky.js)"}})
-	if !strings.Contains(plan, "Execution:\n- agent 1: sky (files: sky.js)") {
+	plan := Plan(PlanVars{Title: "T", Goal: "G", Execution: []string{"agent 1: draws the sky in sky.js"}})
+	if !strings.Contains(plan, "Execution:\n- agent 1: draws the sky in sky.js") {
 		t.Errorf("plan = %q", plan)
 	}
-	if got := PlanApproved("T", plan, true); !strings.Contains(got, "giving each its number as slot") {
+	if got := PlanApproved("T", plan, true); !strings.Contains(got, "writing each one's brief from its entry") {
 		t.Errorf("approved = %q", got)
 	}
-	if got := PlanApproved("T", plan, false); strings.Contains(got, "as slot") {
+	if got := PlanApproved("T", plan, false); strings.Contains(got, "writing each one's brief") {
 		t.Errorf("approved = %q", got)
 	}
-	got := SlotTask(2, "Draw the sea", []string{"water.js"}, "Go.")
-	if !strings.Contains(got, "agent 2") || !strings.Contains(got, "- water.js") || !strings.HasSuffix(got, "Go.") {
-		t.Errorf("slot task = %q", got)
+}
+
+// The head of the prompt says what a subagent call does when it does not say,
+// and tells the agent not to wait for one that runs in the background.
+func TestSystemSaysWhetherSubagentCallsWait(t *testing.T) {
+	v := SystemVars{Agents: []AgentBrief{{Name: "Reviewer", Slots: 2}}, Tools: []string{"subagent"}}
+	if got := System(v); !strings.Contains(got, "starts the agent in the background") || !strings.Contains(got, "Do not wait for a background agent") {
+		t.Errorf("background default:\n%s", got)
+	}
+	v.SubagentWait = true
+	if got := System(v); !strings.Contains(got, "waits for the agent's result unless it sets wait to false") || strings.Contains(got, "Do not wait for a background agent") {
+		t.Errorf("waiting default:\n%s", got)
 	}
 }

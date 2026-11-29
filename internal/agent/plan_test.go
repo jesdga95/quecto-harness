@@ -289,7 +289,7 @@ func TestWritePlanMergesSections(t *testing.T) {
 	if !strings.Contains(res.Output, "wrote title, steps") || !strings.Contains(res.Output, "still empty: goal, code, tests, validation, migration, risks, execution") {
 		t.Errorf("result = %q", res.Output)
 	}
-	res, err = h.engine.writePlan(s, []byte(`{"goal":"g","code":["c"],"tests":["t"],"validation":["v"],"migration":"None","risks":["r"],"execution":[{"agent":0,"goal":"All of it","files":["a.go"]}]}`))
+	res, err = h.engine.writePlan(s, []byte(`{"goal":"g","code":["c"],"tests":["t"],"validation":["v"],"migration":"None","risks":["r"],"execution":[{"agent":0,"goal":"All of it in a.go"}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +322,7 @@ func TestSubmitPlanRefusesAnIncompleteDraft(t *testing.T) {
 	}
 	if missing(store.Plan{Title: "T", Goal: "g", Code: []string{"c"}, Tests: []string{"t"},
 		Validation: []string{"v"}, Migration: "None", Risks: []string{"r"}, Steps: []string{"s"},
-		Execution: []store.Assignment{{Agent: 0, Goal: "g", Files: []string{"a.go"}}}}) != nil {
+		Execution: []store.Assignment{{Agent: 0, Goal: "g"}}}) != nil {
 		t.Error("a plan with every required section is missing one")
 	}
 	if got := missing(store.Plan{Title: "T"}); !slices.Equal(got, []string{"goal", "code", "tests", "validation", "migration", "risks", "steps", "execution"}) {
@@ -542,36 +542,27 @@ func TestPlanCompactionSendsRulesRenderedOnTheRequest(t *testing.T) {
 	}
 }
 
-// The assignments of a plan name each file once, each agent once, and no agent
-// beyond the slots that can work at once.
+// The assignments of a plan have a goal each, one entry for each agent, and no
+// agent beyond the slots that can work at once.
 func TestCheckExecution(t *testing.T) {
-	ok := []store.Assignment{
-		{Agent: 1, Goal: " sky ", Files: []string{"./src/sky.js"}},
-		{Agent: 0, Goal: "glue", Files: []string{"main.js"}},
-	}
-	got, err := checkExecution(ok, 3)
-	if err != nil || got[0].Agent != 0 || got[1].Goal != "sky" || got[1].Files[0] != "src/sky.js" {
+	got, err := checkExecution([]store.Assignment{
+		{Agent: 1, Goal: " sky "},
+		{Agent: 0, Goal: "glue"},
+	}, 3)
+	if err != nil || got[0].Agent != 0 || got[1].Goal != "sky" {
 		t.Errorf("got %+v, %v, want sorted and cleaned", got, err)
 	}
 	for want, in := range map[string][]store.Assignment{
-		"outside 0 to 2":       {{Agent: 3, Goal: "g", Files: []string{"a"}}},
-		"two entries":          {{Agent: 1, Goal: "g", Files: []string{"a"}}, {Agent: 1, Goal: "g", Files: []string{"b"}}},
-		"needs a goal":         {{Agent: 1, Files: []string{"a"}}},
-		"needs at least one":   {{Agent: 1, Goal: "g"}},
-		"a file has one owner": {{Agent: 0, Goal: "g", Files: []string{"a.go"}}, {Agent: 1, Goal: "g", Files: []string{"./A.go"}}},
+		"outside 0 to 2": {{Agent: 3, Goal: "g"}},
+		"two entries":    {{Agent: 1, Goal: "g"}, {Agent: 1, Goal: "h"}},
+		"needs a goal":   {{Agent: 0}},
 	} {
 		if _, err := checkExecution(in, 3); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%+v: err = %v, want %q", in, err, want)
 		}
 	}
-	if got, err := checkExecution([]store.Assignment{{Agent: 0, Goal: "checks the others"}, {Agent: 1, Goal: "g", Files: []string{"a"}}}, 2); err != nil || len(got[0].Files) != 0 {
-		t.Errorf("agent 0 with no files: got %+v, %v", got, err)
-	}
-	if _, err := checkExecution([]store.Assignment{{Agent: 0, Files: []string{"a"}}}, 2); err == nil || !strings.Contains(err.Error(), "needs a goal") {
-		t.Errorf("agent 0 with no goal: err = %v", err)
-	}
-	if _, err := checkExecution([]store.Assignment{{Agent: 1, Goal: "g", Files: []string{"a"}}}, 1); err == nil ||
-		!strings.Contains(err.Error(), "every file is agent 0's") {
+	if _, err := checkExecution([]store.Assignment{{Agent: 1, Goal: "g"}}, 1); err == nil ||
+		!strings.Contains(err.Error(), "all the work is agent 0's") {
 		t.Errorf("one slot: err = %v", err)
 	}
 }

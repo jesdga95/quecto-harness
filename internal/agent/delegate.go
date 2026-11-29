@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -36,6 +35,8 @@ type brief struct {
 	offer    tools.Offer
 	agents   []prompts.AgentBrief
 	launcher string
+	// subagentWait is what a call that does not say whether it waits does.
+	subagentWait bool
 	// rules is the content of the project's rules file and rulesName the
 	// file's name as it stands on disk. Both empty is a project with none.
 	rules     string
@@ -109,7 +110,7 @@ func (e *Engine) briefFor(ctx context.Context, s *Session, cfg config.Config) br
 	s.mu.Unlock()
 	rules, rulesName, note := readRules(project)
 	e.showRulesNote(s, note)
-	b := brief{rules: rules, rulesName: rulesName}
+	b := brief{rules: rules, rulesName: rulesName, subagentWait: cfg.SubagentWait}
 	if parent != "" {
 		// A subagent hands work to nobody and asks nobody, but it still
 		// searches: research delegated down is what web_search is for.
@@ -276,16 +277,16 @@ type launch struct {
 	done  chan string
 }
 
-// waits reports whether a subagent call waits for its result, which it does
-// unless it says otherwise.
-func waits(call llm.ToolCall) bool {
+// waits reports whether a subagent call waits for its result. A call that says
+// is taken at its word, and one that does not follows the setting.
+func waits(call llm.ToolCall, byDefault bool) bool {
 	var args struct {
 		Wait *bool `json:"wait"`
 	}
-	if json.Unmarshal([]byte(call.Function.Arguments), &args) != nil {
-		return true
+	if json.Unmarshal([]byte(call.Function.Arguments), &args) != nil || args.Wait == nil {
+		return byDefault
 	}
-	return args.Wait == nil || *args.Wait
+	return *args.Wait
 }
 
 // runAgent runs a subagent call. One that waits blocks until the subagent's
@@ -295,7 +296,7 @@ func (e *Engine) runAgent(ctx context.Context, s *Session, call llm.ToolCall) (t
 	if l := s.takeLaunch(call.ID); l != nil {
 		return e.awaitAgent(ctx, call, l)
 	}
-	if waits(call) {
+	if waits(call, e.cfg.Config().SubagentWait) {
 		return e.awaitAgent(ctx, call, e.launch(s, call))
 	}
 	child, target, err := e.startAgent(s, call, nil)
@@ -309,9 +310,10 @@ func (e *Engine) runAgent(ctx context.Context, s *Session, call llm.ToolCall) (t
 	if limit := target.Concurrency; limit > 0 {
 		out = fmt.Sprintf("%s; %d of its %d slots in use", out, e.busy(target.ID), limit)
 	}
+	out += ". Do not wait for it: you will be told when it finishes and its result arrives as a message"
 	return tools.Result{
 		Output: out,
-		Meta:   map[string]any{"session": child.ID, "agent": target.Name},
+		Meta:   map[string]any{"session": child.ID, "agent": target.Name, "background": true},
 	}, nil
 }
 
@@ -319,8 +321,9 @@ func (e *Engine) runAgent(ctx context.Context, s *Session, call llm.ToolCall) (t
 // so calls made together in one reply work at the same time. Each call then
 // waits on its own launch when the loop reaches it.
 func (e *Engine) prelaunch(s *Session, calls []llm.ToolCall, i int) {
+	byDefault := e.cfg.Config().SubagentWait
 	j := i
-	for j < len(calls) && calls[j].Function.Name == "subagent" && waits(calls[j]) {
+	for j < len(calls) && calls[j].Function.Name == "subagent" && waits(calls[j], byDefault) {
 		j++
 	}
 	if j-i < 2 {
@@ -377,8 +380,6 @@ func (e *Engine) startAgent(s *Session, call llm.ToolCall, waiter chan string) (
 		Task  string `json:"task"`
 		// Wait is decoded here so a value that is not a boolean fails the call.
 		Wait *bool `json:"wait"`
-		// Slot is the agent number of the approved plan this run takes.
-		Slot *int `json:"slot"`
 	}
 	if err := tools.DecodeArgs("subagent", json.RawMessage(call.Function.Arguments), &args); err != nil {
 		return nil, config.Agent{}, err
@@ -398,20 +399,8 @@ func (e *Engine) startAgent(s *Session, call llm.ToolCall, waiter chan string) (
 	cfg := e.cfg.Config()
 	s.mu.Lock()
 	mine, project, mode := s.AgentID, s.Project, s.Mode
-	plan := s.Plan
 	s.mu.Unlock()
 	me, _ := cfg.AgentByID(mine)
-
-	// A run that takes an agent of the approved plan writes only that agent's
-	// files, and is told so.
-	var slot *store.Assignment
-	if args.Slot != nil {
-		var err error
-		if slot, err = e.takeSlot(s, plan, *args.Slot); err != nil {
-			return nil, config.Agent{}, err
-		}
-		task = prompts.SlotTask(slot.Agent, slot.Goal, slot.Files, task)
-	}
 
 	target, err := findAgent(cfg, me, args.Agent)
 	if err != nil {
@@ -435,9 +424,6 @@ func (e *Engine) startAgent(s *Session, call llm.ToolCall, waiter chan string) (
 	// A subagent works in the mode of the session that launched it, so a
 	// planner's researcher changes no files either.
 	child.Mode = mode
-	if slot != nil {
-		child.scope, child.slot = slices.Clone(slot.Files), slot.Agent
-	}
 	child.Title = title
 	child.Named = true
 	child.waiter = waiter
@@ -623,66 +609,9 @@ func findAgent(cfg config.Config, me config.Agent, name string) (config.Agent, e
 	if len(names) == 0 {
 		return config.Agent{}, errors.New("subagent: there are no agents to run this")
 	}
+	if want == "" {
+		return config.Agent{}, fmt.Errorf("subagent: agent is empty: name one of %s", strings.Join(names, ", "))
+	}
 	return config.Agent{}, fmt.Errorf("subagent: no agent named %q. There is %s",
 		want, strings.Join(names, ", "))
-}
-
-// takeSlot finds the assignment a run stands for. Agent 0 is the caller, and a
-// slot that is already running is refused, so two runs never share files.
-func (e *Engine) takeSlot(s *Session, plan *store.Plan, n int) (*store.Assignment, error) {
-	if plan == nil || !hasWorkers(*plan) {
-		return nil, errors.New("subagent: there is no approved plan that assigns work to agents: leave slot out")
-	}
-	if n == 0 {
-		return nil, errors.New("subagent: agent 0 is you: write those files yourself")
-	}
-	var found *store.Assignment
-	var names []string
-	for i := range plan.Execution {
-		a := &plan.Execution[i]
-		if a.Agent == 0 {
-			continue
-		}
-		names = append(names, strconv.Itoa(a.Agent))
-		if a.Agent == n {
-			found = a
-		}
-	}
-	if found == nil {
-		return nil, fmt.Errorf("subagent: the plan has no agent %d: its agents are %s", n, strings.Join(names, ", "))
-	}
-	for _, c := range e.liveChildren(s.ID) {
-		if c.slot == n {
-			return nil, fmt.Errorf("subagent: agent %d is already working: wait for it to finish", n)
-		}
-	}
-	return found, nil
-}
-
-// inScope refuses a write or an edit by a run to a file its agent does not
-// own. A session with no scope has no limit.
-func (e *Engine) inScope(s *Session, runner *tools.Runner, call llm.ToolCall) error {
-	s.mu.Lock()
-	scope := s.scope
-	s.mu.Unlock()
-	if scope == nil {
-		return nil
-	}
-	var args struct {
-		Path string `json:"path"`
-	}
-	if err := json.Unmarshal([]byte(call.Function.Arguments), &args); err != nil {
-		return nil
-	}
-	rel, err := runner.RelPath(args.Path)
-	if err != nil {
-		return fmt.Errorf("%s: %s", call.Function.Name, err)
-	}
-	for _, f := range scope {
-		if strings.EqualFold(f, rel) {
-			return nil
-		}
-	}
-	return fmt.Errorf("%s: %s is not one of your files. Your files are %s. Another agent owns it: say in your reply what you need from it",
-		call.Function.Name, rel, strings.Join(scope, ", "))
 }

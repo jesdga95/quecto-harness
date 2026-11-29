@@ -2,7 +2,6 @@ package agent
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -118,6 +117,10 @@ func TestRunAgentDoesNotWaitAndReportsBack(t *testing.T) {
 	out := toolOutput(t, s, "subagent")
 	if !strings.Contains(out, "started Reviewer") || !strings.Contains(out, child.ID) {
 		t.Errorf("subagent answered %q, want the handle", out)
+	}
+	doc, _, _, _ := s.Snapshot()
+	if got := toolResult(t, doc, "subagent").Meta["background"]; got != true {
+		t.Errorf("a background start's meta background = %v, want true", got)
 	}
 
 	release()
@@ -541,6 +544,9 @@ func TestStartedRunCountsTheSlotsInUse(t *testing.T) {
 	s.mu.Unlock()
 	if len(outs) != 2 {
 		t.Fatalf("subagent ran %d times, want 2", len(outs))
+	}
+	if !strings.Contains(outs[0], "Do not wait for it") {
+		t.Errorf("a background start did not tell the agent not to wait: %q", outs[0])
 	}
 	if !strings.Contains(outs[0], "1 of its 3 slots in use") {
 		t.Errorf("the first launch = %q, want the slot it filled", outs[0])
@@ -1055,6 +1061,9 @@ func TestAnswerOfNamesACutOffReply(t *testing.T) {
 // nothing arrives as a message on top of it.
 func TestSubagentWaitsForItsResult(t *testing.T) {
 	h, _ := launcher(t)
+	if _, err := h.cfg.Update(func(c *config.Config) { c.SubagentWait = true }); err != nil {
+		t.Fatal(err)
+	}
 	h.replay.forModel("Alpha-12B", "stream_subagent_wait.txt", "stream_plain.txt", "stream_plain.txt")
 	h.replay.forModel("Beta-30B", "stream_plain.txt")
 
@@ -1065,11 +1074,14 @@ func TestSubagentWaitsForItsResult(t *testing.T) {
 	waitIdle(t, child)
 
 	out := toolOutput(t, s, "subagent")
+	doc, _, _, _ := s.Snapshot()
+	if got := toolResult(t, doc, "subagent").Meta["background"]; got != nil {
+		t.Errorf("a call that waited has meta background = %v, want none", got)
+	}
 	if !strings.HasPrefix(out, "Reviewer finished and will do no further work") ||
 		!strings.Contains(out, "The repository has cmd, internal and web.") {
 		t.Errorf("result = %q, want the subagent's answer", out)
 	}
-	doc, _, _, _ := s.Snapshot()
 	for _, e := range doc.Entries {
 		if e.Kind == "user" && e.From == "Reviewer" {
 			t.Errorf("the result also arrived as a message: %q", e.Content)
@@ -1081,6 +1093,9 @@ func TestSubagentWaitsForItsResult(t *testing.T) {
 // before either has answered.
 func TestSiblingSubagentsRunTogether(t *testing.T) {
 	h, reviewer := launcher(t)
+	if _, err := h.cfg.Update(func(c *config.Config) { c.SubagentWait = true }); err != nil {
+		t.Fatal(err)
+	}
 	if _, _, err := h.cfg.UpdateAgent(reviewer.ID, func(a *config.Agent) { a.Concurrency = 2 }); err != nil {
 		t.Fatal(err)
 	}
@@ -1112,57 +1127,43 @@ func TestSiblingSubagentsRunTogether(t *testing.T) {
 	}
 }
 
-// A run that takes an agent of the approved plan writes only that agent's
-// files, and the plan's agents are checked before anything starts.
-func TestSlotScopesARun(t *testing.T) {
-	h, _ := launcher(t)
-	h.replay.forModel("Beta-30B", "stream_plain.txt")
-	s := h.session(t)
-	s.mu.Lock()
-	s.Plan = &store.Plan{Execution: []store.Assignment{
-		{Agent: 0, Goal: "glue", Files: []string{"main.js"}},
-		{Agent: 1, Goal: "sky", Files: []string{"src/sky.js"}},
-	}}
-	s.mu.Unlock()
-
-	for want, slot := range map[string]int{"agent 0 is you": 0, "has no agent 5": 5} {
-		if _, err := h.engine.takeSlot(s, s.Plan, slot); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("slot %d: err = %v, want %q", slot, err, want)
-		}
-	}
-	if _, err := h.engine.takeSlot(s, &store.Plan{}, 1); err == nil || !strings.Contains(err.Error(), "no approved plan") {
-		t.Errorf("no workers in the plan: err = %v", err)
-	}
-
-	var call llm.ToolCall
-	call.Function.Name = "subagent"
-	call.Function.Arguments = `{"agent":"Reviewer","title":"Sky","task":"Write it.","slot":1}`
-	child, _, err := h.engine.startAgent(s, call, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(child.scope, []string{"src/sky.js"}) || child.slot != 1 {
-		t.Errorf("scope = %v, slot = %d", child.scope, child.slot)
-	}
-	waitIdle(t, child)
-
-	runner, err := tools.NewRunner(s.Project, h.cfg.Config())
-	if err != nil {
-		t.Fatal(err)
-	}
-	write := func(path string) llm.ToolCall {
+// A call that says whether it waits is taken at its word, and one that does
+// not follows the setting.
+func TestWaitsFollowsTheSettingWhenTheCallIsSilent(t *testing.T) {
+	call := func(args string) llm.ToolCall {
 		var c llm.ToolCall
-		c.Function.Name = "write"
-		c.Function.Arguments = `{"path":"` + path + `","content":"x"}`
+		c.Function.Name = "subagent"
+		c.Function.Arguments = args
 		return c
 	}
-	if err := h.engine.inScope(child, runner, write("./src/Sky.js")); err != nil {
-		t.Errorf("an owned file was refused: %v", err)
+	for _, tc := range []struct {
+		args      string
+		byDefault bool
+		want      bool
+	}{
+		{`{"agent":"A"}`, true, true},
+		{`{"agent":"A"}`, false, false},
+		{`{"wait":true}`, false, true},
+		{`{"wait":false}`, true, false},
+		{`{`, false, false},
+	} {
+		if got := waits(call(tc.args), tc.byDefault); got != tc.want {
+			t.Errorf("waits(%s, %v) = %v, want %v", tc.args, tc.byDefault, got, tc.want)
+		}
 	}
-	if err := h.engine.inScope(child, runner, write("main.js")); err == nil || !strings.Contains(err.Error(), "src/sky.js") {
-		t.Errorf("another agent's file: err = %v, want the owned files named", err)
-	}
-	if err := h.engine.inScope(s, runner, write("main.js")); err != nil {
-		t.Errorf("the caller was limited: %v", err)
+}
+
+// A call that names no agent is told which there are, in words that say the
+// name is missing rather than quoting an empty one.
+func TestEmptyAgentNameListsTheAgents(t *testing.T) {
+	cfg := config.Config{Agents: []config.Agent{
+		{ID: "a", Name: "Alpha", Enabled: true},
+		{ID: "b", Name: "Beta", Enabled: true},
+	}}
+	me := config.Agent{Calls: []string{"a", "b"}}
+	_, err := findAgent(cfg, me, "  ")
+	if err == nil || !strings.Contains(err.Error(), "agent is empty") ||
+		!strings.Contains(err.Error(), "Alpha, Beta") {
+		t.Errorf("err = %v, want the missing name said and both agents listed", err)
 	}
 }
