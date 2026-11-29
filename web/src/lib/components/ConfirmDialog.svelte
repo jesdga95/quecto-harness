@@ -17,7 +17,7 @@
 
 {#if dialog.current}
   <div
-    class="fixed inset-0 z-60 grid place-items-center bg-[rgb(15_23_42/0.42)] p-6"
+    class="fixed inset-0 z-60 grid place-items-center bg-[var(--scrim-dialog)] p-6"
     role="presentation"
     onclick={(e) => e.target === e.currentTarget && answer(false)}
   >

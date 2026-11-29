@@ -169,6 +169,9 @@ type Plan struct {
 	// Execution says what each agent does, agent 0 being the one that planned.
 	Execution []Assignment `json:"execution"`
 	Open      []string     `json:"open"`
+	// Preview is an optional self-contained HTML page showing how the change
+	// will look.
+	Preview string `json:"preview,omitempty"`
 }
 
 // Session is the on-disk document. The system prompt is not in it: it is

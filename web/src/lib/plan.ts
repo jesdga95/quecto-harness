@@ -17,6 +17,8 @@ export interface Plan {
   /** Who writes which file. Agent 0 is the one that planned. */
   execution: Assignment[];
   open: string[];
+  /** An optional self-contained HTML page showing how the change will look. */
+  preview: string;
 }
 
 function strings(value: unknown): string[] {
@@ -54,12 +56,13 @@ export function toPlan(wire: unknown): Plan | null {
     steps: strings(w.steps),
     execution: assignments(w.execution),
     open: strings(w.open),
+    preview: typeof w.preview === "string" ? w.preview.trim() : "",
   };
 }
 
 /** The sections a write_plan call sent, in the order the plan holds them. */
 export function sectionsOf(args: Record<string, unknown>): string[] {
-  const order = ["title", "goal", "code", "tests", "validation", "migration", "risks", "steps", "execution", "open"];
+  const order = ["title", "goal", "code", "tests", "validation", "migration", "risks", "steps", "execution", "open", "preview"];
   return order.filter((k) => k in args);
 }
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { withoutOpenTag } from "../markup";
 
-  let { source, complete }: { source: string; complete: boolean } = $props();
+  let { source, complete, clip = false }: { source: string; complete: boolean; clip?: boolean } = $props();
 
   // While the page is written, the frame holds a shell of ours that draws its
   // markup and styles with every script taken out. The page's scripts run once,
@@ -75,8 +75,11 @@ addEventListener("message", (event) => {
     `img-src data:; font-src data:"><script nonce="${nonce}">${SHELL_SCRIPT}<\/script>` +
     `</head><body></body></html>`;
 
+  // A clipped page draws only what fits the frame and never scrolls.
+  const CLIP = `<style>html,body{overflow:hidden!important}</style>`;
+
   const page = $derived(
-    "<!doctype html>" + POLICY + source.replace(/^(\s|<!--[\s\S]*?-->)*<!doctype[^>]*>/i, ""),
+    "<!doctype html>" + POLICY + (clip ? CLIP : "") + source.replace(/^(\s|<!--[\s\S]*?-->)*<!doctype[^>]*>/i, ""),
   );
 
   // Live preview: the source is sent once the shell has loaded, and after that
@@ -149,6 +152,7 @@ addEventListener("message", (event) => {
       class="artifact-frame"
       title="Page"
       sandbox="allow-scripts"
+      scrolling={clip ? "no" : undefined}
       referrerpolicy="no-referrer"
       srcdoc={held || undefined}
       onload={onRunLoad}

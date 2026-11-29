@@ -365,7 +365,7 @@
         <div class="ml-auto flex items-center gap-2">
           <button class="btn" onclick={() => (editing = "")}>Cancel</button>
           <button
-            class="btn btn-primary"
+            class="btn btn-primary btn-mode"
             onclick={() => commit(item)}
             disabled={!canResend(item) || (!draft.trim() && item.files.length === 0)}
           >

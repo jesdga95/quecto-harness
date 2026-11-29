@@ -1,0 +1,209 @@
+/* Every colour the interface draws lives in this file. A rule elsewhere reads
+   a token and never a literal, so a palette change is an edit here.
+
+   Order: the brand swatch, the light and dark schemes, the mode that is on,
+   then the colours that belong to neither. */
+
+/* Brand teal, unchanged by the colour scheme, for the places the mark's own
+   colour belongs. Text and controls use --accent instead, the same teal moved
+   until it is legible on the surface behind it. */
+:root {
+  --brand: #0d9488;
+}
+
+/* Two palettes on the root element, chosen by its data-scheme attribute: an
+   unset attribute paints light. Scrollbars, form controls and native colour
+   pickers read color-scheme rather than the custom properties. */
+:root {
+  color-scheme: light;
+  --bg: #f8fafc;
+  --page: #ffffff;
+  --panel: #f7f9fb;
+  --hair: rgb(15 23 42 / 0.07);
+  /* The composer's own edge: the brand teal thinned until it reads as a tint
+     on the border rather than as a colour. */
+  --edge: rgb(13 148 136 / 0.3);
+  --edge-focus: rgb(13 148 136 / 0.55);
+  --spin-run: #0d9488;
+  --plan: #b45309;
+  --plan-bg: #fdf0d5;
+  --plan-edge: rgb(217 119 6 / 0.5);
+  --plan-edge-focus: rgb(217 119 6 / 0.7);
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  /* A card in the dock, which is white: a faint fill and an edge. */
+  --card: #f8fafc;
+  --card-edge: #e2e8f0;
+  /* The session header and the dock's file tabs: a tint lighter than the
+     panel, over a dock that is page white. */
+  --head: #f9fbfc;
+  --border: #e2e8f0;
+  --border-2: #cbd5e1;
+  --text: #0f172a;
+  --text-2: #475569;
+  --muted: #64748b;
+  --accent: #0f766e;
+  --accent-bg: #dff3f0;
+  --ok: #1a7f45;
+  --ok-bg: #e7f4ec;
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+  --crit: #b42318;
+  --crit-bg: #fdeceb;
+  --btn: #0f766e;
+  --btn-text: #ffffff;
+  /* Six colours for code, kept dull enough that a block of them still reads
+     as one block of text. */
+  --hl-key: #be123c;
+  --hl-str: #0a7040;
+  --hl-num: #a35200;
+  --hl-type: #1d4ed8;
+  --hl-fn: #0e7490;
+  --hl-com: #6b7a90;
+  /* A console stays dark in both schemes: a repainted white terminal stops
+     looking like one. Three inks for what was asked, what came back, and how
+     it ended. */
+  --term-bg: #15211d;
+  --term-ink: #dfeae4;
+  --term-prompt: #63d6b4;
+  --term-muted: #8ca79c;
+  --term-bad: #f2a099;
+  --term-edge: rgb(223 234 228 / 0.15);
+  /* One hue per part of the context, dull enough to sit together. */
+  --c-system: #94a3b8;
+  --c-agents: #c2410c;
+  --c-tools: #1d4ed8;
+  --c-msg: #0d9488;
+  /* The composer is frosted over the light along the bottom of the page. The
+     light is teal while the next turn executes and amber while it plans. */
+  --glass: rgb(255 255 255 / 0.8);
+  --glow-1: rgb(45 212 191 / 0.24);
+  --glow-2: rgb(13 148 136 / 0.16);
+  --glow-p1: rgb(217 119 6 / 0.14);
+  --glow-p2: rgb(252 211 77 / 0.2);
+  /* The logo's brace colour on this surface: teal on white, amber on ink. */
+  --mark: #0d9488;
+  /* The tall brace on the empty screen in execute mode. Plan mode uses its own colour. */
+  --brace: #0d9488;
+}
+
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --bg: #0f172a;
+  --page: #0f172a;
+  --panel: #141d2e;
+  --hair: rgb(226 232 240 / 0.09);
+  --edge: rgb(45 212 191 / 0.28);
+  --edge-focus: rgb(45 212 191 / 0.5);
+  --spin-run: #fcd34d;
+  --plan: #fcd34d;
+  --plan-bg: rgb(252 211 77 / 0.14);
+  --plan-edge: rgb(252 211 77 / 0.34);
+  --plan-edge-focus: rgb(252 211 77 / 0.58);
+  --surface: #1a2436;
+  --surface-2: #263145;
+  --card: #1d2739;
+  --card-edge: #2e3b50;
+  --head: #121a2b;
+  --border: #2e3b50;
+  --border-2: #475569;
+  --text: #f1f5f9;
+  --text-2: #cbd5e1;
+  --muted: #94a3b8;
+  --accent: #2dd4bf;
+  --accent-bg: #10403c;
+  --ok: #48b878;
+  --ok-bg: #123122;
+  /* Amber at full strength, since on ink it is exactly the colour the brand
+     reserves for what the operator has to look at. */
+  --warn: #fcd34d;
+  --warn-bg: #3a2a0b;
+  --crit: #e97b70;
+  --crit-bg: #3a1f1c;
+  --btn: #2dd4bf;
+  --btn-text: #0f172a;
+  --hl-key: #fda4af;
+  --hl-str: #86e0ac;
+  --hl-num: #f0c674;
+  --hl-type: #93c5fd;
+  --hl-fn: #67e8f9;
+  --hl-com: #8496ad;
+  --term-bg: #26382f;
+  --c-system: #64748b;
+  --c-agents: #fb923c;
+  --c-tools: #60a5fa;
+  --c-msg: #2dd4bf;
+  --glass: rgb(21 30 47 / 0.74);
+  --glow-1: rgb(45 212 191 / 0.2);
+  --glow-2: rgb(94 234 212 / 0.16);
+  --glow-p1: rgb(252 211 77 / 0.18);
+  --glow-p2: rgb(253 230 138 / 0.1);
+  --mark: #fcd34d;
+  --brace: #2dd4bf;
+}
+/* What the page colours by the work mode. Execute is the default, and every
+   rule that follows the mode reads these rather than a mode's own colours. */
+:root {
+  --mode: var(--accent);
+  --mode-bg: var(--accent-bg);
+  --mode-edge: var(--edge);
+  --mode-edge-focus: var(--edge-focus);
+  --mode-btn: var(--btn);
+  --mode-spin: var(--spin-run);
+  --mode-mark: var(--mark);
+  --mode-brace: var(--brace);
+  --mode-glow-1: var(--glow-1);
+  --mode-glow-2: var(--glow-2);
+}
+/* Plan mode: the amber swatches become the mode, and the console follows. */
+:root.mode-plan {
+  --mode: var(--plan);
+  --mode-bg: var(--plan-bg);
+  --mode-edge: var(--plan-edge);
+  --mode-edge-focus: var(--plan-edge-focus);
+  --mode-btn: var(--plan);
+  --mode-spin: var(--plan);
+  --mode-mark: var(--plan);
+  --mode-brace: var(--plan);
+  --mode-glow-1: var(--glow-p1);
+  --mode-glow-2: var(--glow-p2);
+  --term-bg: #231a0e;
+  --term-ink: #f1e8d6;
+  --term-prompt: #f0b95a;
+  --term-muted: #b0a187;
+  --term-edge: rgb(241 232 214 / 0.15);
+}
+:root[data-scheme="dark"].mode-plan {
+  --term-bg: #33271a;
+}
+
+/* Colours that are not part of a scheme or a mode: washes, scrims, shadows,
+   the paper a document draws on, and the onboarding panel. They hold the same
+   value in both schemes. */
+:root {
+  --wash: rgb(100 116 139 / 0.12);
+  --wash-2: rgb(100 116 139 / 0.16);
+  --wash-3: rgb(100 116 139 / 0.18);
+  --wash-4: rgb(100 116 139 / 0.1);
+  --lift-1: rgb(255 255 255 / 0.05);
+  --lift-2: rgb(255 255 255 / 0.08);
+  --lift-3: rgb(255 255 255 / 0.16);
+  --veil: rgb(255 255 255 / 0.55);
+  --scrim-1: rgb(15 23 42 / 0.28);
+  --scrim-2: rgb(15 23 42 / 0.35);
+  --scrim-3: rgb(15 23 42 / 0.6);
+  --scrim-4: rgb(15 23 42 / 0.62);
+  --scrim-5: rgb(15 23 42 / 0.82);
+  --scrim-dialog: rgb(15 23 42 / 0.42);
+  --scrim-backdrop: rgb(2 6 23 / 0.55);
+  --paper: #ffffff;
+  --black: #000000;
+  --on-dark: #ffffff;
+  --accent-ring: rgb(13 148 136 / 0.12);
+  --shadow-composer: 0 1px 2px rgb(15 23 42 / 0.04);
+  --shadow-toast: 0 10px 30px rgb(15 23 42 / 0.14);
+  --shadow-popover: 0 14px 36px rgb(15 23 42 / 0.18);
+  --onboard-bg: #0f2e2a;
+  --onboard-ink: #9fbfb9;
+  --onboard-foot: #7fa6a0;
+}

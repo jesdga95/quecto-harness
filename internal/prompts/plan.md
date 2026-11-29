@@ -15,4 +15,7 @@ Risks:
 {{range .Execution}}- {{.}}
 {{end}}{{end}}{{if .Open}}Open:
 {{range .Open}}- {{.}}
-{{end}}{{end}}
+{{end}}{{end}}{{if .Preview}}
+Preview:
+{{.Preview}}
+{{end}}

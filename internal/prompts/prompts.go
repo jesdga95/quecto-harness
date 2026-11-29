@@ -149,6 +149,7 @@ type PlanVars struct {
 	Steps      []string
 	Execution  []string
 	Open       []string
+	Preview    string
 }
 
 // Plan renders an approved plan for the execute prompt.

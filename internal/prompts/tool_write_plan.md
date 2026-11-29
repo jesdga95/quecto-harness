@@ -11,3 +11,4 @@ risks: what could break: callers, behaviour a user sees, performance.
 steps: the work in order, one line each, naming its files. They become the todo list.
 execution: who does what. One entry for each agent, with its number (0 is you) and what it does, naming the files it writes. No file is given to two agents. Agent 0 may only check the others' work.
 open: what is still undecided. Leave it empty when nothing is.
+preview: optional. One self-contained HTML page, with inline CSS and no scripts or external requests, showing how the change will look on screen. It is drawn in a 16:9 frame about 460 px wide and 260 px tall, so lay it out for that size, show only the part that changes, and leave nothing to scroll. Write it for a change a person sees, and leave it out otherwise.

@@ -572,7 +572,7 @@
                   class="mono cursor-pointer truncate rounded-full border px-3 py-1.5 text-left text-[11.5px] transition-colors"
                   class:border-brand={draft.allow.includes(t.name)}
                   class:bg-brand={draft.allow.includes(t.name)}
-                  class:text-white={draft.allow.includes(t.name)}
+                  class:text-on-dark={draft.allow.includes(t.name)}
                   class:border-line={!draft.allow.includes(t.name)}
                   class:bg-surface={!draft.allow.includes(t.name)}
                   class:text-ink-2={!draft.allow.includes(t.name)}

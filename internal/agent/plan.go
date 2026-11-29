@@ -108,6 +108,7 @@ type draftPatch struct {
 	Steps      *[]string           `json:"steps"`
 	Execution  *[]store.Assignment `json:"execution"`
 	Open       *[]string           `json:"open"`
+	Preview    *string             `json:"preview"`
 }
 
 func parseDraft(raw json.RawMessage) (draftPatch, error) {
@@ -150,6 +151,7 @@ func (p draftPatch) merge(d *store.Plan) []string {
 		wrote = append(wrote, "execution")
 	}
 	list("open", p.Open, &d.Open)
+	text("preview", p.Preview, &d.Preview)
 	return wrote
 }
 
@@ -248,7 +250,7 @@ func seedTodos(p store.Plan) []store.Todo {
 func renderPlan(p store.Plan) string {
 	return prompts.Plan(prompts.PlanVars{Title: p.Title, Goal: p.Goal, Code: p.Code,
 		Tests: p.Tests, Validation: p.Validation, Migration: p.Migration, Risks: p.Risks,
-		Steps: p.Steps, Execution: executionLines(p.Execution), Open: p.Open})
+		Steps: p.Steps, Execution: executionLines(p.Execution), Open: p.Open, Preview: p.Preview})
 }
 
 // submitPlan puts the draft to the user on a card and blocks the turn until it

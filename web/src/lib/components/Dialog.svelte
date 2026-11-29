@@ -61,7 +61,7 @@
 </script>
 
 <div
-  class="dialog-scrim fixed inset-0 z-50 grid place-items-center bg-[rgb(15_23_42/0.42)] p-6"
+  class="dialog-scrim fixed inset-0 z-50 grid place-items-center bg-[var(--scrim-dialog)] p-6"
   role="presentation"
   onclick={(e) => e.target === e.currentTarget && onclose()}
 >

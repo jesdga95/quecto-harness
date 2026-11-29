@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Component } from "svelte";
   import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
+  import Browser from "phosphor-svelte/lib/BrowserIcon";
   import Database from "phosphor-svelte/lib/DatabaseIcon";
   import FileCode from "phosphor-svelte/lib/FileCodeIcon";
   import ListNumbers from "phosphor-svelte/lib/ListNumbersIcon";
@@ -13,6 +14,7 @@
   import Warning from "phosphor-svelte/lib/WarningIcon";
   import { escapeHtml } from "../highlight";
   import type { Plan } from "../plan";
+  import ArtifactPage from "./ArtifactPage.svelte";
 
   let { plan }: { plan: Plan } = $props();
 
@@ -60,6 +62,15 @@
 <div class="plan-view">
   {#if plan.goal}
     <p class="plan-lede">{@html inline(plan.goal)}</p>
+  {/if}
+
+  {#if plan.preview}
+    <section>
+      {@render head(Browser, "Preview")}
+      <div class="plan-preview">
+        <ArtifactPage source={plan.preview} complete={true} clip />
+      </div>
+    </section>
   {/if}
 
   {#if plan.steps.length > 0}

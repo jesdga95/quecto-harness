@@ -306,7 +306,7 @@
           class="cursor-pointer truncate rounded-full border px-3 py-1.5 text-left text-[12px] transition-colors"
           class:border-brand={agent.calls.includes(other.id)}
           class:bg-brand={agent.calls.includes(other.id)}
-          class:text-white={agent.calls.includes(other.id)}
+          class:text-on-dark={agent.calls.includes(other.id)}
           class:opacity-45={!other.enabled}
           class:border-line={!agent.calls.includes(other.id)}
           class:bg-surface={!agent.calls.includes(other.id)}
