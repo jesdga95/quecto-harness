@@ -429,7 +429,7 @@ func TestApprovalAfterCompactionKeepsThePrefix(t *testing.T) {
 	plan := store.Plan{Title: "Cache the list", Steps: []string{"Add it"}}
 	s.Plan = &plan
 	s.Mode = config.WorkExecute
-	s.appendEntry(store.Entry{Kind: "user", Content: prompts.PlanApproved(plan.Title, renderPlan(plan)), InContext: true,
+	s.appendEntry(store.Entry{Kind: "user", Content: prompts.PlanApproved(plan.Title, renderPlan(plan), hasWorkers(plan)), InContext: true,
 		Meta: map[string]any{"mode": "execute", "kickoff": true}})
 	b.offer.Mode = config.WorkExecute
 	after := s.contextMessages(config.Agent{}, "darwin", "", b, nil)
