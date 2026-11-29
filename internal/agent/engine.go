@@ -2523,10 +2523,8 @@ func (e *Engine) decide(ctx context.Context, s *Session, cfg config.Config, a co
 	return d, false
 }
 
-// askCard puts a card to the person and waits for the answer. stopped reports
-// that the session was stopped while waiting, and the record then reads so.
-// The id is minted here rather than inside Ask, so the record carries the id
-// the card was asked with either way.
+// askCard records the permission request ID before waiting for a decision.
+// Cancellation marks that same request as stopped.
 func (e *Engine) askCard(ctx context.Context, s *Session, a config.Agent, req perms.Request, record *store.PermissionRecord) (d perms.Decision, stopped bool) {
 	req.ID = perms.NewRequestID()
 	req.SessionID = s.ID
@@ -2727,7 +2725,7 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 				res, err = runner.CallMCP(ctx, call.Function.Name, args)
 				break
 			}
-			err = fmt.Errorf("no tool named %s: use read, read_image, grep, web_search, write, edit, bash, processes, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, change_directory or request_directory", call.Function.Name)
+			err = fmt.Errorf("no tool named %s", call.Function.Name)
 		}
 		if err != nil {
 			// The flag is what lets the row say the call failed, since only

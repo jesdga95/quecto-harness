@@ -811,11 +811,8 @@ func (s *Server) getKept(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, preview)
 }
 
-// getProjectFiles finds files in a project by name, for the composer's @
-// mentions. It takes the project rather than a session, since the message
-// that mentions a file may be the one that creates the session. A folder
-// made for a conversation without a project is searched only for the
-// session named beside it, the one it was made for.
+// getProjectFiles searches the project for composer mentions before or after
+// a session starts. Only the owning session may search its scratch folder.
 func (s *Server) getProjectFiles(w http.ResponseWriter, r *http.Request) {
 	project := r.URL.Query().Get("project")
 	var sess *agent.Session
@@ -1233,12 +1230,7 @@ func (s *Server) postPermission(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "A folder is picked only on a request_directory card that names none")
 			return
 		}
-		// A typed path gets the same check the tool makes, here, so a refused
-		// one can be corrected while the card is still open.
-		if !filepath.IsAbs(body.Path) {
-			writeError(w, http.StatusBadRequest, body.Path+" is not an absolute path: type the folder's full path")
-			return
-		}
+		// Leave the card open when the typed folder is refused.
 		if _, err := s.engine.AdmitFolder(body.Path); err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return

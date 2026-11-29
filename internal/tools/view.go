@@ -156,10 +156,8 @@ type Entry struct {
 	Bytes int64  `json:"bytes"`
 }
 
-// ListDir lists one folder under root, folders first and then files, each by
-// name without regard to case, leaving out what leads into the state folder
-// hidden or is behind the fence. rel is the folder relative to root, empty for
-// root itself.
+// ListDir lists visible entries by name, folders first, ignoring case.
+// The returned path is relative to root and empty for root itself.
 func ListDir(root, hidden, p string, fence Fence) (rel string, entries []Entry, err error) {
 	r, err := viewer(root, hidden)
 	if err != nil {

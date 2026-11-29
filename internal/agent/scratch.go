@@ -143,11 +143,8 @@ func (e *Engine) TrashFailures() ([]store.TrashFailure, error) {
 	return e.scratchLedger().TrashFailures()
 }
 
-// orderRemoval records that the scratch folder dir, made for session id, may
-// be removed. It is written before the session record goes, so a crash in
-// between leaves the folder held by the record rather than unexplained. A
-// folder whose record allows no order is kept; an order the disk refuses is
-// an error, so the delete stops.
+// orderRemoval records a scratch folder's removal before deleting its session.
+// An unverified owner keeps the folder. A failed order write stops deletion.
 func (e *Engine) orderRemoval(dir, id string) (bool, error) {
 	if !store.IsScratch(e.scratch, dir) {
 		return false, nil
@@ -164,10 +161,8 @@ func (e *Engine) orderRemoval(dir, id string) (bool, error) {
 	return true, nil
 }
 
-// Kept is the folder that stays on disk when the conversation id is deleted,
-// empty when none does. A scratch folder stays unless its owner record lets
-// the conversation order it removed. A folder a move left stays when the copy
-// was not whole, or when it changed after the copy.
+// Kept returns the folder retained after deletion, or an empty string.
+// A missing owner, an incomplete copy or later edits keep its files.
 func (e *Engine) Kept(id string) (string, error) {
 	s, err := e.Get(id)
 	if err != nil {
@@ -344,17 +339,17 @@ func parseDirectoryArgs(call llm.ToolCall) (string, error) {
 // and not one the harness keeps for itself.
 func (e *Engine) AdmitFolder(arg string) (string, error) {
 	if !filepath.IsAbs(arg) {
-		return "", fmt.Errorf("%s is not an absolute path: pass the folder's full path", arg)
+		return "", fmt.Errorf("Enter the folder's full path. %q is not an absolute path", arg)
 	}
 	real, err := config.ResolveProject(arg)
 	if err != nil {
 		return "", err
 	}
 	if config.ContainsDirectory(e.scratch, real) {
-		return "", fmt.Errorf("%s is in the folder the harness keeps for conversations without a project, so it cannot be used", real)
+		return "", fmt.Errorf("The folder %s is reserved for conversations without a project and cannot be used here", real)
 	}
 	if home := e.cfg.Paths().Home; config.ContainsDirectory(home, real) {
-		return "", fmt.Errorf("%s is in the harness state folder, so it cannot be used", real)
+		return "", fmt.Errorf("The folder %s is in the harness state folder and cannot be used here", real)
 	}
 	return real, nil
 }
@@ -377,10 +372,8 @@ func (e *Engine) OverlapsScratch(dir string) bool {
 	return config.ContainsDirectory(dir, e.scratch) || config.ContainsDirectory(e.scratch, dir)
 }
 
-// directoryRequest builds the card for a directory tool, or reports that the
-// call needs none. refused is why a folder that cannot be used is turned
-// down without a card, outside full mode, so the tool never resolves it
-// afresh with nobody having seen it.
+// directoryRequest resolves the folder shown for approval. A refused path
+// must stay refused even if it changes before dispatch.
 func (e *Engine) directoryRequest(s *Session, call llm.ToolCall, mode config.Mode) (req perms.Request, ask bool, refused error) {
 	req = perms.Request{Tool: call.Function.Name, Args: string(call.Function.Arguments)}
 	path, err := parseDirectoryArgs(call)
@@ -523,10 +516,8 @@ func (e *Engine) commitFolders(s *Session, runner *tools.Runner, before moveStat
 	return nil
 }
 
-// applyMove moves the conversation to the folder change_directory named, and
-// copies a scratch folder's files once the move is on disk. It runs when a
-// turn ends and again before the next one starts, which finishes a copy a
-// restart cut off. The page is told only of steps the disk kept.
+// applyMove saves a pending move before copying scratch files. Turn boundaries
+// retry unfinished copies and publish changes after they reach disk.
 func (e *Engine) applyMove(s *Session) {
 	s.mu.Lock()
 	pending, info := s.Pending, s.pendingInfo
@@ -572,10 +563,8 @@ func (s *Session) restoreMove(m moveState) {
 	s.Entries = s.Entries[:m.entries]
 }
 
-// moveTo switches the project and reports whether the disk kept a change. A
-// folder that moved, changed, or was approved before a restart is not moved
-// to, and the access the move granted for it is taken back. A change the
-// disk refuses is undone in memory as well, so the next turn tries again.
+// moveTo rechecks the approved folder before saving the project change.
+// A stale approval loses its grant. A failed save leaves the move pending.
 func (e *Engine) moveTo(s *Session, pending string, info os.FileInfo) bool {
 	var err error
 	if info == nil {
@@ -639,10 +628,8 @@ func (e *Engine) moveTo(s *Session, pending string, info os.FileInfo) bool {
 	return true
 }
 
-// carry copies the files of the scratch folder a move left into the folder it
-// moved to, once, and reports whether the disk kept the result. The copy runs
-// between the two folders as opened and checked against the ones the move
-// named; one that cannot be opened leaves the copy due for the next turn.
+// carry copies the scratch files between verified folders and saves the result.
+// A folder that cannot be opened leaves the copy pending.
 func (e *Engine) carry(s *Session) bool {
 	s.mu.Lock()
 	from, fromID, to, toID := s.LeftIn, s.LeftInID, s.CarryTo, s.CarryToID

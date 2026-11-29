@@ -8,7 +8,7 @@
   import { dismiss, toasts } from "../state/toast.svelte";
 </script>
 
-<div class="pointer-events-none fixed right-5 bottom-5 z-50 flex w-[380px] flex-col gap-2">
+<div class="pointer-events-none fixed inset-x-5 bottom-5 z-50 ml-auto flex max-w-[380px] flex-col gap-2">
   {#each toasts.items as item (item.id)}
     <div
       class="toast pointer-events-auto"

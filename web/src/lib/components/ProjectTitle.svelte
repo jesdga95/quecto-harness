@@ -1,7 +1,6 @@
 <script lang="ts">
   import CaretDown from "phosphor-svelte/lib/CaretDownIcon";
   import Check from "phosphor-svelte/lib/CheckIcon";
-  import ChatCircle from "phosphor-svelte/lib/ChatCircleIcon";
   import FolderPlus from "phosphor-svelte/lib/FolderPlusIcon";
   import Popover from "./Popover.svelte";
   import { app, NO_FOLDER, NO_FOLDER_LABEL, pickAndAddProject, selectProject } from "../state/app.svelte";
@@ -44,8 +43,6 @@
         </span>
         {#if app.projectPath === NO_FOLDER}
           <Check size={14} class="text-accent" />
-        {:else}
-          <ChatCircle size={14} class="text-muted" />
         {/if}
       </button>
       <button
