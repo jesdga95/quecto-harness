@@ -3,3 +3,4 @@ web/dist
 internal/web/dist/*
 !internal/web/dist/.gitkeep
 /quecto-harness
+.DS_Store
