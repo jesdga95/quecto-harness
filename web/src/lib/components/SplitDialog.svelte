@@ -2,20 +2,23 @@
   import ArrowLeft from "phosphor-svelte/lib/ArrowLeftIcon";
   import CaretLeft from "phosphor-svelte/lib/CaretLeftIcon";
   import X from "phosphor-svelte/lib/XIcon";
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import Dialog from "./Dialog.svelte";
 
   let {
+    detailFirst = false,
     label,
     title,
     summary,
     onclose,
     onback,
+    onlist,
     rail,
     detail,
   }: {
     /** What the dialog is, for the screen reader. */
     label: string;
+    detailFirst?: boolean;
     /** The name on the rail. */
     title: string;
     /** A line under the title when the list has the dialog to itself. */
@@ -23,6 +26,7 @@
     onclose: () => void;
     /** Set when the dialog was opened from another, which back returns to. */
     onback?: () => void;
+    onlist?: () => void;
     /** The list on the left, one row per record or category. */
     rail: Snippet;
     /** The record on the right. It keeps its own three parts: a shrink-0
@@ -34,7 +38,7 @@
   // the list opens its record, and the bar over the record goes back.
   const NARROW = "(max-width: 720px)";
   let narrow = $state(window.matchMedia(NARROW).matches);
-  let listing = $state(true);
+  let listing = $state(!untrack(() => detailFirst));
   $effect(() => {
     const query = window.matchMedia(NARROW);
     const update = () => (narrow = query.matches);
@@ -75,7 +79,7 @@
     <div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {#if narrow}
         <div class="detail-bar">
-          <button class="detail-back" onclick={() => (listing = true)}>
+          <button class="detail-back" onclick={() => { listing = true; onlist?.(); }}>
             <CaretLeft size={14} />
             {title}
           </button>

@@ -17,6 +17,7 @@
   import {
     app,
     decide,
+    answer,
     openPermissions,
     pasteFile,
     blockingPermission,
@@ -173,6 +174,17 @@
     if (event.key !== "Enter" && event.key !== "Escape") return;
     if (event.defaultPrevented || event.isComposing || event.repeat) return;
     if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (question?.proposal && cards.length === 0) {
+      if (overlayOpen() || !box?.getClientRects().length) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest("input, textarea, select, [contenteditable]")) return;
+      if (event.key === "Enter" && target instanceof Element && target.closest("button, a, summary")) return;
+      if (event.key === "Enter" && question.proposal.schedule.startsWith("@once") &&
+          (question.proposal.expired || Date.parse(question.proposal.next) <= Date.now())) return;
+      event.preventDefault();
+      void answer(question, { options: [event.key === "Enter" ? 0 : 1], text: "" });
+      return;
+    }
     if (cards.length === 0 || overlayOpen() || !dock || dock.getClientRects().length === 0) return;
     const target = event.target;
     if (target instanceof Element && target.closest("input, textarea, select, button, a, [contenteditable]")) {
@@ -199,7 +211,7 @@
   const asking = $derived(pendingQuestion() !== undefined);
   const question = $derived.by(() => {
     const item = pendingQuestion();
-    return item?.kind === "tool" && item.name === "ask_user_question" ? item : undefined;
+    return item?.kind === "tool" && (item.name === "ask_user_question" || item.proposal) ? item : undefined;
   });
   const blocked = $derived(asking || blockingPermission() !== undefined);
   // A compaction holds the session but is not offered a stop: it draws nothing

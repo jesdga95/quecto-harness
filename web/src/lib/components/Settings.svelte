@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Clock from "phosphor-svelte/lib/ClockIcon";
+  import SettingsRoutines from "./SettingsRoutines.svelte";
   import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
   import FolderOpen from "phosphor-svelte/lib/FolderOpenIcon";
   import MagnifyingGlass from "phosphor-svelte/lib/MagnifyingGlassIcon";
@@ -18,8 +20,8 @@
 
   let { start = "general", onclose }: { start?: string; onclose: () => void } = $props();
 
-  type Pane = "general" | "permissions" | "tools" | "search" | "projects";
-  type PaneRef = { flush: () => void };
+  type Pane = "general" | "permissions" | "tools" | "search" | "projects" | "routines";
+  type PaneRef = { flush: () => void; canLeave?: () => Promise<boolean> };
   interface Draft {
     config: Config;
     search: SearchConfig;
@@ -30,11 +32,12 @@
     { id: "permissions", label: "Permissions", line: "What a tool call may do before it is shown." },
     { id: "tools", label: "Tools", line: "Which tools the model can reach for, in every session." },
     { id: "search", label: "Search", line: "Where a web search goes, and what it may cost." },
+    { id: "routines", label: "Routines", line: "Schedule prompts and review their runs." },
     { id: "projects", label: "Projects", line: "The folders the harness works in." },
   ];
   // The rail's order. The labels show only when the list has the dialog to itself.
   const GROUPS: { label: string; panes: Pane[] }[] = [
-    { label: "Harness", panes: ["general", "tools", "search"] },
+    { label: "Harness", panes: ["general", "tools", "search", "routines"] },
     { label: "Access", panes: ["permissions", "projects"] },
   ];
 
@@ -92,13 +95,20 @@
   }
 
   async function choose(next: Pane) {
-    if (next === pane) return;
+    if (next === pane || (current?.canLeave && !(await current.canLeave()))) return;
     current?.flush();
     pane = next;
   }
 
   /** Answers whether it is alright to leave with the draft as it stands. */
+  // While a run's conversation opens the pane takes no input, and a dialog
+  // closed meanwhile does not close the one opened after it.
+  let leaving = $state(false);
+  let alive = true;
+  $effect(() => () => (alive = false));
+
   async function keepDraft(): Promise<boolean> {
+    if (current?.canLeave && !(await current.canLeave())) return false;
     current?.flush();
     if (!dirty) return true;
     return confirm({
@@ -109,6 +119,12 @@
   }
 
   async function leave() {
+    // Closing while a run's conversation opens keeps the draft already
+    // discarded and lets the opening finish behind.
+    if (leaving) {
+      onclose();
+      return;
+    }
     if (!(await keepDraft())) return;
     onclose();
   }
@@ -169,7 +185,7 @@
   }
 </script>
 
-<SplitDialog label="Settings" title="Settings" onclose={leave}>
+<SplitDialog detailFirst={opening === "routines"} label="Settings" title="Settings" onclose={leave}>
   {#snippet rail()}
     <nav class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
       {#each GROUPS as group (group.label)}
@@ -184,6 +200,8 @@
               <span class="rail-tile" class:is-warn={panel.id === "permissions"}>
                 {#if panel.id === "general"}
                   <Sliders size={15} class="shrink-0" />
+                {:else if panel.id === "routines"}
+                  <Clock size={15} class="shrink-0" />
                 {:else if panel.id === "permissions"}
                   <ShieldCheck size={15} class="shrink-0" />
                 {:else if panel.id === "tools"}
@@ -212,13 +230,11 @@
         <h3 class="truncate text-[17px] font-medium">
           {PANELS.find((p) => p.id === pane)?.label}
         </h3>
-        <span class="truncate text-[12px] text-muted">
-          {PANELS.find((p) => p.id === pane)?.line}
-        </span>
+        <span class="truncate text-[12px] text-muted">{PANELS.find((p) => p.id === pane)?.line}</span>
       </div>
     </header>
 
-    <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 pt-4 pb-6">
+    <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 pt-4 pb-6" inert={leaving}>
       {#if pane === "general"}
         <SettingsGeneral bind:this={current} config={draft.config} onchange={editConfig} onmanage={() => manage("agents")} />
       {:else if pane === "permissions"}
@@ -227,6 +243,24 @@
         <SettingsTools bind:this={current} config={draft.config} onchange={editConfig} onmanage={() => manage("mcp")} />
       {:else if pane === "search"}
         <SettingsSearch bind:this={current} search={draft.search} onchange={editSearch} />
+      {:else if pane === "routines"}
+        <SettingsRoutines bind:this={current} onleave={async (open) => {
+          // Focus waits on Close while the pane is inert, and goes back to
+          // the row if the draft is kept or the conversation does not open.
+          const from = document.activeElement as HTMLElement | null;
+          const closer = from?.closest("[role=dialog]")?.querySelector<HTMLElement>('[aria-label="Close"]');
+          if (!(await keepDraft())) {
+            if (from?.isConnected && document.activeElement === document.body) from.focus();
+            return false;
+          }
+          closer?.focus();
+          leaving = true;
+          const opened = await open().finally(() => (leaving = false));
+          if (!opened && from?.isConnected && document.activeElement === closer) from.focus();
+          if (!opened || !alive) return false;
+          onclose();
+          return true;
+        }} />
       {:else}
         <SettingsProjects bind:this={current} onopen={async (id) => {
           if (await keepDraft()) {
@@ -237,12 +271,14 @@
       {/if}
     </div>
 
+    {#if pane !== "routines" || dirty}
     <footer
       class="flex shrink-0 items-center justify-end gap-2.5 border-t border-hair bg-panel px-6 py-3"
     >
-      <button class="btn btn-primary" disabled={!dirty || saving} onclick={save}>
+      <button class="btn btn-primary" disabled={!dirty || saving || leaving} onclick={save}>
         {saving ? "Saving" : "Save"}
       </button>
     </footer>
+    {/if}
   {/snippet}
 </SplitDialog>

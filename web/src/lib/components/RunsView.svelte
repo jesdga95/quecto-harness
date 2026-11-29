@@ -1,6 +1,7 @@
 <script lang="ts">
   import ArrowSquareOut from "phosphor-svelte/lib/ArrowSquareOutIcon";
   import UsersThree from "phosphor-svelte/lib/UsersThreeIcon";
+  import DockEmpty from "./DockEmpty.svelte";
   import Prose from "./Prose.svelte";
   import StepRow from "./StepRow.svelte";
   import { app, openRun, selectSession } from "../state/app.svelte";
@@ -55,11 +56,12 @@
   <div class="panel-path">
     <div class="panel-crumbs"><span class="crumb">No agents</span></div>
   </div>
-  <div class="dock-empty">
-    <div class="dock-empty-icon"><UsersThree size={21} /></div>
-    <h3>No agents yet</h3>
-    <p>When the model hands a task to another agent, its work shows here while the conversation carries on.</p>
-  </div>
+  <DockEmpty title="No agents yet"
+    description="When the model hands a task to another agent, its work shows here while the conversation carries on.">
+    {#snippet graphic()}
+      <div class="dock-empty-icon"><UsersThree size={21} /></div>
+    {/snippet}
+  </DockEmpty>
 {:else}
   <div class="panel-path">
     <div class="panel-crumbs">

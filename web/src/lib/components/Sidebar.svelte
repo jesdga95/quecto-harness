@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Clock from "phosphor-svelte/lib/ClockIcon";
+  import { openInbox, openRoutineRun, routines, runLabels } from "../state/routines.svelte";
   import Folder from "phosphor-svelte/lib/FolderIcon";
   import FolderOpen from "phosphor-svelte/lib/FolderOpenIcon";
   import PlusCircle from "phosphor-svelte/lib/PlusCircleIcon";
@@ -249,6 +251,10 @@
           <MagnifyingGlass /> Search
           <span class="side-kbd">{keys.search}</span>
         </button>
+        <button class="side-act" onclick={() => { openInbox(); onclose?.(); }}>
+          <Clock /> Routines
+          {#if routines.unread}<span class="ml-auto rounded-md bg-accent-bg px-2 text-[12px] font-medium text-accent" aria-label={`${routines.unread} unread runs`}>{routines.unread}</span>{/if}
+        </button>
       {/if}
     </div>
 
@@ -334,13 +340,14 @@
                     aria-label="Session name"
                   />
               {:else}
+                {@const routine = routines.runs.find((r) => r.sessionId === session.id)}
                 {@const held = needsYou(session.id)}
                 {@const back = hasBackground(session.id)}
                 <div class="row-wrap">
                   <button
                     class="side-row session-row"
                     class:is-active={session.id === app.sessionId}
-                    onclick={() => selectSession(session.id)}
+                    onclick={() => routine ? openRoutineRun(routine) : selectSession(session.id)}
                   >
                     {#if held}
                       <span class="needs-you" role="status" aria-label="Waiting on you"></span>
@@ -348,11 +355,18 @@
                       <span class="background" role="status" aria-label="Running in the background"></span>
                     {:else if isWorking(session.id)}
                       <span class="working" role="status" aria-label="Working"></span>
+                    {:else if routine && routine.revision > routine.seen}
+                      <span class="finished" role="status" aria-label="Unread run"></span>
                     {:else if turnFinished(session.id)}
                       <span class="finished" role="status" aria-label="Turn finished"></span>
                     {/if}
-                    <span class="min-w-0 flex-1 truncate">{session.title}</span>
-                    {#if held}
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate">{session.title}</span>
+                      {#if routine?.status.startsWith("waiting_")}
+                        <span class="block text-[11px] text-warn">{runLabels[routine.status]}</span>
+                      {/if}
+                    </span>
+                    {#if held && !routine}
                       <span class="side-meta text-[11px] text-warn">Pending</span>
                     {:else if back}
                       <span class="side-meta text-[11px] text-tools">Background</span>

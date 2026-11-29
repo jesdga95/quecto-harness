@@ -1,6 +1,7 @@
 <script lang="ts">
   import ArrowSquareOut from "phosphor-svelte/lib/ArrowSquareOutIcon";
   import ArrowsIn from "phosphor-svelte/lib/ArrowsInIcon";
+  import Clock from "phosphor-svelte/lib/ClockIcon";
   import Brain from "phosphor-svelte/lib/BrainIcon";
   import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
   import FileText from "phosphor-svelte/lib/FileTextIcon";
@@ -196,6 +197,8 @@
       <PencilSimple />
     {:else if item.kind === "tool" && (item.name === "todo_write" || item.name === "exit_plan_mode" || item.name === "write_plan")}
       <ListChecks />
+    {:else if item.kind === "tool" && item.name === "schedule"}
+      <Clock />
     {:else if item.kind === "tool" && item.name === "ask_user_question"}
       <Question />
     {:else if item.kind === "tool" && item.name === "subagent"}

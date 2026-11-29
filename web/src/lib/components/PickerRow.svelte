@@ -22,7 +22,7 @@
   } = $props();
 </script>
 
-<button class="popover-item" class:items-start={hint !== ""} onclick={onpick}>
+<button type="button" class="popover-item" class:items-start={hint !== ""} onclick={onpick}>
   <span class="min-w-0 flex-1">
     <span class="block truncate text-left">{label}</span>
     {#if hint !== ""}

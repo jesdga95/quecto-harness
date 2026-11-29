@@ -1,4 +1,9 @@
+import { randomID } from "../id";
 import type {
+  Routine,
+  RoutineDraft,
+  RoutineInbox,
+  RoutineRun,
   Agent,
   Effort,
   AgentPatch,
@@ -647,6 +652,57 @@ function baseName(path: string): string {
 // The whole harness backend, faked in memory. Turns follow a fixed script and
 // every delay is a timer, so the flow can be clicked through end to end.
 export class MockApi implements HarnessApi {
+  private routines: Routine[] = [];
+  private routineRuns = new Map<string, RoutineRun>();
+
+  async previewRoutine(): Promise<{ zone: string }> {
+    return { zone: "UTC" };
+  }
+
+  async routineInbox(): Promise<RoutineInbox> {
+    const runs = Array.from(this.routineRuns.values()).reverse();
+    return { routines: this.routines.slice(), runs, zone: "UTC", unread: runs.filter((r) => r.seen < r.revision).length };
+  }
+
+  async createRoutine(draft: RoutineDraft): Promise<Routine> {
+    const routine = { ...draft, id: randomID() };
+    this.routines.push(routine);
+    return routine;
+  }
+
+  async updateRoutine(id: string, patch: Partial<RoutineDraft>): Promise<Routine> {
+    const routine = this.routines.find((r) => r.id === id);
+    if (!routine) throw new Error("Routine not found.");
+    return Object.assign(routine, patch);
+  }
+
+  async deleteRoutine(id: string): Promise<void> {
+    this.routines = this.routines.filter((r) => r.id !== id);
+    for (const [key, run] of this.routineRuns) {
+      if (run.routineId === id && run.finishedAt) this.routineRuns.delete(key);
+    }
+  }
+
+  async runRoutine(id: string, key: string): Promise<RoutineRun> {
+    const existing = this.routineRuns.get(key);
+    if (existing) return existing;
+    const routine = this.routines.find((r) => r.id === id);
+    if (!routine) throw new Error("Routine not found.");
+    const now = new Date().toISOString();
+    const run: RoutineRun = {
+      id: randomID(), routineId: id, name: routine.name, project: routine.project,
+      scheduledAt: now, startedAt: now, finishedAt: now, trigger: "manual", status: "skipped",
+      detail: "Starting a turn requires a running harness.", revision: 1, seen: 0,
+    };
+    this.routineRuns.set(key, run);
+    return run;
+  }
+
+  async readRoutineRun(id: string, revision: number): Promise<void> {
+    const run = Array.from(this.routineRuns.values()).find((r) => r.id === id);
+    if (run) run.seen = Math.max(run.seen, Math.min(run.revision, revision));
+  }
+
   private config: Config = {
     listen: "127.0.0.1:7331",
     agent: "agt_local",

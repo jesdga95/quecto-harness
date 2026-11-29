@@ -6,7 +6,7 @@
   import ShieldCheck from "phosphor-svelte/lib/ShieldCheckIcon";
   import Popover from "./Popover.svelte";
   import type { PermMode } from "../api";
-  import { permMode, setPermMode } from "../state/app.svelte";
+  import { app, permMode, setPermMode } from "../state/app.svelte";
 
   let open = $state(false);
 
@@ -37,7 +37,9 @@
     icon: Component;
   }[];
 
-  const current = $derived(modes.find((m) => m.value === permMode()) ?? modes[0]);
+  const ceiling = $derived(app.opened?.id === app.sessionId ? app.opened.routineMode : undefined);
+  const effective = $derived(ceiling === "ask" || permMode() === "ask" ? "ask" : ceiling ?? permMode());
+  const current = $derived(modes.find((m) => m.value === effective) ?? modes[0]);
   const Icon = $derived(current.icon);
 
   async function pick(value: PermMode) {
@@ -46,6 +48,11 @@
   }
 </script>
 
+{#if ceiling}
+  <span class="chip chip-bare" title="Limited by routine and global permissions">
+    <Icon /><span class="chip-perm-label">{current.label}</span>
+  </span>
+{:else}
 <div class="relative">
   <button class="chip chip-bare" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>
     <Icon />
@@ -67,3 +74,4 @@
     </Popover>
   {/if}
 </div>
+{/if}

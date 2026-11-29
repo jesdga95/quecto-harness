@@ -235,12 +235,28 @@ export function searchProviderHint(name: string): string {
     today. */
 export function timeOf(ms: number): string {
   const d = new Date(ms);
-  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const time = clockTime(d);
   if (d.toDateString() === new Date().toDateString()) return time;
-  return `${d.toLocaleDateString([], { month: "short", day: "numeric" })}, ${time}`;
+  return `${calendarDate(d)}, ${time}`;
 }
 
 /** A count written out in full, for a popover with room for the digits. */
 export function full(n: number): string {
   return n.toLocaleString("en-US");
+}
+
+export function clockTime(date: Date, timeZone?: string): string {
+  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone });
+}
+
+export function calendarDate(date: Date, year = false, timeZone?: string): string {
+  return date.toLocaleDateString([], { month: "short", day: "numeric", year: year ? "numeric" : undefined, timeZone });
+}
+
+export function calendarTime(value: string, compact = false): string {
+  const date = new Date(value);
+  return date.toLocaleString([], {
+    year: compact && date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+  });
 }

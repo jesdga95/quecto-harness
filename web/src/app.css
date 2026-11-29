@@ -5649,7 +5649,7 @@
     flex: none;
     color: var(--border-2);
   }
-  .split-rail .rail-add {
+  .dialog-row .rail-add {
     flex: none;
     width: auto;
     height: 44px;
@@ -5661,7 +5661,7 @@
     font-weight: 500;
     color: var(--btn-text);
   }
-  .split-rail .rail-add:hover {
+  .dialog-row .rail-add:hover {
     background: var(--btn);
     filter: brightness(1.08);
   }

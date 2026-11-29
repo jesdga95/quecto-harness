@@ -92,6 +92,8 @@ export function stepName(item: TranscriptItem): string {
       return "Edit";
     case "todo_write":
       return "Plan";
+    case "schedule":
+      return "Schedule";
     case "ask_user_question":
       return "Question";
     case "exit_plan_mode":
@@ -128,6 +130,8 @@ export function stepDesc(item: TranscriptItem, live: boolean, planTitle: string)
     case "grep":
     case "web_search":
       return searchQuery(item);
+    case "schedule":
+      return stringArg(item, "name");
     case "ask_user_question": {
       const qs = asked(item.args);
       return qs.length > 1 ? `${qs.length} questions` : (qs[0]?.question ?? "");

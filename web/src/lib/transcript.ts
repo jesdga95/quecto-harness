@@ -177,6 +177,7 @@ export function applyEvent(items: TranscriptItem[], event: HarnessEvent): void {
       if (item && item.kind === "tool") {
         item.askId = event.ask;
         item.askIndex = event.index;
+        item.proposal = event.proposal;
       }
       break;
     }

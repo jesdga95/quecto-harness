@@ -45,7 +45,7 @@
   function trap(event: KeyboardEvent) {
     if (event.key !== "Tab" || !card || !isTop(escape)) return;
     const items = [...card.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-      (el) => el.offsetParent !== null,
+      (el) => el.offsetParent !== null && !el.closest("[inert]"),
     );
     const first = items[0];
     const last = items[items.length - 1];

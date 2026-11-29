@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RoutineInbox from "./lib/components/RoutineInbox.svelte";
+  import { routines, watchRoutines } from "./lib/state/routines.svelte";
   import Hero from "./lib/components/Hero.svelte";
   import Onboarding from "./lib/components/Onboarding.svelte";
   import SessionView from "./lib/components/SessionView.svelte";
@@ -22,6 +24,9 @@
   const setup = $derived(app.agents.length === 0);
 
   void init();
+  $effect(() => {
+    if (app.ready) return watchRoutines();
+  });
 
   // Work done in an editor or a terminal while the tab was away shows when it
   // comes back.
@@ -133,9 +138,6 @@
     </div>
   {/if}
 
-  {#if app.settingsAt}
-    <Settings start={app.settingsAt} onclose={() => (app.settingsAt = "")} />
-  {/if}
   {#if app.agentsOpen}
     <Agents onclose={closeAgents} onback={app.backToSettings ? backToSettings(closeAgents) : undefined} />
   {/if}
@@ -148,7 +150,12 @@
   </div>
 {/if}
 
-<!-- Sits over the page rather than in it, so a failure moves nothing. -->
+{#if routines.inboxOpen}
+  <RoutineInbox />
+{/if}
+{#if app.settingsAt}
+  <Settings start={app.settingsAt} onclose={() => (app.settingsAt = "")} />
+{/if}
 
 <ConfirmDialog />
 <Toasts />
