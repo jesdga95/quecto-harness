@@ -81,7 +81,7 @@
   --glow-2: rgb(13 148 136 / 0.16);
   --glow-p1: rgb(217 119 6 / 0.14);
   --glow-p2: rgb(252 211 77 / 0.2);
-  /* The logo's brace colour on this surface: teal on white, amber on ink. */
+  /* The working mark and the live step in execute mode: teal on both surfaces. */
   --mark: #0d9488;
   /* The tall brace on the empty screen in execute mode. Plan mode uses its own colour. */
   --brace: #0d9488;
@@ -95,7 +95,7 @@
   --hair: rgb(226 232 240 / 0.09);
   --edge: rgb(45 212 191 / 0.28);
   --edge-focus: rgb(45 212 191 / 0.5);
-  --spin-run: #fcd34d;
+  --spin-run: #2dd4bf;
   --plan: #fcd34d;
   --plan-bg: rgb(252 211 77 / 0.14);
   --plan-edge: rgb(252 211 77 / 0.34);
@@ -138,7 +138,7 @@
   --glow-2: rgb(94 234 212 / 0.16);
   --glow-p1: rgb(252 211 77 / 0.18);
   --glow-p2: rgb(253 230 138 / 0.1);
-  --mark: #fcd34d;
+  --mark: #2dd4bf;
   --brace: #2dd4bf;
 }
 /* What the page colours by the work mode. Execute is the default, and every
