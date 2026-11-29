@@ -320,14 +320,19 @@
   </div>
 {/snippet}
 
-<!-- Quoted passages lead the message as blockquotes and draw as blocks of
-     their own above what was typed. -->
+<!-- Quoted passages lead the message as tags and draw as blocks of their own,
+     each with its note, above what was typed. -->
 {#snippet message(text: string)}
   {@const split = splitQuotes(text)}
   {#if split.quotes.length > 0}
     <div class="quotes">
       {#each split.quotes as q, i (i)}
-        <div class="quote"><span class="quote-text">{q}</span></div>
+        <div class="quote">
+          <div class="quote-body">
+            <span class="quote-text">{q.text}</span>
+            {#if q.note}<span class="quote-note">{q.note}</span>{/if}
+          </div>
+        </div>
       {/each}
     </div>
   {/if}

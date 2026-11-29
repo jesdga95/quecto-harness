@@ -2466,6 +2466,13 @@ function seededEvents(): HarnessEvent[] {
       exit_code: null,
       truncated: false,
     },
+    {
+      type: "delta",
+      text:
+        "The hub now keeps a set of subscribers per session and fans each event out to all of them.\n\n" +
+        "A slow reader is dropped instead of blocking the others, and the channel closes when the last tab goes away.\n\n" +
+        "The race detector passes on the hub tests.",
+    },
     { type: "done" },
     { type: "compacted", before: 98000, after: 6000, summary: MOCK_SUMMARY },
     { type: "error", message: "Stream closed by server: context canceled" },

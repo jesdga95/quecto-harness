@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import { COMPOSE_EVENT } from "../keys";
   import AddMenu from "./AddMenu.svelte";
-  import ArrowUp from "phosphor-svelte/lib/ArrowUpIcon";
+  import ArrowRight from "phosphor-svelte/lib/ArrowRightIcon";
   import Square from "phosphor-svelte/lib/SquareIcon";
   import Lightning from "phosphor-svelte/lib/LightningIcon";
   import AgentChip from "./AgentChip.svelte";
@@ -439,7 +439,10 @@
         <div class="quotes mb-3">
           {#each quoted.items as q, i (i)}
             <div class="quote">
-              <span class="quote-text">{q}</span>
+              <div class="quote-body">
+                <span class="quote-text">{q.text}</span>
+                {#if q.note}<span class="quote-note">{q.note}</span>{/if}
+              </div>
               <button class="quote-x" aria-label="Remove quote" onclick={() => removeQuote(i)}>
                 <X size={12} />
               </button>
@@ -504,7 +507,7 @@
                against that turn is sent from the button beside it. -->
           {#if running && !empty}
             <button class="round" aria-label="Send" onclick={submit}>
-              <ArrowUp />
+              <ArrowRight />
             </button>
           {/if}
           {#if thinking}
@@ -524,7 +527,7 @@
               onclick={submit}
               disabled={disabled || empty}
             >
-              <ArrowUp />
+              <ArrowRight />
             </button>
           {/if}
         </div>
