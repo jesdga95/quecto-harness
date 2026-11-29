@@ -339,6 +339,8 @@ func (s *Server) postProject(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request) {
+	s.projectMoves.Lock()
+	defer s.projectMoves.Unlock()
 	var body struct {
 		Path string `json:"path"`
 	}
@@ -714,11 +716,11 @@ func (s *Server) getProjectFile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !s.projectOK(w, sess.Project) {
+	project, _ := sess.Where()
+	if !s.projectOK(w, project) {
 		return
 	}
 	arg := r.URL.Query().Get("path")
-	project, _ := sess.Where()
 	v, err := tools.ViewFile(project, s.cfg.Paths().Home, arg, viewLimit, s.engine.Fence(sess))
 	switch {
 	case errors.Is(err, tools.ErrHidden):
@@ -839,6 +841,24 @@ func (s *Server) getProjectFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"files": files})
+}
+
+func (s *Server) moveSession(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Project string `json:"project"`
+		Token   string `json:"token"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	s.projectMoves.RLock()
+	defer s.projectMoves.RUnlock()
+	preview, err := s.engine.MoveSession(r.PathValue("id"), body.Project, body.Token)
+	if err != nil {
+		writeEngineError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"confirm": preview})
 }
 
 func (s *Server) rebindSession(w http.ResponseWriter, r *http.Request) {
@@ -983,7 +1003,8 @@ func (s *Server) postMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Refused before anything about the session changes.
-	if !s.projectOK(w, sess.Project) {
+	project, _ := sess.Where()
+	if !s.projectOK(w, project) {
 		return
 	}
 	for _, p := range body.Attachments {
@@ -1465,7 +1486,7 @@ func writeEngineError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusConflict, map[string]string{"code": "session_busy", "error": err.Error()})
 	case errors.Is(err, agent.ErrKeptChanged):
 		writeJSON(w, http.StatusConflict, map[string]string{"code": "kept_changed", "error": err.Error()})
-	case errors.Is(err, agent.ErrStillRunning), errors.Is(err, agent.ErrNotLast),
+	case errors.Is(err, agent.ErrMoveConflict), errors.Is(err, agent.ErrStillRunning), errors.Is(err, agent.ErrNotLast),
 		errors.Is(err, agent.ErrCompacting), errors.Is(err, agent.ErrTooShort), errors.Is(err, agent.ErrNoShell),
 		errors.Is(err, config.ErrStateOverlap), errors.Is(err, agent.ErrStillRunning):
 		writeError(w, http.StatusConflict, err.Error())

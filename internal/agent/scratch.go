@@ -522,9 +522,14 @@ func (e *Engine) applyMove(s *Session) {
 	s.mu.Lock()
 	pending, info := s.Pending, s.pendingInfo
 	s.mu.Unlock()
+	_ = e.finishMove(s, pending, info, nil)
+}
+
+func (e *Engine) finishMove(s *Session, pending string, info os.FileInfo, files []string) error {
+	var err error
 	changed := false
 	if pending != "" {
-		changed = e.moveTo(s, pending, info)
+		changed, err = e.moveTo(s, pending, info, files)
 	}
 	if e.carry(s) {
 		changed = true
@@ -533,6 +538,81 @@ func (e *Engine) applyMove(s *Session) {
 		project, _ := s.Where()
 		e.publish(s.ID, ev("moved", map[string]any{"project": project}))
 	}
+	return err
+}
+
+var ErrMoveConflict = errors.New("The conversation cannot move")
+
+type MovePreview struct {
+	Files int    `json:"files"`
+	Token string `json:"token"`
+}
+
+// MoveSession moves an idle conversation to a registered project. A copy
+// needs a second request covering the same files and folders.
+func (e *Engine) MoveSession(id, project, token string) (*MovePreview, error) {
+	s, err := e.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	if s.Parent != "" {
+		return nil, fmt.Errorf("%w: select the parent conversation", ErrMoveConflict)
+	}
+	group, err := e.claim(s, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer e.unreserve(group)
+	real, err := e.AdmitProject(project)
+	if err != nil {
+		return nil, err
+	}
+	if real != project || !e.cfg.HasProject(real) {
+		return nil, fmt.Errorf("%w: select a listed project", ErrMoveConflict)
+	}
+	s.mu.Lock()
+	source := carryFolder{s.Project, s.ScratchID, s.scratchInfo}
+	scratch, pending := s.Scratch, s.Pending
+	s.mu.Unlock()
+	if source.path == real || pending != "" {
+		return nil, fmt.Errorf("%w: check its current project", ErrMoveConflict)
+	}
+	dst, err := os.OpenRoot(real)
+	if err != nil {
+		return nil, err
+	}
+	defer dst.Close()
+	info, err := dst.Stat(".")
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	if scratch {
+		names = []string{}
+		src, openErr := os.OpenRoot(source.path)
+		if openErr != nil && !errors.Is(openErr, os.ErrNotExist) {
+			return nil, openErr
+		}
+		if src != nil {
+			defer src.Close()
+			if sameFolder(src, source.seen, source.id) {
+				names, err = store.FilesToCarry(src, dst)
+				if err != nil {
+					return nil, err
+				}
+			}
+		}
+		if len(names) > 0 {
+			data, _ := json.Marshal([]any{id, source.id, real, store.FileID(info), names})
+			preview := MovePreview{Files: len(names), Token: fmt.Sprintf("%x", sha256.Sum256(data))}
+			if token != preview.Token {
+				return &preview, nil
+			}
+		}
+	} else if token != "" {
+		return nil, fmt.Errorf("%w: the conversation has already moved", ErrMoveConflict)
+	}
+	return nil, e.finishMove(s, real, info, names)
 }
 
 // moveState is what a move changes, kept to put back when the disk refuses
@@ -540,7 +620,7 @@ func (e *Engine) applyMove(s *Session) {
 type moveState struct {
 	project, pending, leftIn, leftInID, carryTo, carryToID string
 	scratch, grant                                         bool
-	folders                                                []string
+	folders, files                                         []string
 	carried                                                *store.Carried
 	info                                                   os.FileInfo
 	entries                                                int
@@ -552,7 +632,7 @@ func (s *Session) moveState() moveState {
 		project: s.Project, pending: s.Pending,
 		leftIn: s.LeftIn, leftInID: s.LeftInID, carryTo: s.CarryTo, carryToID: s.CarryToID,
 		scratch: s.Scratch, grant: s.PendingGrant, folders: slices.Clone(s.Folders),
-		carried: s.Carried, info: s.pendingInfo, entries: len(s.Entries),
+		files: s.CarryFiles, carried: s.Carried, info: s.pendingInfo, entries: len(s.Entries),
 	}
 }
 
@@ -560,12 +640,13 @@ func (s *Session) moveState() moveState {
 func (s *Session) restoreMove(m moveState) {
 	s.Project, s.Pending, s.LeftIn, s.LeftInID, s.CarryTo, s.CarryToID = m.project, m.pending, m.leftIn, m.leftInID, m.carryTo, m.carryToID
 	s.Scratch, s.PendingGrant, s.Folders, s.Carried, s.pendingInfo = m.scratch, m.grant, m.folders, m.carried, m.info
+	s.CarryFiles = m.files
 	s.Entries = s.Entries[:m.entries]
 }
 
 // moveTo rechecks the approved folder before saving the project change.
 // A stale approval loses its grant. A failed save leaves the move pending.
-func (e *Engine) moveTo(s *Session, pending string, info os.FileInfo) bool {
+func (e *Engine) moveTo(s *Session, pending string, info os.FileInfo, files []string) (bool, error) {
 	var err error
 	if info == nil {
 		err = errors.New("the harness restarted before the move was made: ask for it again")
@@ -612,6 +693,7 @@ func (e *Engine) moveTo(s *Session, pending string, info os.FileInfo) bool {
 			// The folder left is checked against what it was when it was made,
 			// not when the move happened.
 			s.LeftInID, s.CarryToID = s.ScratchID, store.FileID(info)
+			s.CarryFiles = files
 			s.leftInfo, s.carryInfo = s.scratchInfo, info
 		} else {
 			s.appendEntry(store.Entry{Kind: "moved", Role: "system", Visible: true, Meta: map[string]any{"to": real}})
@@ -623,9 +705,9 @@ func (e *Engine) moveTo(s *Session, pending string, info os.FileInfo) bool {
 		s.restoreMove(before)
 		s.mu.Unlock()
 		e.publish(s.ID, ev("error", map[string]any{"kind": "save", "message": "The move to " + pending + " was not saved: " + cerr.Error()}))
-		return false
+		return false, cerr
 	}
-	return true
+	return true, err
 }
 
 // carry copies the scratch files between verified folders and saves the result.
@@ -634,6 +716,7 @@ func (e *Engine) carry(s *Session) bool {
 	s.mu.Lock()
 	from, fromID, to, toID := s.LeftIn, s.LeftInID, s.CarryTo, s.CarryToID
 	fromSeen, toSeen := s.leftInfo, s.carryInfo
+	files := s.CarryFiles
 	// A record that left a folder without naming where its files go keeps
 	// them due and the folder held, with nothing guessed and no note.
 	due := s.LeftIn != "" && s.Carried == nil && to != ""
@@ -688,7 +771,7 @@ func (e *Engine) carry(s *Session) bool {
 				return false
 			}
 		default:
-			got, err := store.CarryRoots(src, dst, e.scratchLedger().Temps(from))
+			got, err := store.CarryApproved(src, dst, e.scratchLedger().Temps(from), files)
 			if err != nil {
 				return retry(err)
 			}
@@ -698,6 +781,7 @@ func (e *Engine) carry(s *Session) bool {
 	}
 	s.mu.Lock()
 	before := s.moveState()
+	s.CarryFiles = nil
 	s.Carried = &c
 	s.leftInfo, s.carryInfo = nil, nil
 	s.appendEntry(store.Entry{Kind: "moved", Role: "system", Visible: true, Meta: movedMeta(&c, from)})

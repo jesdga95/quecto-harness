@@ -277,6 +277,18 @@ func CarryScratch(src, dst string) (Carried, error) {
 // file outside both listing the names the copy makes in to before they are
 // final, empty for none; a list left by a copy cut short is cleared first.
 func CarryRoots(from, to *os.Root, temps string) (Carried, error) {
+	return CarryApproved(from, to, temps, nil)
+}
+
+// CarryApproved keeps any file absent from a non-nil list in its original folder.
+func CarryApproved(from, to *os.Root, temps string, files []string) (Carried, error) {
+	var allowed map[string]bool
+	if files != nil {
+		allowed = make(map[string]bool, len(files))
+		for _, name := range files {
+			allowed[name] = true
+		}
+	}
 	var c Carried
 	left, err := clearTemps(from, to, temps)
 	if err != nil {
@@ -294,11 +306,35 @@ func CarryRoots(from, to *os.Root, temps string) (Carried, error) {
 	if err != nil {
 		return c, err
 	}
+	err = walkCarry(from, to, &c, unproven, copied, log, nil, allowed)
+	if log.f != nil {
+		log.f.Close()
+		if err == nil {
+			// The names each file used are gone by now unless a removal
+			// failed, which keeps the list for the next copy.
+			left, err = clearTemps(from, to, temps)
+		}
+	}
+	left = append(left, log.kept...)
+	slices.Sort(left)
+	c.InterruptedNames = slices.Compact(left)
+	c.Interrupted = len(c.InterruptedNames)
+	return c, err
+}
+
+// FilesToCarry lists the files eligible for a copy without writing either folder.
+func FilesToCarry(from, to *os.Root) ([]string, error) {
+	names := []string{}
+	err := walkCarry(from, to, &Carried{}, nil, nil, nil, &names, nil)
+	return names, err
+}
+
+func walkCarry(from, to *os.Root, c *Carried, unproven map[string]bool, copied map[string]tempEntry, log *tempLog, preview *[]string, allowed map[string]bool) error {
 	var total int64
 	entries := 0
-	err = fs.WalkDir(from.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
+	return fs.WalkDir(from.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
 		if rel == "." {
-			if err == nil && directoryAttrs(from, rel) {
+			if err == nil && preview == nil && directoryAttrs(from, rel) {
 				c.Attrs++
 			}
 			return err
@@ -322,7 +358,14 @@ func CarryRoots(from, to *os.Root, temps string) (Carried, error) {
 			c.Dependencies++
 			return fs.SkipDir
 		case d.IsDir():
-			if directoryAttrs(from, rel) {
+			if preview != nil {
+				info, err := to.Lstat(rel)
+				if errors.Is(err, fs.ErrNotExist) || err == nil && info.IsDir() {
+					return nil
+				}
+				return fs.SkipDir
+			}
+			if preview == nil && directoryAttrs(from, rel) {
 				c.Attrs++
 			}
 			perm := fs.FileMode(0o700)
@@ -345,6 +388,21 @@ func CarryRoots(from, to *os.Root, temps string) (Carried, error) {
 		case unproven[rel]:
 			return nil
 		}
+		if preview != nil {
+			_, err := to.Lstat(rel)
+			if !errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+			if info.Size() <= min(int64(carryFile), carryTotal-total) {
+				*preview = append(*preview, rel)
+				total += info.Size()
+			}
+			return nil
+		}
 		// A file an earlier run of this copy put in place, still with the
 		// identity it had then, was copied by it.
 		if e, ok := copied[rel]; ok {
@@ -356,6 +414,14 @@ func CarryRoots(from, to *os.Root, temps string) (Carried, error) {
 				total += size
 				return nil
 			}
+		}
+		if allowed != nil && !allowed[rel] {
+			if _, err := to.Lstat(rel); err == nil {
+				c.There++
+			} else {
+				c.Held++
+			}
+			return nil
 		}
 		n, err := copyOne(from, to, rel, carryTotal-total, log)
 		switch {
@@ -373,19 +439,6 @@ func CarryRoots(from, to *os.Root, temps string) (Carried, error) {
 		}
 		return nil
 	})
-	if log.f != nil {
-		log.f.Close()
-		if err == nil {
-			// The names each file used are gone by now unless a removal
-			// failed, which keeps the list for the next copy.
-			left, err = clearTemps(from, to, temps)
-		}
-	}
-	left = append(left, log.kept...)
-	slices.Sort(left)
-	c.InterruptedNames = slices.Compact(left)
-	c.Interrupted = len(c.InterruptedNames)
-	return c, err
 }
 
 // ClearCarry removes what a copy cut short left in to and returns the names it

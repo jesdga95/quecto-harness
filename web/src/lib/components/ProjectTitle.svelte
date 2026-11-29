@@ -2,6 +2,7 @@
   import CaretDown from "phosphor-svelte/lib/CaretDownIcon";
   import Check from "phosphor-svelte/lib/CheckIcon";
   import FolderPlus from "phosphor-svelte/lib/FolderPlusIcon";
+  import ProjectChoices from "./ProjectChoices.svelte";
   import Popover from "./Popover.svelte";
   import { app, NO_FOLDER, NO_FOLDER_LABEL, pickAndAddProject, selectProject } from "../state/app.svelte";
 
@@ -25,17 +26,7 @@
 
   {#if open}
     <Popover onclose={() => (open = false)} width={280}>
-      {#each app.projects as project (project.path)}
-        <button class="popover-item" onclick={() => pick(project.path)}>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate">{project.name}</span>
-            <span class="block truncate text-[12px] text-muted">{project.path}</span>
-          </span>
-          {#if project.path === app.projectPath}
-            <Check size={14} class="text-accent" />
-          {/if}
-        </button>
-      {/each}
+      <ProjectChoices projects={app.projects} selected={app.projectPath} onpick={(project) => pick(project.path)} />
       <button class="popover-item" onclick={() => pick(NO_FOLDER)}>
         <span class="min-w-0 flex-1">
           <span class="block truncate">{NO_FOLDER_LABEL}</span>

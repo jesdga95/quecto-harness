@@ -1247,6 +1247,14 @@ export class MockApi implements HarnessApi {
 
   async archiveUnreadable(): Promise<string> { throw new Error("Transcript not found"); }
 
+  async moveSession(id: string, project: string) {
+    const session = this.sessions.find((s) => s.id === id);
+    if (!session) throw new Error("Conversation not found");
+    session.project = project;
+    session.scratch = false;
+    return null;
+  }
+
   async deleteSession(id: string, _told?: DeletionPreview): Promise<null> {
     await this.tick();
     this.sessions = this.sessions.filter((s) => s.id !== id);

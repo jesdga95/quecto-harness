@@ -48,9 +48,10 @@ type Server struct {
 	version string
 	ui      http.Handler
 
-	mu     sync.Mutex
-	probes map[string]*probe
-	picked []string
+	projectMoves sync.RWMutex
+	mu           sync.Mutex
+	probes       map[string]*probe
+	picked       []string
 }
 
 // probe is what one address last said about itself and what it holds. Keyed by
@@ -140,6 +141,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/sessions/{id}/file", s.getProjectFile)
 	mux.HandleFunc("GET /api/sessions/{id}/dir", s.getProjectDir)
 	mux.HandleFunc("GET /api/sessions/{id}/kept", s.getKept)
+	mux.HandleFunc("POST /api/sessions/{id}/move", s.moveSession)
 	mux.HandleFunc("PUT /api/sessions/{id}", s.rebindSession)
 	mux.HandleFunc("PUT /api/sessions/{id}/mode", s.putMode)
 	mux.HandleFunc("PUT /api/sessions/{id}/effort", s.putEffort)

@@ -21,8 +21,8 @@
     role="presentation"
     onclick={(e) => e.target === e.currentTarget && answer(false)}
   >
-    <div class="card w-full max-w-[400px] p-5" role="alertdialog" aria-modal="true">
-      <h2 class="text-[15px] font-medium">{dialog.current.title}</h2>
+    <div class="card min-w-0 p-5 {dialog.current.fitContent ? 'w-fit max-w-full' : 'w-full max-w-[400px]'}" role="alertdialog" aria-modal="true">
+      <h2 class="wrap-anywhere text-[15px] font-medium" title={dialog.current.titleHint}>{dialog.current.title}</h2>
       {#if dialog.current.body}
         <p class="mt-1.5 wrap-anywhere text-[13px] text-ink-2">{dialog.current.body}</p>
       {/if}

@@ -273,11 +273,13 @@ type Session struct {
 	// LeftIn is the scratch folder a move left behind, and CarryTo the folder
 	// its files are copied into; the IDs are each folder's identity when the
 	// move was made. Carried is what the copy did, nil until it has run.
-	LeftIn    string   `json:"left_in,omitempty"`
-	LeftInID  string   `json:"left_in_id,omitempty"`
-	CarryTo   string   `json:"carry_to,omitempty"`
-	CarryToID string   `json:"carry_to_id,omitempty"`
-	Carried   *Carried `json:"carried,omitempty"`
+	LeftIn    string `json:"left_in,omitempty"`
+	LeftInID  string `json:"left_in_id,omitempty"`
+	CarryTo   string `json:"carry_to,omitempty"`
+	CarryToID string `json:"carry_to_id,omitempty"`
+	// Nil allows all eligible files. An empty list approves none.
+	CarryFiles []string `json:"carry_files,omitzero"`
+	Carried    *Carried `json:"carried,omitempty"`
 }
 
 // Carried counts what a move copied from a scratch folder into the new one.

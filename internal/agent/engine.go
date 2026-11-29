@@ -555,7 +555,8 @@ func (e *Engine) Send(id, text string, files []string) (Sent, error) {
 		return Sent{}, err
 	}
 	// The project is checked before anything is read or copied.
-	if err := e.cfg.CheckProject(s.Project); err != nil {
+	project, _ := s.Where()
+	if err := e.cfg.CheckProject(project); err != nil {
 		return Sent{}, err
 	}
 	attachments, err := e.readAttachments(s, files)
@@ -593,7 +594,8 @@ func (e *Engine) deliver(s *Session, text string, attachments []store.Attachment
 func (e *Engine) deliverFrom(s *Session, from sender, text string, attachments []store.Attachment) (Sent, error) {
 	// Nothing works on a project that overlaps the state folder: a turn
 	// would read its rules and run tools there.
-	if err := e.cfg.CheckProject(s.Project); err != nil {
+	project, _ := s.Where()
+	if err := e.cfg.CheckProject(project); err != nil {
 		return Sent{}, err
 	}
 	if err := e.lockForWork(s); err != nil {
@@ -901,7 +903,8 @@ func (e *Engine) Resend(id string, seq int, text *string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := e.cfg.CheckProject(s.Project); err != nil {
+	project, _ := s.Where()
+	if err := e.cfg.CheckProject(project); err != nil {
 		return 0, err
 	}
 	if err := e.lockForWork(s); err != nil {
@@ -1072,7 +1075,8 @@ func (e *Engine) Compact(id string) error {
 	if err != nil {
 		return err
 	}
-	if err := e.cfg.CheckProject(s.Project); err != nil {
+	project, _ := s.Where()
+	if err := e.cfg.CheckProject(project); err != nil {
 		return err
 	}
 	// The agent is resolved before the session is marked busy, so a harness

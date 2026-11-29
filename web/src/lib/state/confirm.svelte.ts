@@ -3,7 +3,9 @@
 
 export type ConfirmRequest = {
   title: string;
+  titleHint?: string;
   body?: string;
+  fitContent?: boolean;
   files?: string[];
   confirmLabel?: string;
   destructive?: boolean;

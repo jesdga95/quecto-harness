@@ -955,6 +955,7 @@ export interface HarnessApi {
   archiveUnreadable(id: string): Promise<string>;
   /** told is the preview the person saw of what stays on disk. The harness
       refuses with 409 when that is no longer so. */
+  moveSession(id: string, project: string, token?: string): Promise<{ files: number; token: string } | null>;
   deleteSession(id: string, told?: DeletionPreview): Promise<TrashFailure | null>;
   renameSession(id: string, title: string): Promise<void>;
   /** Files are read by the harness and inlined into the message. What comes

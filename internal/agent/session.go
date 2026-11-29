@@ -84,6 +84,7 @@ type Session struct {
 	LeftInID     string
 	CarryTo      string
 	CarryToID    string
+	CarryFiles   []string
 	Carried      *store.Carried
 	// pendingInfo is the folder Pending names as it was when the user approved
 	// it, so a folder put in its place is not moved to. It is not kept on
@@ -233,6 +234,7 @@ func fromDoc(d *store.Session) *Session {
 		LeftInID:     d.LeftInID,
 		CarryTo:      d.CarryTo,
 		CarryToID:    d.CarryToID,
+		CarryFiles:   d.CarryFiles,
 		Carried:      d.Carried,
 		state:        StateIdle,
 		seen:         tools.NewSeen(),
@@ -278,7 +280,7 @@ func (s *Session) doc() *store.Session {
 		Todos:   append([]store.Todo(nil), s.Todos...),
 		Entries: entries,
 		Scratch: s.Scratch, ScratchID: s.ScratchID, Folders: slices.Clone(s.Folders), Pending: s.Pending, PendingGrant: s.PendingGrant,
-		LeftIn: s.LeftIn, LeftInID: s.LeftInID, CarryTo: s.CarryTo, CarryToID: s.CarryToID, Carried: s.Carried,
+		LeftIn: s.LeftIn, LeftInID: s.LeftInID, CarryTo: s.CarryTo, CarryToID: s.CarryToID, CarryFiles: s.CarryFiles, Carried: s.Carried,
 	}
 }
 

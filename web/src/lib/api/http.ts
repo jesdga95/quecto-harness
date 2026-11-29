@@ -1844,6 +1844,13 @@ class HttpApi implements HarnessApi {
     return result.path;
   }
 
+  async moveSession(id: string, project: string, token?: string) {
+    const result = await call<{ confirm: { files: number; token: string } | null }>(
+      `/sessions/${encodeURIComponent(id)}/move`, "POST", { project, token },
+    );
+    return result.confirm;
+  }
+
   async deleteSession(id: string, told?: DeletionPreview): Promise<TrashFailure | null> {
     const body = told && { kept: told.kept, deferred: told.deferred === true, carry_token: told.carry_token };
     const result = await call<Partial<TrashFailure>>(`/sessions/${encodeURIComponent(id)}`, "DELETE", body);
