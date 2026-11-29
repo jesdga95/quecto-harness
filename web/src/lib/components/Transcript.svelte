@@ -469,7 +469,7 @@
 <QuotePopover />
 
 <div class="relative min-h-0 flex-1">
-  <div bind:this={scroller} {onscroll} use:followEnd={() => atBottom} class="h-full overflow-y-auto">
+  <div data-popover-boundary bind:this={scroller} {onscroll} use:followEnd={() => atBottom} class="h-full overflow-y-auto">
     <div class="mx-auto flex w-full max-w-[820px] flex-col gap-1.5 px-6 py-6">
       {#each turns as turn (turn.key)}
         {#if turn.head}

@@ -654,6 +654,16 @@
     box-shadow: var(--shadow-popover);
     padding: 6px;
   }
+  .popover[popover] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-height: var(--popover-room);
+    overflow: auto;
+    color: inherit;
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
   .popover-item {
     display: flex;
     align-items: center;
@@ -3037,9 +3047,8 @@
     font-weight: 500;
   }
   /* Files matching an @ in the composer, over the field. */
-  .mention-list {
-    max-height: 280px;
-    overflow-y: auto;
+  .popover.mention-list {
+    max-height: min(280px, var(--popover-room));
   }
   /* The session header, over the conversation and the panel. Its buttons
      open and close the panel's sections. */

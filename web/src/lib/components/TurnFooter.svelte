@@ -53,7 +53,7 @@
       <span class="num">{counted ? `${k(total)} tokens` : "No usage"}</span>
     </button>
     {#if open}
-      <Popover onclose={() => (open = false)} up float width={300}>
+      <Popover onclose={() => (open = false)} up width={300}>
         <div class="stat-card">
           <div class="stat-title">This turn</div>
           {#if who}

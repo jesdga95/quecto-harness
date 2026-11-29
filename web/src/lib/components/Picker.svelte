@@ -57,7 +57,7 @@
   {/if}
 
   {#if open}
-    <Popover {onclose} fill float min={inline ? LIST : 0} align={inline ? "right" : "left"}>
+    <Popover {onclose} fill min={inline ? LIST : 0} align={inline ? "right" : "left"}>
       {@render children()}
     </Popover>
   {/if}

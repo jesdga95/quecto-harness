@@ -37,7 +37,7 @@
   </button>
 
   {#if open}
-    <Popover onclose={close} align="right" width={180} float>
+    <Popover onclose={close} align="right" width={180}>
       {#if onrename}
         <button
           class="popover-item"
