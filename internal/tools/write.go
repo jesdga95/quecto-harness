@@ -44,7 +44,7 @@ func (r *Runner) WriteFile(ctx context.Context, raw json.RawMessage) (Result, er
 	if args.Path == "" {
 		return Result{}, errors.New("write needs a path")
 	}
-	path, err := r.resolve(args.Path)
+	path, err := r.resolveWrite(args.Path)
 	if err != nil {
 		return Result{}, err
 	}

@@ -40,7 +40,7 @@ func (r *Runner) ReplaceInFile(ctx context.Context, raw json.RawMessage) (Result
 			return Result{}, fmt.Errorf("old_string and new_string are the same, so %s is already what you asked for", args.Path)
 		}
 	}
-	path, err := r.resolve(args.Path)
+	path, err := r.resolveWrite(args.Path)
 	if err != nil {
 		return Result{}, err
 	}

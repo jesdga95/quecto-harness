@@ -1312,10 +1312,22 @@ func indexOf(in []string, want string) int {
 	return -1
 }
 
-// Every mode sends the same tools, so a mode switch keeps the head of the
-// prompt. What a mode runs is narrower: plan mode runs no tool that writes a
-// file, and is the only mode that runs write_plan and exit_plan_mode.
-func TestSchemasAreTheSameInEveryMode(t *testing.T) {
+func TestScheduleRequiresAnInteractiveExecuteOffer(t *testing.T) {
+	offer := Offer{Schedule: true, Mode: config.WorkExecute}
+	if !offer.Sends("schedule") || !offer.InMode("schedule") {
+		t.Fatal("execute cannot propose a routine")
+	}
+	offer.Mode = config.WorkPlan
+	if offer.Sends("schedule") || offer.InMode("schedule") {
+		t.Fatal("plan offered schedule")
+	}
+	offer.Mode, offer.Schedule = config.WorkExecute, false
+	if offer.Sends("schedule") {
+		t.Fatal("a noninteractive session offered schedule")
+	}
+}
+
+func TestSharedSchemasAreTheSameInEveryMode(t *testing.T) {
 	every := Offer{Ask: true, Agents: true, Message: true, Search: true}
 	plan, exec := every, every
 	plan.Mode, exec.Mode = config.WorkPlan, config.WorkExecute
@@ -1599,4 +1611,20 @@ func TestReadAttachmentMedia(t *testing.T) {
 	if _, err := ReadAttachment(write("archive.zip", zip)); err == nil {
 		t.Error("a zip was attached")
 	}
+}
+
+// A routine's turn is offered subagent without wait, described as waiting.
+func TestRoutineSubagentWaits(t *testing.T) {
+	for _, tool := range Schemas(Offer{Mode: config.WorkExecute, Agents: true, Routine: true}) {
+		if tool.Function.Name != "subagent" {
+			continue
+		}
+		if strings.Contains(string(tool.Function.Parameters), `"wait"`) ||
+			!strings.Contains(tool.Function.Description, "run one after another") ||
+			strings.Contains(tool.Function.Description, "at the same time") {
+			t.Errorf("routine subagent = %s\n%s", tool.Function.Description, tool.Function.Parameters)
+		}
+		return
+	}
+	t.Fatal("subagent was not offered")
 }

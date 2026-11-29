@@ -40,10 +40,23 @@ func (r *Runner) resolve(p string) (string, error) {
 		real = prefix
 	}
 	resolved := filepath.Join(real, tail)
-	if r.Hidden != "" && within(r.Hidden, resolved) {
+	if r.inHidden(resolved) {
 		return "", hiddenPath(arg)
 	}
 	return resolved, nil
+}
+
+// CheckWrite reports whether a write can reach its target before permission is requested.
+func (r *Runner) CheckWrite(path string) error {
+	_, err := r.resolveWrite(path)
+	return err
+}
+
+func (r *Runner) resolveWrite(path string) (string, error) {
+	if r.ProjectWritesOnly {
+		return r.resolveInside(path)
+	}
+	return r.resolve(path)
 }
 
 // resolveInside is resolve for what only the project may be read through,
@@ -76,7 +89,7 @@ func (r *Runner) Outside(p string) bool {
 		return false
 	case r.Spill != "" && within(r.Spill, real):
 		return false
-	case r.Hidden != "" && within(r.Hidden, real):
+	case r.inHidden(real):
 		return false
 	}
 	return true
@@ -99,7 +112,7 @@ func (r *Runner) reachable(p string) bool {
 	if r.Spill != "" && within(r.Spill, p) {
 		return true
 	}
-	return r.Hidden == "" || !within(r.Hidden, p)
+	return !r.isHidden(p)
 }
 
 // realPath follows the links in the part of p that exists.
@@ -151,4 +164,42 @@ func (r *Runner) rel(abs string) string {
 		return p
 	}
 	return abs
+}
+
+// ProjectVisible reports whether the project itself lies outside the hidden state folder.
+func (r *Runner) ProjectVisible() bool { return !r.inHidden(r.Root) }
+
+func (r *Runner) inHidden(path string) bool {
+	if r.Hidden == "" && r.sessionDir == "" {
+		return false
+	}
+	for dir := path; ; dir = filepath.Dir(dir) {
+		if r.isHidden(dir) {
+			return true
+		}
+		if dir == filepath.Dir(dir) {
+			return false
+		}
+	}
+}
+
+// isHidden also compares directory identities on filesystems that fold case.
+func (r *Runner) isHidden(path string) bool {
+	for _, hidden := range []string{r.Hidden, r.sessionDir} {
+		if hidden == "" {
+			continue
+		}
+		if within(hidden, path) {
+			return true
+		}
+		root, err := os.Stat(hidden)
+		if err != nil {
+			continue
+		}
+		info, err := os.Stat(path)
+		if err == nil && os.SameFile(root, info) {
+			return true
+		}
+	}
+	return false
 }

@@ -466,3 +466,13 @@ func TestSystemSaysWhetherSubagentCallsWait(t *testing.T) {
 		t.Errorf("waiting default:\n%s", got)
 	}
 }
+
+// A routine's turn is told that its subagent calls wait and run one at a time.
+func TestRoutineSubagentCallsWait(t *testing.T) {
+	v := SystemVars{Agents: []AgentBrief{{Name: "Reviewer", Slots: 2}}, Tools: []string{"subagent"}, Routine: true}
+	got := System(v)
+	if !strings.Contains(got, "A subagent call waits for the agent's result, and the calls in one reply run one after another.") ||
+		strings.Contains(got, "background") || strings.Contains(got, "at the same time") {
+		t.Errorf("routine:\n%s", got)
+	}
+}

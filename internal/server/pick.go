@@ -213,18 +213,24 @@ func runDialog(ctx context.Context, name string, args ...string) (string, error)
 	return filepath.Clean(out), nil
 }
 
-// runDialogRaw treats a non-zero exit as a dismissal, which is what both
-// zenity and osascript report when the user cancels.
+// A cancelled dialog returns no path. Display and process failures reach the caller.
 func runDialogRaw(ctx context.Context, name string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	out, err := cmd.Output()
 	if err != nil {
+		if ctx.Err() != nil {
+			return "", errors.New("The folder dialog did not answer in time: type the path instead")
+		}
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
 			if noGUISession(string(exit.Stderr)) {
 				return "", errors.New("The dialog cannot open: this process has no desktop session")
 			}
-			return "", nil
+			if (name == "osascript" && strings.Contains(string(exit.Stderr), "(-128)")) ||
+				(name != "osascript" && exit.ExitCode() == 1 && len(strings.TrimSpace(string(exit.Stderr))) == 0) {
+				return "", nil
+			}
+			return "", errors.New("The file dialog failed to open. Check the desktop session and try again.")
 		}
 		if errors.Is(err, exec.ErrNotFound) {
 			return "", errNoDialog
@@ -243,6 +249,8 @@ func noGUISession(stderr string) bool {
 	s := strings.ToLower(stderr)
 	for _, marker := range []string{
 		"cannot open display",
+		"could not connect to display",
+		"failed to open display",
 		"no display",
 		"not allowed to send apple events",
 		"application isn't running",

@@ -1728,3 +1728,26 @@ func TestRestoredCopyRequiresANewOutputConfirmation(t *testing.T) {
 		})
 	}
 }
+
+func TestMissingTellsAnUnreadableFileFromAGoneOne(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "sess_cccccccccccccccc.json"), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Has("sess_cccccccccccccccc") {
+		t.Fatal("an unreadable file was indexed")
+	}
+	if s.Missing("sess_cccccccccccccccc") {
+		t.Error("an unreadable file was reported as gone")
+	}
+	if !s.Missing("sess_dddddddddddddddd") {
+		t.Error("an absent file was not reported as gone")
+	}
+	if !s.Missing("../outside") {
+		t.Error("an invalid id was not reported as gone")
+	}
+}

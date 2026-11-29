@@ -10,7 +10,7 @@ import (
 // which is the order the model sees it: a plain map sorts its keys, and an
 // ordered schema is kept as written.
 func TestTheDebugViewSpellsOutTheParameters(t *testing.T) {
-	full := Offer{Set: config.ToolsetFull, Mode: config.WorkExecute, Ask: true, Agents: true, Message: true, Search: true}
+	full := Offer{Set: config.ToolsetFull, Mode: config.WorkExecute, Ask: true, Schedule: true, Agents: true, Message: true, Search: true}
 	specs := DebugTools(full)
 	if len(specs) != AllCount() {
 		t.Fatalf("the view lists %d tools, want %d", len(specs), AllCount())

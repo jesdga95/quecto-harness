@@ -10,6 +10,8 @@ import (
 	"syscall"
 )
 
+const DirectoryLocksSupported = true
+
 func lockDirectoryEntry(dir, name string) (release func(), err error) {
 	path := filepath.Join(dir, name)
 	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)

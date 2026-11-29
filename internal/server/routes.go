@@ -17,6 +17,7 @@ import (
 	"github.com/jesdga95/quecto-harness/internal/llm"
 	"github.com/jesdga95/quecto-harness/internal/perms"
 	"github.com/jesdga95/quecto-harness/internal/prompts"
+	"github.com/jesdga95/quecto-harness/internal/routines"
 	"github.com/jesdga95/quecto-harness/internal/store"
 	"github.com/jesdga95/quecto-harness/internal/tools"
 )
@@ -355,7 +356,7 @@ func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	for _, id := range ids {
-		err := s.engine.Delete(id)
+		err := s.removeSession(id)
 		switch {
 		case err == nil:
 			removed++
@@ -549,8 +550,12 @@ func (s *Server) children(id string) []map[string]any {
 
 func (s *Server) getSession(w http.ResponseWriter, r *http.Request) {
 	sess, err := s.engine.Open(r.PathValue("id"))
-	if err != nil {
+	if errors.Is(err, agent.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "No session with that id: it may have been deleted")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "Could not read the session: "+err.Error())
 		return
 	}
 	view := sess.View(func() int64 { return s.hub.Mark(sess.ID) })
@@ -599,6 +604,9 @@ func (s *Server) getSession(w http.ResponseWriter, r *http.Request) {
 	}
 	if parts := sess.Breakdown(); parts != nil {
 		body["breakdown"] = parts
+	}
+	if doc.Routine != nil {
+		body["routine"] = doc.Routine
 	}
 	writeJSON(w, http.StatusOK, body)
 }
@@ -829,9 +837,16 @@ func (s *Server) putEffort(w http.ResponseWriter, r *http.Request) {
 
 // deleteSession goes to the engine with the id as it was asked for, so a
 // session another delete has reserved answers busy rather than not found.
+func (s *Server) removeSession(id string) error {
+	if err := s.preserveRoutineResult(id); err != nil {
+		return err
+	}
+	return s.engine.Delete(id)
+}
+
 func (s *Server) deleteSession(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	err := s.engine.Delete(id)
+	err := s.removeSession(id)
 	switch {
 	case err == nil:
 	case errors.Is(err, agent.ErrBusy), errors.Is(err, agent.ErrStillRunning), errors.Is(err, agent.ErrNotFound):
@@ -853,6 +868,7 @@ func (s *Server) postMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
+		TimeZone    string   `json:"timeZone"`
 		Text        string   `json:"text"`
 		Attachments []string `json:"attachments"`
 		// Mode is the mode the message is sent in. Empty keeps the session's.
@@ -863,6 +879,12 @@ func (s *Server) postMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	if !readJSON(w, r, &body) {
 		return
+	}
+	if body.TimeZone != "" {
+		if _, err := routines.LoadZone(body.TimeZone); err != nil {
+			writeError(w, http.StatusBadRequest, "Unknown calendar time zone")
+			return
+		}
 	}
 	if body.Effort != nil {
 		if err := s.engine.SetEffort(sess.ID, config.Effort(*body.Effort)); err != nil {
@@ -876,7 +898,7 @@ func (s *Server) postMessage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	sent, err := s.engine.Send(sess.ID, body.Text, body.Attachments)
+	sent, err := s.engine.SendInZone(sess.ID, body.Text, body.Attachments, body.TimeZone)
 	if err != nil {
 		writeEngineError(w, err)
 		return
@@ -1100,8 +1122,9 @@ func (s *Server) postPermission(w http.ResponseWriter, r *http.Request) {
 func (s *Server) postQuestion(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	var body struct {
-		Options []int  `json:"options"`
-		Text    string `json:"text"`
+		TimeZone string `json:"timeZone"`
+		Options  []int  `json:"options"`
+		Text     string `json:"text"`
 	}
 	if !readJSON(w, r, &body) {
 		return
@@ -1110,6 +1133,30 @@ func (s *Server) postQuestion(w http.ResponseWriter, r *http.Request) {
 	if !open {
 		writeError(w, http.StatusNotFound, agent.ErrNoSuchQuestion.Error())
 		return
+	}
+	if q.Proposal != nil {
+		if len(body.Options) != 1 {
+			writeError(w, http.StatusBadRequest, "Choose a routine action")
+			return
+		}
+		if body.TimeZone == "" {
+			body.TimeZone = q.Proposal.TimeZone
+		}
+		if body.TimeZone != "" {
+			if _, err := routines.LoadZone(body.TimeZone); err != nil {
+				writeError(w, http.StatusBadRequest, "Unknown calendar time zone")
+				return
+			}
+		}
+		if len(q.Options) > 2 && body.Options[0] == 2 {
+			if _, _, err := s.calendar.PreviewInZone("", "@once "+body.Text, body.TimeZone); err != nil {
+				routineError(w, err)
+				return
+			}
+		} else if body.Text != "" {
+			writeError(w, http.StatusBadRequest, "Choose a routine action")
+			return
+		}
 	}
 	for _, i := range body.Options {
 		if i < 0 || i >= len(q.Options) {
@@ -1125,7 +1172,7 @@ func (s *Server) postQuestion(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, agent.ErrNoAnswer.Error())
 		return
 	}
-	if err := s.engine.Answer(id, agent.Answer{Options: body.Options, Text: body.Text}); err != nil {
+	if err := s.engine.Answer(id, agent.Answer{Options: body.Options, Text: body.Text, TimeZone: body.TimeZone}); err != nil {
 		writeError(w, http.StatusNotFound, err.Error())
 		return
 	}
@@ -1144,7 +1191,7 @@ func (s *Server) getTools(w http.ResponseWriter, r *http.Request) {
 	}
 	day := time.Now().Format("2006-01-02")
 	offer := func(set config.Toolset) tools.Offer {
-		return tools.Offer{Set: set, Mode: config.WorkExecute, Ask: true, Agents: true, Message: true, Search: true}
+		return tools.Offer{Set: set, Mode: config.WorkExecute, Schedule: true, Ask: true, Agents: true, Message: true, Search: true}
 	}
 	sent := map[string][]string{}
 	rendered := map[string]string{}

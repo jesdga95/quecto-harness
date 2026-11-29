@@ -1634,8 +1634,8 @@ func TestTheToolsDebugView(t *testing.T) {
 	f := newFixture(t)
 	body := decode(t, f.do(t, "GET", "/api/tools", nil))
 	list, _ := body["tools"].([]any)
-	if len(list) != 14 {
-		t.Fatalf("the view lists %d tools, want 14", len(list))
+	if len(list) != 15 {
+		t.Fatalf("the view lists %d tools, want 15", len(list))
 	}
 	sent, _ := body["sent"].(map[string]any)
 	minimal, _ := sent["minimal"].([]any)
@@ -1651,7 +1651,7 @@ func TestTheToolsDebugView(t *testing.T) {
 		t.Errorf("the minimal prompt names a tool it does not send: %q", p)
 	}
 	p, _ = prompts["full"].(string)
-	if !strings.Contains(p, "Tools: read, read_image, grep, web_search, write, edit, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, bash, processes.") {
+	if !strings.Contains(p, "Tools: read, read_image, grep, web_search, write, edit, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, bash, processes, schedule.") {
 		t.Errorf("the full prompt does not name every tool: %q", p)
 	}
 }
@@ -2190,6 +2190,27 @@ func TestPanicIsContained(t *testing.T) {
 	}
 }
 
+func TestDialogFailureAndCancellation(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	for _, tc := range []struct {
+		script string
+		failed bool
+	}{
+		{"exit 1", false},
+		{"echo 'could not connect to display' >&2; exit 1", true},
+		{"exit 2", true},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "kdialog"), []byte("#!/bin/sh\n"+tc.script), 0700); err != nil {
+			t.Fatal(err)
+		}
+		_, err := runDialogRaw(context.Background(), "kdialog")
+		if (err != nil) != tc.failed {
+			t.Errorf("%s: %v", tc.script, err)
+		}
+	}
+}
+
 func TestFolderPick(t *testing.T) {
 	f := newFixture(t)
 	original := folderPicker
@@ -2358,6 +2379,7 @@ func TestPasteStoresTheFile(t *testing.T) {
 func TestNoGUISessionIsNamed(t *testing.T) {
 	for _, stderr := range []string{
 		"Gtk-WARNING: cannot open display: :0",
+		"qt.qpa.xcb: could not connect to display",
 		"execution error: Not allowed to send Apple events to System Events. (-1743)",
 		"No protocol specified",
 	} {
@@ -3591,5 +3613,19 @@ func TestRecoveryExplainsConflictingOutputMarkers(t *testing.T) {
 				t.Fatalf("%d %s lacks %s", w.Code, w.Body, part)
 			}
 		}
+	}
+}
+
+func TestGetSessionTellsMissingFromUnreadable(t *testing.T) {
+	f := newFixture(t)
+	if w := f.do(t, "GET", "/api/sessions/sess_aaaaaaaaaaaaaaaa", nil); w.Code != http.StatusNotFound {
+		t.Fatalf("missing session: %d %s", w.Code, w.Body)
+	}
+	path := filepath.Join(f.cfg.Paths().Sessions, "sess_cccccccccccccccc.json")
+	if err := os.WriteFile(path, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if w := f.do(t, "GET", "/api/sessions/sess_cccccccccccccccc", nil); w.Code != http.StatusInternalServerError {
+		t.Fatalf("unreadable session: %d %s", w.Code, w.Body)
 	}
 }

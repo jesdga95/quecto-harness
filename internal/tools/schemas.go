@@ -16,12 +16,16 @@ var schemas = buildSchemas()
 // Offer says which tools belong in this turn's request, which of them the
 // harness toolset offers at all, and which of those the session's mode lets run.
 type Offer struct {
-	Set     config.Toolset
-	Mode    config.WorkMode
-	Ask     bool
-	Agents  bool
-	Message bool
-	Search  bool
+	// Routine is a turn a routine runs, whose subagent calls wait and run one
+	// after another.
+	Routine  bool
+	Schedule bool
+	Set      config.Toolset
+	Mode     config.WorkMode
+	Ask      bool
+	Agents   bool
+	Message  bool
+	Search   bool
 	// MCP are the tools MCP servers offer this turn, in the order sent. They
 	// follow the built-in tools and only the full toolset carries them.
 	MCP []mcp.Offered
@@ -58,21 +62,18 @@ func (o Offer) Knows(name string) bool {
 	return Known(name)
 }
 
-// modeTools is the fixed list each mode may run. Plan holds no tool that
-// writes a file, and write_plan and exit_plan_mode run in plan mode alone.
-// Every mode sends the same tools, so a mode switch leaves the head of the
-// prompt as it was; a call outside the mode's list is answered, not run.
+// modeTools lists the tools that may run in each work mode.
 var modeTools = map[config.WorkMode][]string{
 	config.WorkPlan: {"read", "read_image", "grep", "web_search", "ask_user_question",
 		"subagent", "send_message", "write_plan", "exit_plan_mode", "bash", "processes"},
-	config.WorkExecute: {"read", "read_image", "grep", "web_search", "write", "edit",
+	config.WorkExecute: {"schedule", "read", "read_image", "grep", "web_search", "write", "edit",
 		"todo_write", "ask_user_question", "subagent", "send_message", "bash", "processes"},
 }
 
 // setTools is the fixed list each harness toolset offers. A set outside it is
 // a call that is answered rather than run, whatever the mode.
 var setTools = map[config.Toolset][]string{
-	config.ToolsetFull: {"read", "read_image", "grep", "web_search", "write", "edit", "todo_write",
+	config.ToolsetFull: {"schedule", "read", "read_image", "grep", "web_search", "write", "edit", "todo_write",
 		"ask_user_question", "write_plan", "exit_plan_mode", "subagent", "send_message", "bash", "processes"},
 	config.ToolsetMinimal: {"read", "write", "edit", "bash", "processes"},
 }
@@ -83,6 +84,9 @@ var setTools = map[config.Toolset][]string{
 func Schemas(o Offer) []llm.Tool {
 	out := make([]llm.Tool, 0, len(schemas)+len(o.MCP))
 	for _, t := range schemas {
+		if o.Routine && t.Function.Name == "subagent" {
+			t = routineSubagent
+		}
 		if o.Sends(t.Function.Name) {
 			out = append(out, t)
 		}
@@ -165,13 +169,14 @@ func InSet(set config.Toolset, name string) bool {
 
 func (o Offer) InSet(name string) bool { return InSet(o.Set, name) }
 
-// Sends reports whether a tool is in this turn's request, which depends on
-// what the harness offers and what the session is offered, and not on its mode.
+// Sends reports whether the tool is included in this turn's request.
 func (o Offer) Sends(name string) bool {
 	if !o.InSet(name) {
 		return false
 	}
 	switch name {
+	case "schedule":
+		return o.Schedule && o.Mode == config.WorkExecute
 	case "ask_user_question", "write_plan", "exit_plan_mode":
 		return o.Ask
 	case "subagent":
@@ -439,6 +444,22 @@ func buildSchemas() []llm.Tool {
 				"additionalProperties": false,
 			}),
 		}},
+		{Type: "function", Function: llm.FunctionSpec{
+			Name:        "schedule",
+			Description: prompts.ToolSchedule(),
+			Parameters: mustSchema(map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"name":     map[string]string{"type": "string"},
+					"prompt":   map[string]string{"type": "string"},
+					"schedule": map[string]string{"type": "string"},
+					"mode":     map[string]any{"type": "string", "enum": []string{"ask", "allowlist"}},
+					"missed":   map[string]any{"type": "string", "enum": []string{"run_once", "skip"}},
+				},
+				"required":             []string{"name", "prompt", "schedule", "mode"},
+				"additionalProperties": false,
+			}),
+		}},
 	}
 }
 
@@ -477,3 +498,20 @@ func mustSchema(v map[string]any) json.RawMessage {
 	}
 	return b
 }
+
+// routineSubagent is subagent as a routine's turn is offered it. Every call
+// waits, so it takes no wait.
+var routineSubagent = llm.Tool{Type: "function", Function: llm.FunctionSpec{
+	Name:        "subagent",
+	Description: prompts.ToolSubagentRoutine(),
+	Parameters: mustSchema(map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"agent": map[string]any{"type": "string", "description": "Required. The name of one of the listed agents, spelled exactly."},
+			"title": map[string]any{"type": "string", "description": "The task in a few words, in sentence case. The run is listed under it."},
+			"task":  map[string]any{"type": "string", "description": "The whole brief. That agent sees none of this conversation."},
+		},
+		"required":             []string{"agent", "title", "task"},
+		"additionalProperties": false,
+	}),
+}}

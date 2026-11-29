@@ -36,7 +36,16 @@ const (
 // Session is one conversation with one model in one project. It is the
 // in-memory authority; store holds the same data on disk.
 type Session struct {
-	mu sync.Mutex
+	// The origin is immutable. Only the process that admitted the original
+	// turn records its result, even if the conversation continues later.
+	routine         *store.Routine
+	routineTurn     bool
+	routineStopped  bool
+	routineResult   string
+	routineDetail   string
+	routineFinished time.Time
+	routineCategory string
+	mu              sync.Mutex
 
 	ID      string
 	Project string
@@ -188,7 +197,7 @@ func newSession(id, project, agentID, model string, set config.Toolset) *Session
 
 func fromDoc(d *store.Session) *Session {
 	return &Session{
-		ID: d.ID, Project: d.Project, AgentID: d.Agent, Parent: d.Parent, Model: d.Model,
+		routine: d.Routine, ID: d.ID, Project: d.Project, AgentID: d.Agent, Parent: d.Parent, Model: d.Model,
 		Mode: d.Mode, Effort: d.Effort, Toolset: d.Toolset, Plan: d.Plan, Draft: d.Draft,
 		Created: d.Created, Updated: d.Updated, Title: d.Title, Named: d.Named,
 		Entries:     append([]store.Entry(nil), d.Entries...),
@@ -233,7 +242,7 @@ func (s *Session) doc() *store.Session {
 		entries[i] = e
 	}
 	return &store.Session{
-		ID: s.ID, Project: s.Project, Agent: s.AgentID, Parent: s.Parent,
+		Routine: s.routineSnapshot(), ID: s.ID, Project: s.Project, Agent: s.AgentID, Parent: s.Parent,
 		Model: s.Model, Mode: s.Mode, Effort: s.Effort, Toolset: s.Toolset, Plan: copyPlan(s.Plan), Draft: copyPlan(s.Draft), Title: s.Title, Named: s.Named,
 		Created: s.Created, Updated: s.Updated,
 		NCtx: s.NCtx, NCtxSource: s.NCtxSource,
@@ -357,8 +366,9 @@ func (s *Session) Compactable() bool {
 // sender is who a message is from: the name a person reads, and the session a
 // reply is addressed to. Both empty is a person.
 type sender struct {
-	Name    string
-	Session string
+	TimeZone string
+	Name     string
+	Session  string
 }
 
 // Steer is a message typed while a turn was running. The turn picks up the
@@ -428,14 +438,19 @@ func (s *Session) takeSteers(only string) (Steer, bool) {
 }
 
 // joinSteers puts the messages on lines of their own. Attachments follow in
-// order, and the sender is kept only when every message has the same one.
+// order, and the sender is kept only when every message has the same one; the
+// first time zone given is kept either way.
 func joinSteers(list []*Steer) Steer {
 	out := Steer{From: list[0].From}
 	for _, st := range list {
 		out.Text = joinMessages(out.Text, st.Text)
 		out.Attachments = append(out.Attachments, st.Attachments...)
 		if st.From != out.From {
-			out.From = sender{}
+			zone := out.From.TimeZone
+			if zone == "" {
+				zone = st.From.TimeZone
+			}
+			out.From = sender{TimeZone: zone}
 		}
 	}
 	return out
@@ -672,7 +687,7 @@ func (s *Session) systemMessage(a config.Agent, osName, date string, b brief) ll
 	content := prompts.System(prompts.SystemVars{
 		Project: s.Project, OS: osName, Date: date,
 		CanAsk: b.offer.Ask, CanMessage: b.offer.Message, CanSearch: b.offer.Search,
-		Agents: b.agents, SubagentWait: b.subagentWait, Launcher: b.launcher,
+		Agents: b.agents, SubagentWait: b.subagentWait, Routine: b.routine, Launcher: b.launcher,
 		Rules: b.rules, RulesName: b.rulesName,
 		Instructions: a.Instructions,
 		Tools:        names,
@@ -1070,4 +1085,14 @@ func (s *Session) breakdown() *Breakdown {
 		return nil
 	}
 	return &b
+}
+
+// The last delivered user message supplies the calendar for this conversation.
+func (s *Session) calendarZone() string {
+	for i := len(s.Entries) - 1; i >= 0; i-- {
+		if s.Entries[i].TimeZone != "" {
+			return s.Entries[i].TimeZone
+		}
+	}
+	return ""
 }

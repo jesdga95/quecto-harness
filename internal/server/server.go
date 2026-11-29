@@ -17,6 +17,7 @@ import (
 	"github.com/jesdga95/quecto-harness/internal/config"
 	"github.com/jesdga95/quecto-harness/internal/llm"
 	"github.com/jesdga95/quecto-harness/internal/perms"
+	"github.com/jesdga95/quecto-harness/internal/routines"
 	"github.com/jesdga95/quecto-harness/internal/search"
 	"github.com/jesdga95/quecto-harness/internal/store"
 	"github.com/jesdga95/quecto-harness/internal/web"
@@ -33,6 +34,7 @@ const (
 )
 
 type Server struct {
+	calendar *routines.Manager
 	cfg      *config.Store
 	store    *store.Sessions
 	files    *store.Files
@@ -103,6 +105,9 @@ func (s *Server) probeFor(a config.Agent) *probe {
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	if s.calendar != nil {
+		s.routineRoutes(mux)
+	}
 
 	mux.HandleFunc("GET /api/state", s.getState)
 	mux.HandleFunc("GET /api/models", s.getModels)

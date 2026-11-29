@@ -18,6 +18,7 @@ import (
 	"github.com/jesdga95/quecto-harness/internal/mcp"
 	"github.com/jesdga95/quecto-harness/internal/perms"
 	"github.com/jesdga95/quecto-harness/internal/prompts"
+	"github.com/jesdga95/quecto-harness/internal/routines"
 	"github.com/jesdga95/quecto-harness/internal/store"
 	"github.com/jesdga95/quecto-harness/internal/tools"
 )
@@ -66,6 +67,7 @@ type Engine struct {
 	searches Searches
 	perms    *perms.Broker
 	asks     *asker
+	calendar *routines.Manager
 	hub      Publisher
 	procs    *Registry
 	// mcp runs the configured MCP servers. Nil offers no MCP tools.
@@ -159,14 +161,15 @@ func noAgent(cfg config.Config) error {
 	return ErrNoAgent
 }
 
-// today is the calendar day the prompt runs on, in the host's zone. It is
-// read per request but changes at most once a day, so the system message it
-// opens stays token for token across the day and the prefill cache of a
-// running conversation survives it. The time of day is left to bash,
-// since anything finer would put a new token at the front of every request
-// and re-prefill the whole conversation each turn.
-func (e *Engine) today() string {
-	return time.Now().Format("2006-01-02")
+// The prompt date follows the sender’s calendar. It stays stable within a day.
+func (e *Engine) today(zone string) string {
+	now := time.Now()
+	if zone != "" {
+		if loc, err := time.LoadLocation(zone); err == nil {
+			return now.In(loc).Format("2006-01-02") + " (" + zone + ")"
+		}
+	}
+	return now.Format("2006-01-02")
 }
 
 // messages builds the prompt for a session. The bytes of images, documents
@@ -204,7 +207,7 @@ func (e *Engine) messagesUntil(s *Session, a config.Agent, b brief, end int) []l
 	if end < 0 || end > len(s.Entries) {
 		end = len(s.Entries)
 	}
-	return s.contextMessagesUntil(a, e.os, e.today(), b, images, end)
+	return s.contextMessagesUntil(a, e.os, e.today(s.calendarZone()), b, images, end)
 }
 
 // mimeOf reads the type back off the bytes, so the data URI says what the
@@ -539,6 +542,10 @@ type Sent struct {
 // the stream. Attached files are read here, so a file that cannot be read
 // refuses the message rather than reaching the model half sent.
 func (e *Engine) Send(id, text string, files []string) (Sent, error) {
+	return e.SendInZone(id, text, files, "")
+}
+
+func (e *Engine) SendInZone(id, text string, files []string, zone string) (Sent, error) {
 	if strings.TrimSpace(text) == "" && len(files) == 0 {
 		return Sent{}, ErrEmptyText
 	}
@@ -550,7 +557,7 @@ func (e *Engine) Send(id, text string, files []string) (Sent, error) {
 	if err != nil {
 		return Sent{}, err
 	}
-	sent, err := e.deliver(s, text, attachments)
+	sent, err := e.deliverFrom(s, sender{TimeZone: zone}, text, attachments)
 	if err != nil {
 		e.dropFiles(attachments)
 	}
@@ -603,7 +610,7 @@ func (e *Engine) deliverLocked(s *Session, from sender, text string, attachments
 	ctx, cancel := context.WithCancel(e.ctx)
 	s.cancel = cancel
 	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user", Content: text,
-		From: from.Name, FromSession: from.Session,
+		From: from.Name, FromSession: from.Session, TimeZone: from.TimeZone,
 		Attachments: attachments, InContext: true, Visible: true,
 		Meta: map[string]any{"mode": string(s.Mode)}})
 	if s.Title == "" {
@@ -694,7 +701,7 @@ func (e *Engine) absorb(s *Session, only string) bool {
 		return false
 	}
 	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user", Content: held.Text,
-		From: held.From.Name, FromSession: held.From.Session,
+		From: held.From.Name, FromSession: held.From.Session, TimeZone: held.From.TimeZone,
 		Attachments: held.Attachments, InContext: true, Visible: true,
 		Meta: map[string]any{"mode": string(s.Mode), "steer": true}})
 	// The queue is redrawn without the message taken, which is now in the
@@ -908,7 +915,7 @@ func (e *Engine) Resend(id string, seq int, text *string) (int, error) {
 	// Nothing in the file store is left unreferenced by this: the only
 	// message in the discarded range is the one whose files carry over.
 	s.rewindTo(i)
-	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user", Content: content,
+	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user", Content: content, TimeZone: previous.TimeZone,
 		Attachments: previous.Attachments, Edited: edited, InContext: true, Visible: true})
 	// A session takes its name from its opening message, so a rewritten one
 	// renames it unless the name was typed.
@@ -1028,11 +1035,14 @@ func (e *Engine) Stop(id string) (State, error) {
 	s.mu.Lock()
 	cancel := s.cancel
 	state := s.state
+	if s.routineTurn && e.ctx.Err() == nil {
+		s.routineStopped = true
+	}
 	s.mu.Unlock()
 	if state == StateIdle || cancel == nil {
 		return StateIdle, nil
 	}
-	if state == StateCompacting {
+	if state == StateCompacting && s.routine == nil {
 		return state, ErrCompacting
 	}
 	cancel()
@@ -1100,7 +1110,7 @@ func (e *Engine) Compact(id string) error {
 func (e *Engine) SetAgent() {
 	a, _ := e.cfg.Config().Agent()
 	for _, s := range e.liveSessions() {
-		if s.Parent != "" {
+		if s.Parent != "" || s.routine != nil {
 			continue
 		}
 		e.pointTo(s, a.ID, a.Model)
@@ -1153,7 +1163,7 @@ func (e *Engine) pointTo(s *Session, agentID, model string) {
 // moving does not repoint work already under way.
 func (e *Engine) point(s *Session) (config.Agent, error) {
 	s.mu.Lock()
-	child, mine := s.Parent != "", s.AgentID
+	child, mine := s.Parent != "" || s.routine != nil, s.AgentID
 	s.mu.Unlock()
 	if child {
 		a, ok := e.cfg.Config().AgentByID(mine)
@@ -1543,8 +1553,8 @@ func (e *Engine) estimateBase(s *Session, a config.Agent, b brief) {
 	s.mu.Lock()
 	baseBrief := b
 	baseBrief.rules, baseBrief.rulesName = "", ""
-	baseChars := len(s.systemMessage(a, e.os, e.today(), baseBrief).Content)
-	sysChars := len(s.systemMessage(a, e.os, e.today(), b).Content)
+	baseChars := len(s.systemMessage(a, e.os, e.today(s.calendarZone()), baseBrief).Content)
+	sysChars := len(s.systemMessage(a, e.os, e.today(s.calendarZone()), b).Content)
 	schemaChars := 0
 	if raw, err := json.Marshal(tools.Schemas(b.offer)); err == nil {
 		schemaChars = len(raw)
@@ -1567,6 +1577,11 @@ func (e *Engine) fail(s *Session, err error, clock turnClock) {
 	if kind == "" {
 		kind = "internal"
 	}
+	s.mu.Lock()
+	if s.routineTurn {
+		s.routineDetail, s.routineCategory = err.Error(), kind
+	}
+	s.mu.Unlock()
 	e.setState(s, StateFailed)
 	e.publish(s.ID, ev("error", map[string]any{"kind": kind, "message": err.Error()}))
 	e.endTurn(s, StateIdle, "error", 0, clock)
@@ -1647,9 +1662,10 @@ func carriesOutput(kind llm.EventKind) bool {
 // state a new message is accepted in. card holds the turn's totals and is nil
 // for a turn that recorded no model call.
 func (e *Engine) finish(s *Session, next State, finishReason string, iterations int, card map[string]any) {
-	// The steps of the turn were written without a flush. The file reaches
-	// the disk before the session reads as idle.
-	e.save(s)
+	// The terminal marker and transcript reach disk before the root is released.
+	if !e.finishRoutine(s, finishReason) {
+		e.save(s)
+	}
 	s.mu.Lock()
 	s.state = next
 	s.cancel = nil
@@ -1697,7 +1713,8 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 		e.fail(s, rerr, clock)
 		return
 	}
-	runner.Hide(e.cfg.Paths().Home)
+	runner.HideState(e.cfg.Paths())
+	runner.ProjectWritesOnly = s.routine != nil
 	runner.Seen = s.seen
 	runner.SpillTo(e.store.SpillDir(s.ID))
 	if e.mcp != nil {
@@ -1947,6 +1964,17 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 				if call.Function.Name == "subagent" {
 					e.prelaunch(s, res.ToolCalls, i)
 				}
+			}
+			if s.routine != nil && record.Decision == "auto" && e.perms.Evaluate(s.Project, record.Tool, record.Command, record.Path, runner.Outside(record.Path), e.toolPolicy(s, cfg.Mode)) != perms.ActionAllow {
+				// The routine's limit tightened while the call waited, so it is
+				// judged again on a fresh record.
+				record, _ = permissionRecord(call)
+				decision, stopped = e.decide(ctx, s, cfg, a, runner, call, record)
+				if stopped {
+					e.stopWith(s, call, record, clock)
+					return
+				}
+				e.setState(s, StateExecuting)
 			}
 			began := time.Now()
 			entry := e.execute(ctx, s, runner, call, decision, record, i)
@@ -2345,8 +2373,11 @@ func (e *Engine) autoAllow(s *Session, runner *tools.Runner, mode config.Mode, r
 
 // decide applies the policy and reports whether the session stopped while waiting for a card.
 func (e *Engine) decide(ctx context.Context, s *Session, cfg config.Config, a config.Agent, runner *tools.Runner, call llm.ToolCall, record *store.PermissionRecord) (perms.Decision, bool) {
+	if d, refused := routineRefusal(s, runner, call, record); refused {
+		return d, false
+	}
 	tool, command, path := record.Tool, record.Command, record.Path
-	if e.autoAllow(s, runner, cfg.Mode, record) {
+	if e.autoAllow(s, runner, e.toolPolicy(s, cfg.Mode), record) {
 		return perms.Decision{Kind: perms.DecideOnce}, false
 	}
 	// The id is minted here rather than inside Ask, so the record kept with the
@@ -2462,8 +2493,12 @@ func mcpTable(offer tools.Offer) map[string]mcp.Offered {
 	return out
 }
 
-// readRun collects the permissions for consecutive reads that can start without a card.
+// readRun collects the permissions for consecutive reads that can start
+// without a card. A routine's calls run one at a time.
 func (e *Engine) readRun(s *Session, cfg config.Config, offer tools.Offer, runner *tools.Runner, calls []llm.ToolCall) []*store.PermissionRecord {
+	if s.routine != nil {
+		return nil
+	}
 	var records []*store.PermissionRecord
 	for _, call := range calls {
 		name := call.Function.Name
@@ -2547,6 +2582,8 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 			res, err = e.listProcesses(s)
 		case "todo_write":
 			res, err = e.writeTodos(s, args)
+		case "schedule":
+			res, err = e.proposeRoutine(ctx, s, call)
 		case "ask_user_question":
 			res, err = e.askQuestion(ctx, s, call)
 		case "subagent":
@@ -2620,6 +2657,9 @@ func (e *Engine) runBash(ctx context.Context, s *Session, runner *tools.Runner, 
 	if err := tools.DecodeArgs("bash", raw, &args); err != nil {
 		return tools.Result{}, err
 	}
+	if args.Background && s.routine != nil {
+		return tools.Result{}, errors.New("Routine commands must finish in the foreground")
+	}
 	if !args.Background {
 		return e.watchBash(ctx, s, runner, call, args, runner.ShellTimeout(raw))
 	}
@@ -2669,7 +2709,7 @@ func (e *Engine) watchBash(ctx context.Context, s *Session, runner *tools.Runner
 	deadline := time.NewTimer(timeout)
 	defer deadline.Stop()
 	var after <-chan time.Time
-	if wait := runner.BackgroundAfter; wait > 0 && wait < timeout {
+	if wait := runner.BackgroundAfter; s.routine == nil && wait > 0 && wait < timeout {
 		t := time.NewTimer(wait)
 		defer t.Stop()
 		after = t.C
@@ -2723,6 +2763,10 @@ func (e *Engine) ShellAction(id, callID, action string) error {
 		return err
 	}
 	s.mu.Lock()
+	if s.routine != nil && action == shellBackground {
+		s.mu.Unlock()
+		return errors.New("Routine commands must finish in the foreground")
+	}
 	actions := s.shells[callID]
 	s.mu.Unlock()
 	if actions == nil {

@@ -132,6 +132,9 @@ func (b *Broker) Evaluate(project, tool, command, path string, outside bool, mod
 			return ActionPrompt
 		}
 		return ActionAllow
+	case "schedule":
+		// Creating a routine waits for a separate confirmation in every mode.
+		return ActionAllow
 	case "processes", "todo_write", "write_plan", "ask_user_question", "exit_plan_mode", "subagent", "send_message":
 		// processes lists the session's own
 		// background commands and cannot start or stop one. todo_write

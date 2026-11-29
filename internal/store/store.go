@@ -69,9 +69,10 @@ type relation struct {
 // Entry is one row of a session. Kind drives rendering; InContext drives what
 // is sent to the model.
 type Entry struct {
-	Seq  int    `json:"seq"`
-	Kind string `json:"kind"`
-	Role string `json:"role"`
+	TimeZone string `json:"time_zone,omitempty"`
+	Seq      int    `json:"seq"`
+	Kind     string `json:"kind"`
+	Role     string `json:"role"`
 
 	Content   string `json:"content,omitempty"`
 	Reasoning string `json:"reasoning,omitempty"`
@@ -221,8 +222,9 @@ type Plan struct {
 // Session is the on-disk document. The system prompt is not in it: it is
 // regenerated on every request, so editing the prompt reaches old sessions.
 type Session struct {
-	ID      string `json:"id"`
-	Project string `json:"project"`
+	Routine *Routine `json:"routine,omitempty"`
+	ID      string   `json:"id"`
+	Project string   `json:"project"`
 	// Agent is the agent this session last ran under. It is the only record of
 	// that after a restart, which is what tells a reloaded session it moved.
 	Agent string `json:"agent"`
@@ -269,6 +271,7 @@ type ContextBase struct {
 
 // Summary is what the sidebar needs, cheap enough to keep for every session.
 type Summary struct {
+	Routine    *Routine `json:"routine,omitempty"`
 	unreadable bool
 	checked    os.FileInfo
 	ID         string    `json:"id"`
@@ -1180,6 +1183,19 @@ func (s *Sessions) Has(id string) bool {
 	return ok
 }
 
+// Missing reports whether a session's file is gone. A file the index skipped
+// because it could not be read still exists.
+func (s *Sessions) Missing(id string) bool {
+	if !ValidID(id) {
+		return true
+	}
+	if s.Has(id) {
+		return false
+	}
+	_, err := os.Lstat(s.path(id))
+	return errors.Is(err, os.ErrNotExist)
+}
+
 func (s *Sessions) path(id string) string { return filepath.Join(s.dir, id+".json") }
 
 func (s *Sessions) lockFor(id string) *sync.Mutex {
@@ -1197,7 +1213,11 @@ func summarise(sess *Session, size int64) Summary {
 			messages++
 		}
 	}
-	return Summary{
+	var routine *Routine
+	if sess.Parent == "" {
+		routine = sess.Routine
+	}
+	return Summary{Routine: routine,
 		ID:       sess.ID,
 		Project:  sess.Project,
 		Agent:    sess.Agent,
@@ -1214,10 +1234,13 @@ func summarise(sess *Session, size int64) Summary {
 
 var idEncoding = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
 
-func NewID() string {
+func NewID() string { return "sess_" + RandomID() }
+
+// RandomID returns the random suffix of a record identifier.
+func RandomID() string {
 	b := make([]byte, 10)
 	rand.Read(b)
-	return "sess_" + idEncoding.EncodeToString(b)[:16]
+	return idEncoding.EncodeToString(b)[:16]
 }
 
 // Title is the first 60 runes of the first user entry, newlines collapsed.
