@@ -11,11 +11,11 @@
   {#each toasts.items as item (item.id)}
     <div
       class="toast pointer-events-auto"
-      class:is-warn={item.kind === "warn"}
+      class:is-warn={item.kind === "warn" || item.kind === "connection"}
       class:is-ok={item.kind === "ok"}
       class:is-info={item.kind === "info"}
     >
-      {#if item.sticky}
+      {#if item.kind === "connection"}
         <WifiSlash />
       {:else if item.kind === "ok"}
         <CheckCircle />
@@ -24,7 +24,7 @@
       {:else}
         <Warning />
       {/if}
-      <p class="min-w-0 flex-1">{item.text}</p>
+      <p class="min-w-0 flex-1 break-words">{item.text}</p>
       <button class="toast-x" aria-label="Dismiss" onclick={() => dismiss(item.id)}>
         <X />
       </button>

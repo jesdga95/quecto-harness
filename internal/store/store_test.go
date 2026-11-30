@@ -449,3 +449,28 @@ func TestListIsNewestFirst(t *testing.T) {
 		t.Errorf("the reopened store lists %v, want the newest-first order %v", got, want)
 	}
 }
+
+// Opening the files store deletes the files a failed removal set aside, and
+// leaves every other name alone.
+func TestOpeningFilesDeletesWhatWasSetAside(t *testing.T) {
+	dir := t.TempDir()
+	aside := filepath.Join(dir, "file_aaaaaaaaaaaaaaaa.removing")
+	kept := filepath.Join(dir, "file_bbbbbbbbbbbbbbbb")
+	other := filepath.Join(dir, "notes.removing")
+	for _, p := range []string{aside, kept, other} {
+		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := OpenFiles(dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(aside); !os.IsNotExist(err) {
+		t.Errorf("the file set aside is still there: %v", err)
+	}
+	for _, p := range []string{kept, other} {
+		if _, err := os.Stat(p); err != nil {
+			t.Errorf("%s: %v", p, err)
+		}
+	}
+}
