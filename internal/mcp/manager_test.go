@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -89,6 +90,12 @@ func TestManagerDisabledTools(t *testing.T) {
 	}
 	if offered, _ = m.Tools(context.Background(), ""); len(offered) != 4 {
 		t.Fatalf("offered again = %s", wires(offered))
+	}
+	// A turn that was offered echo before it was switched off cannot call it.
+	s.Disabled = []string{"echo"}
+	m.Configure([]Server{s})
+	if _, err := m.Call(context.Background(), "", "fake", "echo", nil, time.Minute); err == nil || !strings.Contains(err.Error(), "turned off") {
+		t.Fatalf("a switched off tool answered %v", err)
 	}
 }
 
@@ -261,5 +268,35 @@ func waitFor(t *testing.T, cond func() bool) {
 			t.Fatal("condition never held")
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// A tool switched off while its server starts is refused once the server is up.
+func TestManagerRefusesAToolSwitchedOffDuringStart(t *testing.T) {
+	h, srv := newHTTPFake(t)
+	held, gate := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	route := h.fake.emit
+	h.fake.emit = func(m message) {
+		once.Do(func() {
+			close(held)
+			<-gate
+		})
+		route(m)
+	}
+	s := Server{Name: "fake", Enabled: true, Transport: TransportHTTP, URL: srv.URL,
+		Headers: map[string]string{"X-Key": "secret"}}
+	m := newTestManager(t, s)
+	done := make(chan error, 1)
+	go func() {
+		_, err := m.Call(context.Background(), "", "fake", "echo", json.RawMessage(`{}`), time.Minute)
+		done <- err
+	}()
+	<-held
+	s.Disabled = []string{"echo"}
+	m.Configure([]Server{s})
+	close(gate)
+	if err := <-done; err == nil || !strings.Contains(err.Error(), "turned off") {
+		t.Fatalf("a tool switched off during the start answered %v", err)
 	}
 }

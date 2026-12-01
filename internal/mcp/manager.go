@@ -324,14 +324,18 @@ var ErrNotRunning = errors.New("not running")
 // Call runs one tool on a server for a project. The deadline is the server's
 // timeout, else fallback.
 func (m *Manager) Call(ctx context.Context, project, server, tool string, args json.RawMessage, fallback time.Duration) (Rendered, error) {
-	s, ok := m.Server(server)
-	if !ok || !s.Usable() {
-		return Rendered{}, fmt.Errorf("MCP server %s is not configured or is turned off", server)
+	s, err := m.callable(server, tool)
+	if err != nil {
+		return Rendered{}, err
 	}
 	in := m.instanceFor(s, project)
 	client, err := in.ensure(ctx, m)
 	if err != nil {
 		return Rendered{}, fmt.Errorf("MCP server %s is %w: %s", server, ErrNotRunning, err)
+	}
+	// A save can land while the server starts, so the choice is read again.
+	if s, err = m.callable(server, tool); err != nil {
+		return Rendered{}, err
 	}
 	timeout := s.Timeout
 	if timeout <= 0 {
@@ -356,6 +360,20 @@ func (m *Manager) Call(ctx context.Context, project, server, tool string, args j
 		return Rendered{}, fmt.Errorf("%s on %s failed: %s", tool, server, err)
 	}
 	return Render(res), nil
+}
+
+// callable reads a server's current record and refuses a tool it no longer
+// offers. A turn keeps the tools it was offered, so one switched off since is
+// refused here.
+func (m *Manager) callable(server, tool string) (Server, error) {
+	s, ok := m.Server(server)
+	if !ok || !s.Usable() {
+		return s, fmt.Errorf("MCP server %s is not configured or is turned off", server)
+	}
+	if !s.Offers(tool) {
+		return s, fmt.Errorf("MCP tool %s on %s is turned off", tool, server)
+	}
+	return s, nil
 }
 
 // ensure returns a running client, starting one when there is none. A start
