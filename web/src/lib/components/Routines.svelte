@@ -28,6 +28,9 @@
     { value: "full", label: "Full auto", hint: "Everything runs, unreviewed." },
   ];
 
+  // A routine runs on the clock of the browser that made it.
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
   let draft = $state<RoutineDraft | null>(null);
   let base = $state("");
   let busy = $state(false);
@@ -40,7 +43,7 @@
     if (!r) {
       return {
         id: "", name: "", project: app.projectPath || (app.projects[0]?.path ?? ""), prompt: "",
-        repeat: "daily", time: "09:00", day: 1, date: "", mode: "ask", enabled: true, catch_up: true,
+        repeat: "daily", time: "09:00", day: 1, date: "", zone, mode: "ask", enabled: true, catch_up: true,
       };
     }
     const { next: _n, runs: _r, ...rest } = $state.snapshot(r);
@@ -197,7 +200,7 @@
               <OptionPicker label="Repeats" value={draft.repeat} options={REPEATS} onpick={(repeat) => edit({ repeat })} />
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
-              <span class="label">Time</span>
+              <span class="label">Time{draft.zone && draft.zone !== zone ? ` in ${draft.zone}` : ""}</span>
               <TimeField label="Time" value={draft.time} onchange={(time) => edit({ time })} />
             </div>
             {#if draft.repeat === "weekly"}

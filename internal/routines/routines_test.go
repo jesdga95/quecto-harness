@@ -228,3 +228,34 @@ func TestTurningCatchUpOffDropsALateStart(t *testing.T) {
 		}
 	}
 }
+
+// A zone that stops loading records its error and starts nothing, and the
+// routine still finds its busy run once the zone loads again.
+func TestAZoneErrorKeepsTheBusyRun(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "routines.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := friday
+	s.now = func() time.Time { return now }
+	if _, err := s.Save(Routine{Name: "n", Prompt: "p", Repeat: RepeatDaily, Time: "11:00", Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	f := &fake{busy: true}
+	now = friday.Add(time.Hour)
+	s.runDue(f)
+	zone := s.list[0].Zone
+	s.list[0].Zone = "Nowhere/Else"
+	now = friday.Add(25 * time.Hour)
+	s.runDue(f)
+	s.runDue(f)
+	if f.ran != 1 || s.list[0].Runs[0].Error != "No time zone is named Nowhere/Else" {
+		t.Fatalf("ran %d, runs %+v", f.ran, s.list[0].Runs)
+	}
+	s.list[0].Zone = zone
+	now = friday.Add(49 * time.Hour)
+	s.runDue(f)
+	if f.ran != 1 {
+		t.Fatalf("ran %d times beside a busy run", f.ran)
+	}
+}
