@@ -166,7 +166,7 @@ const MOCK_TOOLSET_DEBUG: ToolsetDebug = {
   prompts: {
     full:
       "You are a coding agent working in /Users/jay/Projects/Personal/quecto-harness on darwin.\n" +
-      "Tools: read, grep, web_search, write, edit, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, bash, processes.\n\n" +
+      "Tools: read, grep, web_search, write, edit, remember, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, bash, processes.\n\n" +
       "Use the grep tool, not a shell command, to locate files and lines.\n" +
       "Use the read tool, not cat, head or sed, to read a file.\n" +
       "Check the exit code of every bash result, and look into a failure before moving on.",
@@ -1329,6 +1329,19 @@ export class MockApi implements HarnessApi {
   async listMcp(): Promise<McpServer[]> {
     await this.tick(120);
     return this.mcp.map((s) => structuredClone(s));
+  }
+
+  private memory = ["Prefers short replies without preamble.", "Never commit without being asked."];
+
+  async getMemory(): Promise<string[]> {
+    await this.tick();
+    return [...this.memory];
+  }
+
+  async saveMemory(_base: string[], notes: string[]): Promise<string[]> {
+    await this.tick();
+    this.memory = notes.map((n) => n.trim()).filter(Boolean);
+    return [...this.memory];
   }
 
   async saveMcp(servers: McpServerRecord[]): Promise<McpServer[]> {

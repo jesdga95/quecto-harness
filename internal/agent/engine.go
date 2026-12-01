@@ -510,6 +510,9 @@ func (e *Engine) deliverLocked(s *Session, from sender, text string, attachments
 		s.mu.Unlock()
 		return Sent{Queued: true, Steers: held}, nil
 	}
+	if len(s.Entries) == 0 {
+		e.loadMemory(s)
+	}
 	s.state = StatePreflight
 	ctx, cancel := context.WithCancel(e.ctx)
 	s.cancel = cancel
@@ -2224,6 +2227,12 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 			res, err = e.runBash(ctx, s, runner, call)
 		case "processes":
 			res, err = e.listProcesses(s)
+		case "remember":
+			var a tools.RememberArgs
+			if err = tools.DecodeArgs("remember", args, &a); err == nil {
+				err = e.cfg.Remember(a.Note)
+				res.Output = "saved for new conversations"
+			}
 		case "todo_write":
 			res, err = e.writeTodos(s, args)
 		case "ask_user_question":
@@ -2241,7 +2250,7 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 				res, err = runner.CallMCP(ctx, call.Function.Name, args)
 				break
 			}
-			err = fmt.Errorf("no tool named %s: use read, read_image, grep, web_search, write, edit, bash, processes, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent or send_message", call.Function.Name)
+			err = fmt.Errorf("no tool named %s: use read, read_image, grep, web_search, write, edit, bash, processes, remember, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent or send_message", call.Function.Name)
 		}
 		if err != nil {
 			// The flag is what lets the row say the call failed, since only
@@ -2514,6 +2523,10 @@ func permissionRecord(call llm.ToolCall) (*store.PermissionRecord, error) {
 		var args tools.WebSearchArgs
 		err = tools.DecodeArgs(name, raw, &args)
 		r.Command = args.Query
+	case "remember":
+		var args tools.RememberArgs
+		err = tools.DecodeArgs(name, raw, &args)
+		r.Command = args.Note
 	default:
 		if mcp.IsWire(name) {
 			r.Command = string(raw)
@@ -2616,6 +2629,7 @@ func (e *Engine) compact(ctx context.Context, s *Session, back Backend, a config
 			break
 		}
 	}
+	e.loadMemory(s)
 	entry := s.appendEntry(store.Entry{Kind: "compaction", Role: "user",
 		Content: summary, InContext: true, Visible: true, Meta: meta, Usage: rec})
 	after := s.computeFill()
@@ -2626,6 +2640,17 @@ func (e *Engine) compact(ctx context.Context, s *Session, back Backend, a config
 	// The stream numbers its events as seq, so the entry's number is entry.
 	e.publish(s.ID, ev("compacted", map[string]any{"before": before, "after": after, "summary": summary, "entry": entry.Seq}))
 	return nil
+}
+
+// loadMemory gives a conversation the saved notes. A subagent gets none, and
+// notes that cannot be read leave what is held. The caller holds the lock.
+func (e *Engine) loadMemory(s *Session) {
+	if s.Parent != "" {
+		return
+	}
+	if notes, err := e.cfg.Memory(); err == nil {
+		s.Memory = notes
+	}
 }
 
 // answerTarget is the request an answer-now names and the server it went to.

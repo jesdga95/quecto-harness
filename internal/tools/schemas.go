@@ -66,13 +66,13 @@ var modeTools = map[config.WorkMode][]string{
 	config.WorkPlan: {"read", "read_image", "grep", "web_search", "ask_user_question",
 		"subagent", "send_message", "write_plan", "exit_plan_mode", "bash", "processes"},
 	config.WorkExecute: {"read", "read_image", "grep", "web_search", "write", "edit",
-		"todo_write", "ask_user_question", "subagent", "send_message", "bash", "processes"},
+		"remember", "todo_write", "ask_user_question", "subagent", "send_message", "bash", "processes"},
 }
 
 // setTools is the fixed list each harness toolset offers. A set outside it is
 // a call that is answered rather than run, whatever the mode.
 var setTools = map[config.Toolset][]string{
-	config.ToolsetFull: {"read", "read_image", "grep", "web_search", "write", "edit", "todo_write",
+	config.ToolsetFull: {"read", "read_image", "grep", "web_search", "write", "edit", "remember", "todo_write",
 		"ask_user_question", "write_plan", "exit_plan_mode", "subagent", "send_message", "bash", "processes"},
 	config.ToolsetMinimal: {"read", "write", "edit", "bash", "processes"},
 }
@@ -172,7 +172,7 @@ func (o Offer) Sends(name string) bool {
 		return false
 	}
 	switch name {
-	case "ask_user_question", "write_plan", "exit_plan_mode":
+	case "remember", "ask_user_question", "write_plan", "exit_plan_mode":
 		return o.Ask
 	case "subagent":
 		return o.Agents
@@ -276,6 +276,18 @@ func buildSchemas() []llm.Tool {
 					}},
 				},
 				"required":             []string{"path", "edits"},
+				"additionalProperties": false,
+			}),
+		}},
+		{Type: "function", Function: llm.FunctionSpec{
+			Name:        "remember",
+			Description: prompts.ToolRemember(),
+			Parameters: mustSchema(map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"note": map[string]any{"type": "string", "description": "The note, on one line."},
+				},
+				"required":             []string{"note"},
 				"additionalProperties": false,
 			}),
 		}},
@@ -476,4 +488,9 @@ func mustSchema(v map[string]any) json.RawMessage {
 		panic("tools: build schema: " + err.Error())
 	}
 	return b
+}
+
+// RememberArgs is what a remember call says.
+type RememberArgs struct {
+	Note string `json:"note"`
 }

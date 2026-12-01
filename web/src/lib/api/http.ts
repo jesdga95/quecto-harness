@@ -1803,6 +1803,14 @@ class HttpApi implements HarnessApi {
     return toSearch(wire.search ?? {});
   }
 
+  async getMemory(): Promise<string[]> {
+    return (await call<{ notes?: string[] }>("/memory")).notes ?? [];
+  }
+
+  async saveMemory(base: string[], notes: string[]): Promise<string[]> {
+    return (await call<{ notes?: string[] }>("/memory", "PUT", { base, notes })).notes ?? [];
+  }
+
   async listMcp(): Promise<McpServer[]> {
     const wire = await call<{ servers?: Partial<McpServer>[] }>("/mcp");
     return (wire.servers ?? []).map(toMcp);

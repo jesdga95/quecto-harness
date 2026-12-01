@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BookmarkSimple from "phosphor-svelte/lib/BookmarkSimpleIcon";
   import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
   import FolderOpen from "phosphor-svelte/lib/FolderOpenIcon";
   import MagnifyingGlass from "phosphor-svelte/lib/MagnifyingGlassIcon";
@@ -7,8 +8,9 @@
   import Wrench from "phosphor-svelte/lib/WrenchIcon";
   import { untrack } from "svelte";
   import type { Config, SearchConfig } from "../api";
-  import { app, saveConfig, saveSearch } from "../state/app.svelte";
+  import { app, loadMemory, saveConfig, saveMemory, saveSearch } from "../state/app.svelte";
   import { confirm } from "../state/confirm.svelte";
+  import SettingsMemory from "./SettingsMemory.svelte";
   import SettingsGeneral from "./SettingsGeneral.svelte";
   import SettingsPermissions from "./SettingsPermissions.svelte";
   import SettingsProjects from "./SettingsProjects.svelte";
@@ -18,7 +20,7 @@
 
   let { start = "general", onclose }: { start?: string; onclose: () => void } = $props();
 
-  type Pane = "general" | "permissions" | "tools" | "search" | "projects";
+  type Pane = "general" | "memory" | "permissions" | "tools" | "search" | "projects";
   type PaneRef = { flush: () => void };
   interface Draft {
     config: Config;
@@ -27,6 +29,7 @@
 
   const PANELS: { id: Pane; label: string; line: string }[] = [
     { id: "general", label: "General", line: "How the harness listens, runs commands and spends its context." },
+    { id: "memory", label: "Memory", line: "Notes every new conversation starts with." },
     { id: "permissions", label: "Permissions", line: "What a tool call may do before it is shown." },
     { id: "tools", label: "Tools", line: "Which tools the model can reach for, in every session." },
     { id: "search", label: "Search", line: "Where a web search goes, and what it may cost." },
@@ -34,7 +37,7 @@
   ];
   // The rail's order. The labels show only when the list has the dialog to itself.
   const GROUPS: { label: string; panes: Pane[] }[] = [
-    { label: "Harness", panes: ["general", "tools", "search"] },
+    { label: "Harness", panes: ["general", "memory", "tools", "search"] },
     { label: "Access", panes: ["permissions", "projects"] },
   ];
 
@@ -81,7 +84,15 @@
   // What the harness holds, as the dialog opened. Save compares against this
   // and moves it to the answer once a write has landed.
   let stored = $state<Draft>(seed());
-  const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(stored));
+  // Memory is read after the dialog opens. Null until it has been.
+  let notes = $state<string[] | null>(null);
+  let held = $state<string[] | null>(null);
+  void loadMemory().then((list) => {
+    notes = list;
+    held = list;
+  });
+  const notesDirty = $derived(JSON.stringify(notes) !== JSON.stringify(held));
+  const dirty = $derived(notesDirty || JSON.stringify(draft) !== JSON.stringify(stored));
 
   function editConfig(patch: Partial<Config>) {
     draft = { ...draft, config: { ...draft.config, ...patch } };
@@ -154,6 +165,10 @@
     // The block writes whole: the providers list it carries replaces the
     // accounts, the ones the pane did not touch unchanged.
     const { known: _known, ready: _ready, ...searchBody } = draft.search;
+    if (notesDirty && notes && held) {
+      const saved = await saveMemory($state.snapshot(held), $state.snapshot(notes));
+      if (saved) notes = held = saved;
+    }
     const [configSaved, searchSaved] = await Promise.all([
       Object.keys(changes).length > 0 ? saveConfig(changes) : Promise.resolve(true),
       searchChanged ? saveSearch(searchBody) : Promise.resolve(true),
@@ -184,6 +199,8 @@
               <span class="rail-tile" class:is-warn={panel.id === "permissions"}>
                 {#if panel.id === "general"}
                   <Sliders size={15} class="shrink-0" />
+                {:else if panel.id === "memory"}
+                  <BookmarkSimple size={15} class="shrink-0" />
                 {:else if panel.id === "permissions"}
                   <ShieldCheck size={15} class="shrink-0" />
                 {:else if panel.id === "tools"}
@@ -221,6 +238,8 @@
     <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 pt-4 pb-6">
       {#if pane === "general"}
         <SettingsGeneral bind:this={current} config={draft.config} onchange={editConfig} onmanage={() => manage("agents")} />
+      {:else if pane === "memory"}
+        <SettingsMemory bind:this={current} {notes} onchange={(list) => (notes = list)} />
       {:else if pane === "permissions"}
         <SettingsPermissions bind:this={current} config={draft.config} onchange={editConfig} />
       {:else if pane === "tools"}

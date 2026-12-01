@@ -9,7 +9,7 @@ import (
 	"text/template"
 )
 
-//go:embed system.md system_execute.md mode_plan.md mode_execute.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md
+//go:embed system.md system_execute.md mode_plan.md mode_execute.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md tool_remember.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md
 var files embed.FS
 
 // hasTool is the has the prompt templates take: whether the tools a turn sends
@@ -97,6 +97,8 @@ type SystemVars struct {
 	SubagentWait bool
 	Launcher     string
 	Instructions string
+	// Memory is the notes the session holds.
+	Memory []string
 	// Rules is the project's rules file as the harness read it this turn, and
 	// RulesName the file's name as it stands on disk, which the label names.
 	// Empty Rules omits the section, which is the prompt before the file was
@@ -331,6 +333,7 @@ func ToolWrite() string           { return mustRead("tool_write.md") }
 func ToolEdit() string            { return mustRead("tool_edit.md") }
 func ToolBash() string            { return mustRead("tool_bash.md") }
 func ToolProcesses() string       { return mustRead("tool_processes.md") }
+func ToolRemember() string        { return mustRead("tool_remember.md") }
 func ToolTodoWrite() string       { return mustRead("tool_todo_write.md") }
 func ToolAskUserQuestion() string { return mustRead("tool_ask_user_question.md") }
 func ToolSubagent() string        { return mustRead("tool_subagent.md") }

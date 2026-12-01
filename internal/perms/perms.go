@@ -114,6 +114,10 @@ func New(cfg *config.Store, emit func(string, Request)) *Broker {
 // the answer. outside says the call's path lands outside the project, which
 // every other mode asks about for the file tools.
 func (b *Broker) Evaluate(project, tool, command, path string, outside bool, mode config.Mode) Action {
+	// A note reaches every later conversation, so it is asked in every mode.
+	if tool == "remember" {
+		return ActionPrompt
+	}
 	if mode == config.ModeFull {
 		return ActionAllow
 	}

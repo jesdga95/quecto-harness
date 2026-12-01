@@ -810,6 +810,9 @@ export type SessionFeed = { state?: TurnStatus; running?: number };
 export type SessionFeedHandler = (feed: Record<string, SessionFeed>, whole: boolean) => void;
 
 export interface HarnessApi {
+  getMemory(): Promise<string[]>;
+  /** Replaces the notes. base is the list that was edited. */
+  saveMemory(base: string[], notes: string[]): Promise<string[]>;
   getState(): Promise<State>;
   /** What the active agent's address holds. */
   listModels(refresh?: boolean): Promise<Model[]>;

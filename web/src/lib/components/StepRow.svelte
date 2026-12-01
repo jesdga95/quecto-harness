@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BookmarkSimple from "phosphor-svelte/lib/BookmarkSimpleIcon";
   import ArrowSquareOut from "phosphor-svelte/lib/ArrowSquareOutIcon";
   import ArrowsIn from "phosphor-svelte/lib/ArrowsInIcon";
   import Brain from "phosphor-svelte/lib/BrainIcon";
@@ -200,6 +201,8 @@
       <Question />
     {:else if item.kind === "tool" && item.name === "subagent"}
       {#if background}<Ghost />{:else}<Robot />{/if}
+    {:else if item.kind === "tool" && item.name === "remember"}
+      <BookmarkSimple />
     {:else if item.kind === "tool" && item.name === "send_message"}
       <PaperPlaneTilt />
     {:else if mcp}

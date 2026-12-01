@@ -28,6 +28,9 @@ End your turn when nothing is left. A later message starts a new one, so do not 
 {{end}}{{if .Rules}}
 Rules for this project, from {{.RulesName}} at its root:
 {{.Rules}}
-{{end}}{{if .Instructions}}
+{{end}}{{if .Memory}}
+Notes the user saved:
+{{range .Memory}}- {{.}}
+{{end}}{{end}}{{if .Instructions}}
 {{.Instructions}}
 {{end}}

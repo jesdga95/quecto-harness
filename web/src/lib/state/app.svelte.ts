@@ -574,6 +574,14 @@ function sameQueue(session: string, seen: number): boolean {
   return app.sessionId === session && queueEvents === seen;
 }
 
+export function loadMemory(): Promise<string[] | null> {
+  return guard(() => api.getMemory());
+}
+
+export function saveMemory(base: string[], notes: string[]): Promise<string[] | null> {
+  return guard(() => api.saveMemory(base, notes));
+}
+
 export async function send(text: string, files: string[] = []): Promise<void> {
   const message = text.trim();
   if (!message && files.length === 0) return;

@@ -71,6 +71,8 @@ type Session struct {
 	ContextBase *store.ContextBase
 	Compactions int
 	Todos       []store.Todo
+	// Memory is held rather than read each turn, so the prompt prefix stands.
+	Memory []string
 
 	// steers are the messages waiting for the running turn to pick them up,
 	// oldest first. They are not part of the document: messages that outlive
@@ -204,6 +206,7 @@ func fromDoc(d *store.Session) *Session {
 		ContextBase: d.ContextBase,
 		Compactions: d.Compactions,
 		Todos:       append([]store.Todo(nil), d.Todos...),
+		Memory:      d.Memory,
 		state:       StateIdle,
 		seen:        tools.NewSeen(),
 	}
@@ -246,6 +249,7 @@ func (s *Session) doc() *store.Session {
 		NCtx: s.NCtx, NCtxSource: s.NCtxSource,
 		Compactions: s.Compactions, ContextBase: s.ContextBase,
 		Todos:   append([]store.Todo(nil), s.Todos...),
+		Memory:  s.Memory,
 		Entries: entries,
 	}
 }
@@ -682,6 +686,7 @@ func (s *Session) systemMessage(a config.Agent, osName, date string, b brief) ll
 		Agents: b.agents, SubagentWait: b.subagentWait, Launcher: b.launcher,
 		Rules: b.rules, RulesName: b.rulesName,
 		Instructions: a.Instructions,
+		Memory:       s.Memory,
 		Tools:        names,
 		NotAllTools:  len(names) < tools.AllCount(),
 		MCPServers:   b.offer.MCPServers(),
