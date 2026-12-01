@@ -3,7 +3,7 @@
 
 // ok confirms something the user asked for went through; info is a notice
 // that needs no action.
-export type ToastKind = "error" | "warn" | "info" | "ok";
+export type ToastKind = "error" | "warn" | "connection" | "info" | "ok";
 
 export type Toast = {
   id: number;
@@ -31,7 +31,7 @@ export function dismiss(id: number): void {
   toasts.items = toasts.items.filter((t) => t.id !== id);
 }
 
-/** Drops every toast raised for a condition that has now cleared. */
-export function dismissSticky(): void {
-  toasts.items = toasts.items.filter((t) => !t.sticky);
+/** Drops the warnings about a lost connection once it is back. */
+export function dismissConnectionWarnings(): void {
+  toasts.items = toasts.items.filter((t) => t.kind !== "connection");
 }

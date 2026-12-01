@@ -1,12 +1,14 @@
 package agent
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jesdga95/quecto-harness/internal/config"
+	"github.com/jesdga95/quecto-harness/internal/store"
 )
 
 // queueDuringTurn sends a message while the model is answering, which is where
@@ -246,10 +248,10 @@ func TestSteerEditAndDelete(t *testing.T) {
 	if err := h.engine.EditSteer(s.ID, sent.Steers[0].ID, "uno"); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.engine.DeleteSteer(s.ID, sent.Steers[1].ID); err != nil {
+	if _, err := h.engine.DeleteSteer(s.ID, sent.Steers[1].ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.engine.DeleteSteer(s.ID, sent.Steers[1].ID); err != ErrSteerGone {
+	if _, err := h.engine.DeleteSteer(s.ID, sent.Steers[1].ID); err != ErrSteerGone {
 		t.Errorf("second delete = %v, want ErrSteerGone", err)
 	}
 	if err := h.engine.EditSteer(s.ID, sent.Steers[0].ID, " "); err != ErrEmptyText {
@@ -336,4 +338,96 @@ func TestSendNowLeavesACommandRunning(t *testing.T) {
 	}
 	h.engine.Stop(s.ID)
 	waitIdle(t, s)
+}
+
+// A message taken off the queue takes the stored copies of its files with it,
+// since nothing else refers to them.
+func TestDeletingAQueuedMessageRemovesItsFiles(t *testing.T) {
+	h := newHarness(t)
+	s := h.session(t)
+	id, _, err := h.engine.files.PutBytes(onePixelPNG())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.mu.Lock()
+	s.steers = []*Steer{{ID: "q1", Text: "look", Attachments: []store.Attachment{{Kind: "image", File: id}}}}
+	s.mu.Unlock()
+	if _, err := h.engine.DeleteSteer(s.ID, "q1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.engine.files.Read(id); err == nil {
+		t.Error("the file of a deleted queued message is still stored")
+	}
+}
+
+// A queued message leaves the queue when it is deleted even if one of its
+// files cannot be deleted. That file is set aside for the next start, and the
+// delete answers with a notice naming it.
+func TestDeletingAQueuedMessageSetsAsideAFileThatStays(t *testing.T) {
+	h := newHarness(t)
+	s := h.session(t)
+	var ids []string
+	var attached []store.Attachment
+	for range 2 {
+		id, _, err := h.engine.files.PutBytes(onePixelPNG())
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+		attached = append(attached, store.Attachment{Kind: "image", File: id})
+	}
+	// A folder with something in it under the second file's name cannot be
+	// deleted, and can still be renamed.
+	second, err := h.engine.files.Path(ids[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(second); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(second, "kept"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	s.mu.Lock()
+	s.steers = []*Steer{{ID: "q1", Text: "look", Attachments: attached}}
+	s.mu.Unlock()
+	notice, err := h.engine.DeleteSteer(s.ID, "q1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Steers(); len(got) != 0 {
+		t.Errorf("queue after the delete = %+v, want it empty", got)
+	}
+	if _, err := h.engine.files.Read(ids[0]); err == nil {
+		t.Error("the first file is still stored")
+	}
+	if _, err := os.Stat(second + ".removing"); err != nil {
+		t.Errorf("the second file was not set aside: %v", err)
+	}
+	if !strings.Contains(notice, second+".removing") {
+		t.Errorf("notice = %q, want it to name the file set aside", notice)
+	}
+	// The notice goes to whoever deleted the message, and the turn's state
+	// is left alone.
+	if got := h.rec.ofType("error"); len(got) != 0 {
+		t.Errorf("error events = %v, want none", got)
+	}
+}
+
+// A flush from a turn that ended leaves alone the queue of a turn that has
+// started since, so each message keeps its own id.
+func TestAFlushLeavesTheQueueOfANewTurn(t *testing.T) {
+	h := newHarness(t)
+	s := h.session(t)
+	s.mu.Lock()
+	s.state = StateStreaming
+	s.steers = []*Steer{{ID: "q1", Text: "one"}, {ID: "q2", Text: "two"}}
+	s.mu.Unlock()
+	h.engine.flushSteer(s)
+	if got := s.Steers(); len(got) != 2 || got[0].ID != "q1" || got[1].ID != "q2" {
+		t.Errorf("queue after the flush = %+v, want both messages as they were", got)
+	}
+	s.mu.Lock()
+	s.state, s.steers = StateIdle, nil
+	s.mu.Unlock()
 }

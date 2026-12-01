@@ -1,7 +1,7 @@
 import { tick } from "svelte";
 import { COMPOSE_EVENT } from "../keys";
 import { ApiError, api } from "../api";
-import { dismissSticky, toast } from "./toast.svelte";
+import { dismissConnectionWarnings, toast } from "./toast.svelte";
 import type {
   Effort,
   Agent,
@@ -239,7 +239,7 @@ function fail(err: unknown): void {
   const message = err instanceof Error ? err.message : String(err);
   app.error = message;
   if (err instanceof ApiError && err.status === 401) {
-    toast(message, "warn", true);
+    toast(message, "connection", true);
     return;
   }
   toast(message);
@@ -395,7 +395,7 @@ function clearSession(): void {
   if (!app.connected) {
     app.connected = true;
     app.error = "";
-    dismissSticky();
+    dismissConnectionWarnings();
   }
 }
 
@@ -418,6 +418,7 @@ export async function selectSession(id: string): Promise<void> {
   app.usage = t.usage;
   app.todos = t.todos;
   app.steers = t.steers;
+  queueEvents++;
   app.workMode = t.mode;
   app.sessionToolset = t.toolset;
   app.sessionEffort = t.effort ?? "";
@@ -563,6 +564,16 @@ export async function pasteFile(name: string, blob: Blob): Promise<string> {
   return (await guard(() => api.pasteFile(name, btoa(binary)))) ?? "";
 }
 
+// Counts the queue snapshots the event stream has delivered. The answer to a
+// send holds the queue as it stood when the server took the message, so it is
+// drawn only for the conversation still open and only when no newer snapshot
+// arrived while it was on its way.
+let queueEvents = 0;
+
+function sameQueue(session: string, seen: number): boolean {
+  return app.sessionId === session && queueEvents === seen;
+}
+
 export async function send(text: string, files: string[] = []): Promise<void> {
   const message = text.trim();
   if (!message && files.length === 0) return;
@@ -577,8 +588,10 @@ export async function send(text: string, files: string[] = []): Promise<void> {
   // A message typed while the turn runs waits for it, and shows as the queue
   // rather than as a message the model has already been given.
   if (app.status !== "idle") {
-    const queued = await guard(() => api.sendMessage(app.sessionId, message, files));
-    if (queued) app.steers = queued.steers;
+    const session = app.sessionId;
+    const seen = queueEvents;
+    const queued = await guard(() => api.sendMessage(session, message, files));
+    if (queued && sameQueue(session, seen)) app.steers = queued.steers;
     return;
   }
   const divider = modeChange();
@@ -589,7 +602,9 @@ export async function send(text: string, files: string[] = []): Promise<void> {
   // The harness reads the attachments, so a file it refuses refuses the whole
   // message. The bubble comes back off the transcript when that happens.
   const item = app.items[app.items.length - 1];
-  const sent = await guard(() => api.sendMessage(app.sessionId, message, files, app.workMode, app.sessionEffort));
+  const session = app.sessionId;
+  const seen = queueEvents;
+  const sent = await guard(() => api.sendMessage(session, message, files, app.workMode, app.sessionEffort));
   if (sent === null) {
     app.items = app.items.filter((i) => i.id !== item?.id && i.id !== divider?.id);
     // A refused first message leaves the session it created behind, and the
@@ -601,7 +616,7 @@ export async function send(text: string, files: string[] = []): Promise<void> {
   // queued one, so the bubble it was drawn as comes back off the transcript.
   if (sent.queued) {
     app.items = app.items.filter((i) => i.id !== item?.id && i.id !== divider?.id);
-    app.steers = sent.steers;
+    if (sameQueue(session, seen)) app.steers = sent.steers;
     return;
   }
   // The harness stored the files and gave each one an id, which is what the
@@ -719,9 +734,12 @@ export async function saveSteerEdit(text: string): Promise<void> {
   if (!kept) await send(message);
 }
 
+// A notice about files left on disk reaches whoever deleted the message, in
+// whichever conversation is open by then.
 export async function deleteSteer(id: string): Promise<void> {
   if (!app.sessionId) return;
-  await guard(() => api.deleteSteer(app.sessionId, id));
+  const notice = await guard(() => api.deleteSteer(app.sessionId, id));
+  if (notice) toast(notice, "warn", true);
 }
 
 /** Delivers one queued message without waiting for the step in hand. */
@@ -1363,6 +1381,7 @@ function onEvent(event: HarnessEvent): void {
     app.workMode = event.transcript.mode;
     app.draft = event.transcript.draft;
     app.steers = event.transcript.steers;
+    queueEvents++;
     app.status = event.transcript.status;
     app.waitSince = event.transcript.waitingSince ?? Date.now();
     app.awaitingModel = waiting(event.transcript);
@@ -1373,6 +1392,7 @@ function onEvent(event: HarnessEvent): void {
 
   if (event.type === "queued") {
     app.steers = event.steers;
+    queueEvents++;
     return;
   }
 
@@ -1436,11 +1456,11 @@ function onEvent(event: HarnessEvent): void {
     app.connected = event.connected;
     if (event.connected) {
       app.error = "";
-      dismissSticky();
+      dismissConnectionWarnings();
     } else {
       const message = event.message ?? "The harness is not reachable, reconnecting";
       app.error = message;
-      toast(message, "warn", true);
+      toast(message, "connection", true);
     }
     return;
   }

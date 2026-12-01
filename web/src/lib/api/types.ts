@@ -889,8 +889,10 @@ export interface HarnessApi {
   answerNow(id: string): Promise<boolean>;
   /** Rewords a queued message. False when the turn already picked it up. */
   editSteer(id: string, steer: string, text: string): Promise<boolean>;
-  /** Removes a queued message. False when the turn already picked it up. */
-  deleteSteer(id: string, steer: string): Promise<boolean>;
+  /** Removes a queued message. Null when the turn already picked it up, and
+      otherwise a notice naming any of its files still on disk, empty when
+      none is. */
+  deleteSteer(id: string, steer: string): Promise<string | null>;
   /** Delivers a queued message ahead of the step in hand. */
   sendSteerNow(id: string, steer: string): Promise<boolean>;
   compact(id: string): Promise<void>;

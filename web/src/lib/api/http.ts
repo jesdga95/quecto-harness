@@ -1758,8 +1758,17 @@ class HttpApi implements HarnessApi {
     return this.onSteer(id, steer, "PUT", { text });
   }
 
-  deleteSteer(id: string, steer: string): Promise<boolean> {
-    return this.onSteer(id, steer, "DELETE");
+  async deleteSteer(id: string, steer: string): Promise<string | null> {
+    try {
+      const wire = await call<{ notice?: string }>(
+        `/sessions/${encodeURIComponent(id)}/steers/${encodeURIComponent(steer)}`,
+        "DELETE",
+      );
+      return wire.notice ?? "";
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 410) return null;
+      throw err;
+    }
   }
 
   sendSteerNow(id: string, steer: string): Promise<boolean> {

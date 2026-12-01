@@ -837,11 +837,16 @@ func (s *Server) deleteSteer(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := s.engine.DeleteSteer(sess.ID, r.PathValue("steer")); err != nil {
+	notice, err := s.engine.DeleteSteer(sess.ID, r.PathValue("steer"))
+	if err != nil {
 		writeEngineError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"steers": steersJSON(sess.Steers())})
+	body := map[string]any{"steers": steersJSON(sess.Steers())}
+	if notice != "" {
+		body["notice"] = notice
+	}
+	writeJSON(w, http.StatusOK, body)
 }
 
 // postSteerNow delivers a queued message ahead of the step in hand. cut is

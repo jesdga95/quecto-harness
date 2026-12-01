@@ -1774,13 +1774,13 @@ export class MockApi implements HarnessApi {
     return true;
   }
 
-  async deleteSteer(session: string, steer: string): Promise<boolean> {
+  async deleteSteer(session: string, steer: string): Promise<string | null> {
     await this.tick();
     const t = this.transcripts.get(session);
-    if (!t || !t.steers.some((st) => st.id === steer)) return false;
+    if (!t || !t.steers.some((st) => st.id === steer)) return null;
     t.steers = t.steers.filter((st) => st.id !== steer);
     this.emit(session, { type: "queued", steers: t.steers.map((st) => ({ ...st, files: [...st.files] })) });
-    return true;
+    return "";
   }
 
   async sendSteerNow(session: string, steer: string): Promise<boolean> {

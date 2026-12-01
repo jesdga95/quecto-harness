@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -492,14 +493,21 @@ func (e *Engine) deliver(s *Session, text string, attachments []store.Attachment
 // that is the only place it means anything.
 func (e *Engine) deliverFrom(s *Session, from sender, text string, attachments []store.Attachment) (Sent, error) {
 	s.mu.Lock()
+	return e.deliverLocked(s, from, text, attachments)
+}
+
+// deliverLocked is deliverFrom with the session already locked. It releases
+// the lock. The queue is published under it, so its snapshots reach a browser
+// in the order the queue changed.
+func (e *Engine) deliverLocked(s *Session, from sender, text string, attachments []store.Attachment) (Sent, error) {
 	if s.state != StateIdle {
 		if err := s.queue(from, text, attachments); err != nil {
 			s.mu.Unlock()
 			return Sent{}, err
 		}
 		held := s.steersLocked()
-		s.mu.Unlock()
 		e.publish(s.ID, ev("queued", steerFields(held)))
+		s.mu.Unlock()
 		return Sent{Queued: true, Steers: held}, nil
 	}
 	s.state = StatePreflight
@@ -544,14 +552,13 @@ func (e *Engine) absorb(s *Session, only string) bool {
 		From: held.From.Name, FromSession: held.From.Session,
 		Attachments: held.Attachments, InContext: true, Visible: true,
 		Meta: map[string]any{"mode": string(s.Mode), "steer": true}})
-	left := s.steersLocked()
+	// The queue is redrawn without the message taken, which is now in the
+	// transcript, before another message can join it.
+	e.publish(s.ID, ev("queued", steerFields(s.steersLocked())))
 	s.mu.Unlock()
 
 	e.save(s)
 	e.publishMessage(s, entry)
-	// The queue is redrawn without the message taken, which is now in the
-	// transcript.
-	e.publish(s.ID, ev("queued", steerFields(left)))
 	return true
 }
 
@@ -581,34 +588,50 @@ func (e *Engine) EditSteer(id, steerID, text string) error {
 		return ErrEmptyText
 	}
 	found.Text = text
-	held := s.steersLocked()
+	e.publish(s.ID, ev("queued", steerFields(s.steersLocked())))
 	s.mu.Unlock()
-	e.publish(s.ID, ev("queued", steerFields(held)))
 	return nil
 }
 
-// DeleteSteer removes a queued message before the turn picks it up.
-func (e *Engine) DeleteSteer(id, steerID string) error {
+// DeleteSteer removes a queued message, and the stored copies of its files,
+// before the turn picks it up. Nothing else refers to those copies. A copy
+// that cannot be deleted is set aside for the next start when it can be
+// renamed. The notice it answers with names what is still on disk, and is
+// empty when nothing is.
+func (e *Engine) DeleteSteer(id, steerID string) (string, error) {
 	s, err := e.Get(id)
 	if err != nil {
-		return err
+		return "", err
 	}
 	s.mu.Lock()
-	found := false
-	for i, st := range s.steers {
-		if st.ID == steerID {
-			s.steers = append(s.steers[:i:i], s.steers[i+1:]...)
-			found = true
-			break
+	i := slices.IndexFunc(s.steers, func(st *Steer) bool { return st.ID == steerID })
+	if i < 0 {
+		s.mu.Unlock()
+		return "", ErrSteerGone
+	}
+	gone := s.steers[i]
+	s.steers = append(s.steers[:i:i], s.steers[i+1:]...)
+	e.publish(s.ID, ev("queued", steerFields(s.steersLocked())))
+	s.mu.Unlock()
+
+	var files []string
+	for _, a := range gone.Attachments {
+		if a.File != "" {
+			files = append(files, a.File)
 		}
 	}
-	held := s.steersLocked()
-	s.mu.Unlock()
-	if !found {
-		return ErrSteerGone
+	aside, stuck := e.files.Discard(files)
+	if len(aside) == 0 && len(stuck) == 0 {
+		return "", nil
 	}
-	e.publish(s.ID, ev("queued", steerFields(held)))
-	return nil
+	notice := "The message was deleted, but some of its files are still on disk."
+	if len(aside) > 0 {
+		notice += " The harness will retry deleting these at startup: " + strings.Join(aside, ", ") + "."
+	}
+	if len(stuck) > 0 {
+		notice += " Check the permissions on the attachments folder and delete these by hand: " + strings.Join(stuck, ", ") + "."
+	}
+	return notice, nil
 }
 
 // SendNow delivers one queued message without waiting for the step in hand.
@@ -651,14 +674,20 @@ func (e *Engine) publishMessage(s *Session, entry store.Entry) {
 // one behind, and the message was typed to be delivered.
 func (e *Engine) flushSteer(s *Session) {
 	s.mu.Lock()
+	// A turn that started since this one ended picks the queue up itself, and
+	// each message keeps its own entry until then.
+	if s.state != StateIdle {
+		s.mu.Unlock()
+		return
+	}
 	taken, ok := s.takeSteers("")
-	s.mu.Unlock()
 	if !ok {
+		s.mu.Unlock()
 		return
 	}
 	e.publish(s.ID, ev("queued", steerFields(nil)))
 	held := &taken
-	sent, err := e.deliverFrom(s, held.From, held.Text, held.Attachments)
+	sent, err := e.deliverLocked(s, held.From, held.Text, held.Attachments)
 	if err != nil {
 		e.publish(s.ID, ev("error", map[string]any{"kind": "internal", "message": err.Error()}))
 		return
