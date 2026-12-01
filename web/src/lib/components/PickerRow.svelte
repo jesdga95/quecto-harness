@@ -22,7 +22,7 @@
   } = $props();
 </script>
 
-<button class="popover-item" class:items-start={hint !== ""} onclick={onpick}>
+<button class="popover-item" onclick={onpick}>
   <span class="min-w-0 flex-1">
     <span class="block truncate text-left">{label}</span>
     {#if hint !== ""}
@@ -31,6 +31,6 @@
   </span>
   {@render meta?.()}
   {#if checked}
-    <Check size={14} class="shrink-0 text-accent {hint !== '' ? 'mt-0.5' : ''}" />
+    <Check size={14} class="shrink-0 text-accent" />
   {/if}
 </button>

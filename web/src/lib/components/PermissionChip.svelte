@@ -47,7 +47,7 @@
 </script>
 
 <div class="relative">
-  <button class="chip chip-bare" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>
+  <button class="chip chip-bare" aria-label={`Permissions: ${current.label}`} title={`Permissions: ${current.label}`} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>
     <Icon />
     <span class="chip-perm-label">{current.label}</span>
     <CaretDown class="chip-caret" />

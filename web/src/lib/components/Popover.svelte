@@ -11,6 +11,7 @@
     fill = false,
     min = 0,
     float = false,
+    header,
     children,
   }: {
     onclose: () => void;
@@ -30,6 +31,8 @@
         pane that scrolls cannot clip it. It follows the anchor while anything
         scrolls, and turns upward when there is no room below. */
     float?: boolean;
+    /** Stays put while the rest scrolls. */
+    header?: Snippet;
     children: Snippet;
   } = $props();
 
@@ -58,6 +61,21 @@
 
   const GAP = 4;
   const EDGE = 8;
+
+  // An anchored popover keeps one edge fixed, so the room from that edge to the
+  // window's is the most it can take. Past that it scrolls.
+  $effect(() => {
+    if (float || !el) return;
+    const node = el;
+    const fit = () => {
+      const r = node.getBoundingClientRect();
+      const room = up || beside ? r.bottom - EDGE : window.innerHeight - r.top - EDGE;
+      node.style.maxHeight = room + "px";
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  });
 
   function place() {
     const anchor = el?.parentElement;
@@ -115,11 +133,16 @@
 {:else}
   <div
     bind:this={el}
-    class="popover absolute z-40 {beside
+    class="popover absolute z-40 {header ? 'flex flex-col overflow-hidden' : 'overflow-y-auto'} {beside
       ? 'bottom-0 left-full ml-1.5'
       : `${up ? 'bottom-[42px]' : 'top-[38px]'} ${align === 'right' ? 'right-0' : 'left-0'}`}"
     style={fill ? "left:0;right:0" : `width:${width}px`}
   >
-    {@render children()}
+    {#if header}
+      <div class="flex-none">{@render header()}</div>
+      <div class="min-h-0 overflow-y-auto">{@render children()}</div>
+    {:else}
+      {@render children()}
+    {/if}
   </div>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyState from "./EmptyState.svelte";
   import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
   import Plus from "phosphor-svelte/lib/PlusIcon";
   import Robot from "phosphor-svelte/lib/RobotIcon";
@@ -282,9 +283,7 @@
         </button>
       </footer>
     {:else}
-      <div class="grid flex-1 place-items-center px-6 text-center text-[13px] text-muted">
-        No agents yet. Add one to give the harness something to answer with.
-      </div>
+      <EmptyState icon={Robot} title="No agents yet" text="Add one to give the harness something to answer with." />
     {/if}
   {/snippet}
 </SplitDialog>

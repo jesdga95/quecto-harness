@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyState from "./EmptyState.svelte";
   import FolderOpen from "phosphor-svelte/lib/FolderOpenIcon";
   import X from "phosphor-svelte/lib/XIcon";
   import { shortPath } from "../format";
@@ -47,6 +48,6 @@
       </button>
     </div>
   {:else}
-    <p class="text-[12.5px] text-muted">No projects yet. Add one to start a conversation in it.</p>
+    <EmptyState compact icon={FolderOpen} title="No projects yet" text="Add one to start a conversation in it." />
   {/each}
 </div>

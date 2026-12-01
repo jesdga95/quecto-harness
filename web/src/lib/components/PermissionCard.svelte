@@ -81,7 +81,7 @@
 
   <pre class="mono-block mx-4 mt-2.5">{shown}</pre>
 
-  <div class="flex flex-wrap items-center gap-2 px-4 py-3">
+  <div class="field-row flex-wrap px-4 py-3">
     <button class="chip chip-brand chip-tall" disabled={sent} onclick={() => send({ decision: "once" })}>
       {item.tool === "remember" ? "Save note" : item.tool === "schedule" ? "Create routine" : "Allow once"}
     </button>
@@ -93,7 +93,7 @@
       >
         Allow always
       </button>
-      <input class="input input-tall !w-[180px] !rounded-full" bind:value={prefix} aria-label="Allowed prefix" />
+      <input class="input !w-[180px] !flex-none" bind:value={prefix} aria-label="Allowed prefix" />
     {:else if mcp}
       <button class="chip chip-tall" disabled={sent} onclick={() => send({ decision: "always", prefix: "" })}>
         Allow always
@@ -109,9 +109,9 @@
   </div>
 
   {#if asking}
-    <div class="flex items-center gap-2 px-4 pb-3">
+    <div class="field-row px-4 pb-3">
       <input
-        class="input input-tall !rounded-full"
+        class="input"
         placeholder="Reason, optional"
         bind:value={reason}
         onkeydown={(e) => e.key === "Enter" && send({ decision: "deny", reason: reason.trim() })}

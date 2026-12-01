@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyState from "./EmptyState.svelte";
   import ArrowLeft from "phosphor-svelte/lib/ArrowLeftIcon";
   import ArrowSquareOut from "phosphor-svelte/lib/ArrowSquareOutIcon";
   import CaretLeft from "phosphor-svelte/lib/CaretLeftIcon";
@@ -164,7 +165,7 @@
 {#if !shown}
   <div class="att-list">
     {#if all.length === 0}
-      <p class="artifact-wait">Nothing has been attached in this session.</p>
+      <EmptyState icon={FileDoc} title="Nothing attached yet" text="Files you attach in this session show here." />
     {/if}
     {#each groups as group (group.id)}
       <div class="att-group">

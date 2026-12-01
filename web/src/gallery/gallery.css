@@ -1,0 +1,30 @@
+/* The gallery page scrolls; the app does not. */
+body {
+  height: auto;
+  overflow: auto;
+}
+
+/* The composer's field grows with what is typed. */
+.g-grow {
+  field-sizing: content;
+  max-height: 200px;
+  line-height: 22px;
+}
+
+/* The states a page cannot hold still: hover and focus, drawn on demand. */
+.chip-bare.g-hover,
+.icon-btn.g-hover,
+.round:not(.send).g-hover {
+  background: var(--surface-2);
+}
+.btn-primary.g-hover {
+  opacity: 0.86;
+}
+.btn-ghost.g-hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.g-focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

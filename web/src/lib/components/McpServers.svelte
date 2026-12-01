@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyState from "./EmptyState.svelte";
   import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
   import Plug from "phosphor-svelte/lib/PlugIcon";
   import Plus from "phosphor-svelte/lib/PlusIcon";
@@ -582,12 +583,12 @@
             <span class="text-[11.5px] text-muted">
               Switch: offered to the model. Shield: runs without asking in allowlist mode.
             </span>
-            <div class="flex items-center gap-2">
-              <input class="input min-w-0 flex-1" placeholder="Filter tools" aria-label="Filter tools" bind:value={filter} />
-              <button type="button" class="btn btn-ghost" onclick={() => edit({ disabled_tools: [] })}>All</button>
+            <div class="field-row">
+              <input class="input" placeholder="Filter tools" aria-label="Filter tools" bind:value={filter} />
+              <button type="button" class="btn btn-ghost !border-transparent" onclick={() => edit({ disabled_tools: [] })}>All</button>
               <button
                 type="button"
-                class="btn btn-ghost"
+                class="btn btn-ghost !border-transparent"
                 onclick={() => edit({ disabled_tools: rows.map((t) => t.name).sort() })}>None</button
               >
             </div>
@@ -646,9 +647,7 @@
         </button>
       </footer>
     {:else}
-      <div class="grid flex-1 place-items-center px-6 text-center text-[13px] text-muted">
-        No MCP servers. Add one to offer its tools to every agent.
-      </div>
+      <EmptyState icon={Plug} title="No MCP servers" text="Add one to offer its tools to every agent." />
     {/if}
   {/snippet}
 </SplitDialog>

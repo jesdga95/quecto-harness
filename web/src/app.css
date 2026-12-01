@@ -144,7 +144,7 @@
     align-items: center;
     gap: 6px;
     padding: 5px 11px;
-    border-radius: 999px;
+    border-radius: 10px;
     border: 1px solid var(--hair);
     background: var(--surface);
     color: var(--text-2);
@@ -211,6 +211,7 @@
     background: var(--mode-btn);
   }
   .composer :focus-visible,
+  .question-card :focus-visible,
   .plan-card :focus-visible,
   .bubble :focus-visible {
     outline-color: var(--mode);
@@ -397,7 +398,7 @@
     width: 32px;
     height: 32px;
     flex: none;
-    border-radius: 999px;
+    border-radius: 10px;
     border: 1px solid var(--hair);
     background: var(--surface);
     color: var(--text-2);
@@ -450,7 +451,7 @@
     align-items: center;
     gap: 6px;
     padding: 7px 13px;
-    border-radius: 999px;
+    border-radius: 10px;
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -503,7 +504,7 @@
   /* The composer carries every per-turn control, so it is the one surface with
      a colour of its own. A tinted border does that; a shadow would shout. */
   .composer {
-    border-radius: 22px;
+    border-radius: 14px;
     border: 1px solid var(--edge);
     background: var(--glass);
     -webkit-backdrop-filter: blur(22px) saturate(140%);
@@ -511,19 +512,55 @@
     box-shadow: var(--shadow-composer);
     transition: border-color 130ms ease;
   }
+  /* Text on top and one row under it, every target 34px and unfilled until
+     hover. Send alone is always filled. */
   .composer-main {
-    padding: 18px 18px 14px 20px;
+    padding: 10px;
   }
-  /* Room for two lines before anything is typed. */
-  .field-main {
-    min-height: 52px;
-    font-size: 15px;
+  .textarea.field-main {
+    display: block;
+    min-height: 34px;
+    padding: 6px 0;
+    font-size: 14px;
+    line-height: 22px;
   }
   .composer-main .round {
     width: 34px;
     height: 34px;
+    flex: none;
   }
-  /* Filled once there is something to send, and in the mode's colour. */
+  .composer-main .round svg {
+    width: 16px;
+    height: 16px;
+  }
+  .composer-main .round:not(.send) {
+    border-color: transparent;
+    background: none;
+  }
+  .composer-main .round:not(.send):hover:not(:disabled) {
+    background: var(--wash);
+  }
+  .composer-main .chip-bare {
+    min-width: 34px;
+    justify-content: center;
+    padding: 0 8px;
+    color: var(--muted);
+  }
+  .composer-main .chip-bare:hover {
+    color: var(--text);
+  }
+  .composer-main .chip-mode {
+    color: var(--mode);
+  }
+  .composer-main .chip-bare svg {
+    width: 16px;
+    height: 16px;
+  }
+  /* Mode and permissions are their icons; the agent keeps its name. */
+  .composer-main :is(.chip-mode-label, .chip-perm-label, .chip-caret, .chip-quiet) {
+    display: none;
+  }
+  /* Faint with nothing to send, then the mode's colour. */
   .send {
     border-color: transparent;
     background: var(--btn);
@@ -538,18 +575,16 @@
   }
   .send:disabled {
     opacity: 1;
-    background: var(--wash-2);
-    color: var(--muted);
+    background: color-mix(in srgb, var(--wash-2) 45%, transparent);
+    color: color-mix(in srgb, var(--muted) 55%, transparent);
   }
-  /* The chips inside the composer answer turns, so they follow the send circle
-     into the mode's colour. */
   .composer .send:not(:disabled),
-  .composer .chip-brand:not(:disabled) {
+  :is(.composer, .question-card) .chip-brand:not(:disabled) {
     background: var(--mode-btn);
     color: var(--btn-text);
   }
   /* Outside execute, a control that cannot be pressed keeps the mode's tint. */
-  :root.mode-plan .composer :is(.send, .chip-brand):disabled {
+  :root.mode-plan :is(.composer, .question-card) .chip-brand:disabled {
     background: var(--mode-btn);
     color: var(--btn-text);
     opacity: 0.4;
@@ -559,13 +594,13 @@
   .qcard-dot {
     background: var(--accent);
   }
-  .composer .qcard-dot {
+  :is(.composer, .question-card) .qcard-dot {
     background: var(--mode);
   }
   .popover-item > .qcard-tick {
     color: var(--accent);
   }
-  .composer .qcard-tick {
+  :is(.composer, .question-card) .qcard-tick {
     color: var(--mode);
   }
   /* Ends the thinking of the running reply. It sits ahead of Stop at the height
@@ -576,7 +611,7 @@
     gap: 7px;
     height: 34px;
     padding: 0 14px 0 12px;
-    border-radius: 999px;
+    border-radius: 10px;
     border: 1px solid var(--mode-edge);
     background: var(--mode-bg);
     color: var(--mode);
@@ -631,8 +666,8 @@
   .chip-effort {
     font-size: 12px;
   }
-  .composer.is-compact .chip-model,
-  .composer.is-compact .chip-mode-label {
+  .is-compact .chip-model,
+  .is-compact .chip-mode-label {
     display: none;
   }
   /* The field says which mode the next turn runs in through its edge. */
@@ -1310,10 +1345,21 @@
     opacity: 0.55;
     cursor: not-allowed;
   }
-  /* A field beside an action chip takes that chip's 34px height, with the
-     padding trimmed so the text still sits on the middle of the row. */
-  .input-tall {
+  /* A field with buttons beside it: one height and the field's corners. */
+  .field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .field-row > .input,
+  .field-row > .btn,
+  .field-row > .chip {
     height: 34px;
+    border-radius: 10px;
+  }
+  .field-row > .input {
+    min-width: 0;
+    flex: 1;
     padding: 6px 11px;
   }
 
@@ -2782,6 +2828,10 @@
     color: var(--text);
   }
 
+  /* The dock scrolls; a card in it keeps its own height. */
+  .question-card {
+    flex: none;
+  }
   .perm-dock {
     display: flex;
     flex-direction: column;
@@ -2794,7 +2844,7 @@
   /* The plan the model keeps, as the top of the composer: edge to edge across
      the box, over a hairline, past the composer's own padding. */
   .plan-dock {
-    margin: -18px -18px 12px -20px;
+    margin: -10px -10px 8px;
     border-bottom: 1px solid var(--hair);
   }
   .plan-head {
@@ -2804,7 +2854,7 @@
     width: 100%;
     padding: 11px 16px;
     border: 0;
-    border-radius: 22px 22px 0 0;
+    border-radius: 13px 13px 0 0;
     background: none;
     text-align: left;
     font-size: 13px;
@@ -3115,6 +3165,9 @@
     gap: 6px;
     padding: 32px 40px 64px;
     text-align: center;
+  }
+  .dock-empty.is-compact {
+    padding: 18px 20px 14px;
   }
   .dock-empty-icon {
     display: grid;
@@ -5455,6 +5508,9 @@
     .chip-agent-name {
       display: none;
     }
+    .composer-main .chip-quiet {
+      display: block;
+    }
   }
 }
 
@@ -5467,6 +5523,12 @@
   left: 88px;
 }
 :root.desktop-mac .top-tools button {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+/* A popover that reaches the title bar takes the pointer from the drag area. */
+:root.desktop-mac .popover {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }

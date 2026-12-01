@@ -2,11 +2,11 @@
   import CheckSquare from "phosphor-svelte/lib/CheckSquareIcon";
   import Square from "phosphor-svelte/lib/SquareIcon";
   import type { TranscriptItem } from "../api";
-  import { answer, stop } from "../state/app.svelte";
+  import { answer } from "../state/app.svelte";
   import { asked } from "../question";
 
-  // The body of the composer while a call waits on the reader. The field
-  // becomes the typed answer and the transcript keeps only the call's row.
+  // The body of the card a question waits in. The transcript keeps only the
+  // call's row.
   let { item }: { item: Extract<TranscriptItem, { kind: "tool" }> } = $props();
 
   const questions = $derived(asked(item.args));
@@ -104,9 +104,6 @@
       onclick={() => send(chosen)}
     >
       {many && !last ? "Next" : "Send"}
-    </button>
-    <button class="round send is-stop" aria-label="Stop" onclick={() => stop()}>
-      <Square weight="fill" />
     </button>
   </div>
 </div>

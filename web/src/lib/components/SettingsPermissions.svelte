@@ -1,4 +1,6 @@
 <script lang="ts">
+  import EmptyState from "./EmptyState.svelte";
+  import ShieldCheck from "phosphor-svelte/lib/ShieldCheckIcon";
   import X from "phosphor-svelte/lib/XIcon";
   import type { Config, PermMode } from "../api";
   import { app, confirmFullAuto, removeAllowed } from "../state/app.svelte";
@@ -57,9 +59,7 @@
         </button>
       </div>
     {:else}
-      <p class="text-[12.5px] text-muted">
-        Nothing allowed yet. A command prefix added from a permission card lands here.
-      </p>
+      <EmptyState compact icon={ShieldCheck} title="Nothing allowed yet" text="A prefix added from a permission card lands here." />
     {/each}
   </div>
 </div>

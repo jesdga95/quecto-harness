@@ -43,8 +43,8 @@
   <button
     class="chip chip-bare"
     class:chip-mode={current.value !== "execute"}
-    title="Switch with Shift+Tab"
-    aria-label={current.label}
+    title={`Mode: ${current.label}. Switch with Shift+Tab`}
+    aria-label={`Mode: ${current.label}`}
     aria-haspopup="menu"
     aria-expanded={open}
     onclick={() => (open = !open)}

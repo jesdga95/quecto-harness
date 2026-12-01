@@ -41,10 +41,10 @@
     <p class="px-4 pt-2 text-[13px] text-ink-2">{plan.goal}</p>
   {/if}
 
-  <div class="flex items-center gap-2 px-4 py-3">
+  <div class="field-row px-4 py-3">
     {#if revising}
       <input
-        class="input input-tall !rounded-full"
+        class="input"
         placeholder="Say what to change in the plan"
         bind:value={typed}
         onkeydown={(e) => e.key === "Enter" && revise()}

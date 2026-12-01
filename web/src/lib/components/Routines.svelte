@@ -1,4 +1,6 @@
 <script lang="ts">
+  import EmptyState from "./EmptyState.svelte";
+  import Clock from "phosphor-svelte/lib/ClockIcon";
   import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
   import Plus from "phosphor-svelte/lib/PlusIcon";
   import { untrack } from "svelte";
@@ -237,7 +239,7 @@
                   </button>
                 </li>
               {:else}
-                <li class="text-[12px] text-muted">No runs yet.</li>
+                <li><EmptyState compact icon={Clock} title="No runs yet" text="Each run shows here." /></li>
               {/each}
             </ul>
           </div>
@@ -256,9 +258,7 @@
         </button>
       </footer>
     {:else}
-      <div class="grid flex-1 place-items-center px-6 text-center text-[13px] text-muted">
-        No routines yet.
-      </div>
+      <EmptyState icon={Clock} title="No routines yet" text="Run a prompt on a schedule in a project." />
     {/if}
   {/snippet}
 </SplitDialog>

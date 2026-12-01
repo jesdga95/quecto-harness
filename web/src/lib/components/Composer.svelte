@@ -120,7 +120,7 @@
     const el = field;
     if (!el) return;
     const line = parseFloat(getComputedStyle(el).lineHeight) || 20;
-    const pad = el.offsetHeight - el.clientHeight + 8;
+    const pad = el.offsetHeight - el.clientHeight + 12;
     el.style.height = "auto";
     el.style.height = Math.min(el.scrollHeight, Math.round(line * maxLines + pad)) + "px";
   }
@@ -396,11 +396,16 @@
 <svelte:window onkeydown={onpagekey} />
 
 <div class="w-full">
-  {#if cards.length > 0}
+  {#if cards.length > 0 || question}
     <div class="perm-dock" bind:this={dock}>
       {#each cards as card, i (card.id)}
         <PermissionCard item={card} keys={i === 0} />
       {/each}
+      {#if question}
+        <div class="card question-card px-4 py-3">
+          <QuestionCard item={question} />
+        </div>
+      {/if}
     </div>
   {/if}
   <QueueCard />
@@ -412,16 +417,13 @@
     <!-- The model's todo list is the top of the same box while it has one. -->
     <PlanPanel />
     {#if app.editing}
-      <div class="edit-badge">
+      <div class="edit-badge px-2.5 pt-1.5">
         <b>Editing queued message</b>
         <button onclick={cancelSteerEdit}><X size={11} />Cancel</button>
       </div>
     {/if}
-    {#if question}
-      <QuestionCard item={question} />
-    {:else}
       {#if files.length > 0}
-        <div class="tiles mb-3">
+        <div class="tiles mb-2 px-2.5 pt-1.5">
           {#each files as path (path)}
             <AttachmentTile
               {path}
@@ -436,7 +438,7 @@
       {/if}
 
       {#if quoted.items.length > 0}
-        <div class="quotes mb-3">
+        <div class="quotes mb-2 px-2.5 pt-1.5">
           {#each quoted.items as q, i (i)}
             <div class="quote">
               <div class="quote-body">
@@ -451,7 +453,7 @@
         </div>
       {/if}
 
-      <div class="relative">
+      <div class="relative px-2.5 pt-1.5">
       {#if mention && hits.length > 0}
         <div class="popover mention-list absolute right-0 bottom-full left-0 z-40 mb-3" role="listbox">
           {#each hits as path, i (path)}
@@ -494,14 +496,14 @@
       ></textarea>
       </div>
 
-      <div class="mt-3 flex items-center gap-1.5">
+      <div class="mt-2.5 flex items-center gap-1.5">
         <AddMenu up onattach={attach} canAttach={!disabled && files.length < maxFiles} />
         {#if toolset() === "full"}
           <ModeChip />
         {/if}
         <PermissionChip />
 
-        <div class="ml-auto flex items-center gap-2">
+        <div class="ml-auto flex items-center gap-1.5">
           <AgentChip />
           <!-- Stop keeps its place while a turn runs, and a message typed
                against that turn is sent from the button beside it. -->
@@ -532,6 +534,5 @@
           {/if}
         </div>
       </div>
-    {/if}
   </div>
 </div>
