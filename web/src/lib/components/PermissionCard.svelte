@@ -49,6 +49,7 @@
       return agent ? `${agent} wants to ${action}` : `Wants to ${action}`;
     }
     if (tool === "remember") return "Save this note to memory?";
+    if (tool === "schedule") return "Create this routine?";
     const action =
       tool === "web_search"
         ? "search the web"
@@ -82,7 +83,7 @@
 
   <div class="flex flex-wrap items-center gap-2 px-4 py-3">
     <button class="chip chip-brand chip-tall" disabled={sent} onclick={() => send({ decision: "once" })}>
-      {item.tool === "remember" ? "Save note" : "Allow once"}
+      {item.tool === "remember" ? "Save note" : item.tool === "schedule" ? "Create routine" : "Allow once"}
     </button>
     {#if item.tool === "bash"}
       <button

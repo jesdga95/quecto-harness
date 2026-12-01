@@ -563,8 +563,8 @@ func TestLooksBinary(t *testing.T) {
 }
 
 func TestSchemasMatchTheDescriptions(t *testing.T) {
-	s := Schemas(Offer{Mode: config.WorkExecute, Ask: true, Agents: true, Message: true, Search: true})
-	names := []string{"read", "read_image", "grep", "web_search", "write", "edit", "remember", "todo_write",
+	s := Schemas(Offer{Mode: config.WorkExecute, Ask: true, Agents: true, Message: true, Search: true, Schedule: true})
+	names := []string{"read", "read_image", "grep", "web_search", "write", "edit", "remember", "schedule", "todo_write",
 		"ask_user_question", "write_plan", "exit_plan_mode", "subagent", "send_message", "bash", "processes"}
 	if len(s) != len(names) {
 		t.Fatalf("got %d schemas, want %d", len(s), len(names))
@@ -1266,6 +1266,7 @@ func TestSchemasFollowTheOffer(t *testing.T) {
 		"subagent":          {Mode: config.WorkExecute, Agents: true},
 		"send_message":      {Mode: config.WorkExecute, Message: true},
 		"web_search":        {Mode: config.WorkExecute, Search: true},
+		"schedule":          {Mode: config.WorkExecute, Schedule: true},
 	}
 
 	none := names(Offer{Mode: config.WorkExecute})
@@ -1292,7 +1293,7 @@ func TestSchemasFollowTheOffer(t *testing.T) {
 		}
 	}
 
-	all := names(Offer{Mode: config.WorkExecute, Ask: true, Agents: true, Message: true, Search: true})
+	all := names(Offer{Mode: config.WorkExecute, Ask: true, Agents: true, Message: true, Search: true, Schedule: true})
 	if len(all) != len(base)+len(optional)+3 {
 		t.Errorf("every offer sent %v", all)
 	}

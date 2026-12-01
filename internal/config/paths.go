@@ -1,5 +1,6 @@
 // Package config owns the state directory: config.json, allowlist.json,
-// mcp.json, memory.md and the atomic write used by everything that persists. Nothing is written into
+// mcp.json, memory.md,
+// routines.json and the atomic write used by everything that persists. Nothing is written into
 // a project folder.
 package config
 
@@ -16,6 +17,7 @@ type Paths struct {
 	Allowlist string
 	MCP       string
 	Memory    string
+	Routines  string
 	Sessions  string
 	Files     string
 	Uploads   string
@@ -48,6 +50,7 @@ func DiscoverPathsIn(home string) Paths {
 		Allowlist: filepath.Join(home, "allowlist.json"),
 		MCP:       filepath.Join(home, "mcp.json"),
 		Memory:    filepath.Join(home, "memory.md"),
+		Routines:  filepath.Join(home, "routines.json"),
 		Sessions:  filepath.Join(home, "sessions"),
 		Files:     filepath.Join(home, "files"),
 		Uploads:   filepath.Join(home, "uploads"),

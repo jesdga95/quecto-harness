@@ -34,6 +34,8 @@ import type {
   SearchPatch,
   SearchProbe,
   McpServer,
+  Routine,
+  RoutineDraft,
   McpServerRecord,
   McpProbe,
   ServerMode,
@@ -1803,6 +1805,24 @@ class HttpApi implements HarnessApi {
     return toSearch(wire.search ?? {});
   }
 
+  async listRoutines(): Promise<Routine[]> {
+    const wire = await call<{ routines?: Partial<Routine>[] }>("/routines");
+    return (wire.routines ?? []).map(toRoutine);
+  }
+
+  async saveRoutine({ id, ...routine }: RoutineDraft): Promise<string> {
+    const path = id ? `/routines/${encodeURIComponent(id)}` : "/routines";
+    return (await call<{ id?: string }>(path, id ? "PUT" : "POST", routine)).id ?? "";
+  }
+
+  async deleteRoutine(id: string): Promise<void> {
+    await call(`/routines/${encodeURIComponent(id)}`, "DELETE");
+  }
+
+  async runRoutine(id: string): Promise<void> {
+    await call(`/routines/${encodeURIComponent(id)}/run`, "POST", {});
+  }
+
   async getMemory(): Promise<string[]> {
     return (await call<{ notes?: string[] }>("/memory")).notes ?? [];
   }
@@ -2058,6 +2078,25 @@ class HttpApi implements HarnessApi {
 }
 
 export const httpApi: HarnessApi = new HttpApi();
+
+/** Reads one routine, every field optional on the wire. */
+function toRoutine(w: Partial<Routine>): Routine {
+  return {
+    id: w.id ?? "",
+    name: w.name ?? "",
+    project: w.project ?? "",
+    prompt: w.prompt ?? "",
+    repeat: w.repeat ?? "daily",
+    time: w.time ?? "",
+    day: w.day ?? 0,
+    date: w.date ?? "",
+    mode: w.mode ?? "ask",
+    enabled: w.enabled ?? false,
+    catch_up: w.catch_up ?? false,
+    next: w.next ?? "",
+    runs: w.runs ?? [],
+  };
+}
 
 /** Reads one MCP server, every field optional on the wire. */
 function toMcp(w: Partial<McpServer>): McpServer {

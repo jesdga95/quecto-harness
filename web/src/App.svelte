@@ -6,13 +6,14 @@
   import Settings from "./lib/components/Settings.svelte";
   import Agents from "./lib/components/Agents.svelte";
   import McpServers from "./lib/components/McpServers.svelte";
+  import Routines from "./lib/components/Routines.svelte";
   import Backdrop from "./lib/components/Backdrop.svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import Toasts from "./lib/components/Toasts.svelte";
   import PlusCircle from "phosphor-svelte/lib/PlusCircleIcon";
   import SidebarSimple from "phosphor-svelte/lib/SidebarSimpleIcon";
   import { app, init, loadGit, newSession } from "./lib/state/app.svelte";
-  import { isNewSessionKey, isSearchKey, SEARCH_EVENT } from "./lib/keys";
+  import { isNewSessionKey, isRoutinesKey, isSearchKey, SEARCH_EVENT } from "./lib/keys";
   import { overlayOpen } from "./lib/overlay";
   import { tick } from "svelte";
 
@@ -80,6 +81,10 @@
     if (isNewSessionKey(event)) {
       event.preventDefault();
       void newSession();
+    } else if (isRoutinesKey(event)) {
+      event.preventDefault();
+      drawer = false;
+      app.routinesOpen = true;
     } else if (isSearchKey(event)) {
       event.preventDefault();
       if (away) openSidebar();
@@ -138,6 +143,9 @@
   {/if}
   {#if app.agentsOpen}
     <Agents onclose={closeAgents} onback={app.backToSettings ? backToSettings(closeAgents) : undefined} />
+  {/if}
+  {#if app.routinesOpen}
+    <Routines onclose={() => (app.routinesOpen = false)} />
   {/if}
   {#if app.mcpOpen}
     <McpServers onclose={closeMcp} onback={app.backToSettings ? backToSettings(closeMcp) : undefined} />

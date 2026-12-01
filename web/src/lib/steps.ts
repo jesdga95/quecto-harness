@@ -92,6 +92,8 @@ export function stepName(item: TranscriptItem): string {
       return "Edit";
     case "remember":
       return "Memory";
+    case "schedule":
+      return "Routine";
     case "todo_write":
       return "Plan";
     case "ask_user_question":
@@ -147,6 +149,8 @@ export function stepDesc(item: TranscriptItem, live: boolean, planTitle: string)
       return stringArg(item, "text");
     case "remember":
       return stringArg(item, "note");
+    case "schedule":
+      return stringArg(item, "name");
     default:
       return stringArg(item, "path") || describeCommand(stringArg(item, "command"));
   }

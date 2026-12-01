@@ -2715,6 +2715,8 @@ func mustJSON(v any) string {
 
 func TestContextBreakdownIsEstimatedFromThePrompt(t *testing.T) {
 	h := newHarness(t, "stream_plain.txt", "stream_title.txt")
+	// The recorded prompt count is smaller than the full toolset's estimate.
+	h.cfg.Update(func(c *config.Config) { c.Toolset = config.ToolsetMinimal })
 	s := h.session(t)
 	h.engine.Send(s.ID, "what is in this project", nil)
 	waitIdle(t, s)
@@ -2729,8 +2731,8 @@ func TestContextBreakdownIsEstimatedFromThePrompt(t *testing.T) {
 	}
 
 	s.mu.Lock()
-	baseChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), topBrief()).Content)
-	schemaChars := len(mustJSON(tools.Schemas(topBrief().offer)))
+	baseChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), minimalBrief()).Content)
+	schemaChars := len(mustJSON(tools.Schemas(minimalBrief().offer)))
 	s.mu.Unlock()
 	parts := s.Breakdown()
 	if parts == nil {
@@ -2837,6 +2839,8 @@ func TestProjectRulesReestimatedWhenTheFileGrows(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(h.project, "AGENTS.md"), []byte(rulesMarker), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// The recorded prompt count is smaller than the full toolset's estimate.
+	h.cfg.Update(func(c *config.Config) { c.Toolset = config.ToolsetMinimal })
 	s := h.session(t)
 	h.engine.Send(s.ID, "one", nil)
 	waitIdle(t, s)
@@ -2852,10 +2856,10 @@ func TestProjectRulesReestimatedWhenTheFileGrows(t *testing.T) {
 	h.engine.Send(s.ID, "two", nil)
 	waitIdle(t, s)
 
-	withRules := topBrief()
+	withRules := minimalBrief()
 	withRules.rules, withRules.rulesName = grown, "AGENTS.md"
 	s.mu.Lock()
-	baseChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), topBrief()).Content)
+	baseChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), minimalBrief()).Content)
 	sysChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), withRules).Content)
 	s.mu.Unlock()
 	if parts := s.Breakdown(); parts == nil {
@@ -2894,14 +2898,16 @@ func TestContextBreakdownIncludesProjectRules(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(h.project, "AGENTS.md"), []byte(rulesMarker), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// The recorded prompt count is smaller than the full toolset's estimate.
+	h.cfg.Update(func(c *config.Config) { c.Toolset = config.ToolsetMinimal })
 	s := h.session(t)
 	h.engine.Send(s.ID, "what is in this project", nil)
 	waitIdle(t, s)
 
-	withRules := topBrief()
+	withRules := minimalBrief()
 	withRules.rules, withRules.rulesName = rulesMarker, "AGENTS.md"
 	s.mu.Lock()
-	baseChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), topBrief()).Content)
+	baseChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), minimalBrief()).Content)
 	sysChars := len(s.systemMessage(h.agent, h.engine.os, h.engine.today(), withRules).Content)
 	s.mu.Unlock()
 	parts := s.Breakdown()
@@ -2925,6 +2931,8 @@ func TestProjectRulesOverTheLimitAreNotInjected(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(h.project, "AGENTS.md"), big, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// The recorded prompt count is smaller than the full toolset's estimate.
+	h.cfg.Update(func(c *config.Config) { c.Toolset = config.ToolsetMinimal })
 	s := h.session(t)
 	h.engine.Send(s.ID, "what is in this project", nil)
 	waitIdle(t, s)
@@ -2997,8 +3005,14 @@ func TestForgetDropsWhatWasReadFromAnAgent(t *testing.T) {
 // topBrief is what a conversation is offered in a harness holding one agent.
 // That agent's own turn takes its only slot, so there is nobody to hand work
 // to and subagent is not sent.
+func minimalBrief() brief {
+	b := topBrief()
+	b.offer.Set = config.ToolsetMinimal
+	return b
+}
+
 func topBrief() brief {
-	return brief{offer: tools.Offer{Mode: config.WorkExecute, Ask: true, Message: true}}
+	return brief{offer: tools.Offer{Mode: config.WorkExecute, Ask: true, Message: true, Schedule: true}}
 }
 
 // A compaction keeps the latest messages word for word, starting on an

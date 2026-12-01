@@ -211,6 +211,8 @@ type Session struct {
 	// ContextBase is the estimated fixed part of every prompt this model sees.
 	ContextBase *ContextBase `json:"context_base,omitempty"`
 	Todos       []Todo       `json:"todos,omitempty"`
+	// Limit caps the permission mode of a conversation a routine started.
+	Limit config.Mode `json:"limit,omitempty"`
 	// Memory is the notes this conversation was started or compacted with.
 	Memory  []string `json:"memory,omitempty"`
 	Entries []Entry  `json:"entries"`

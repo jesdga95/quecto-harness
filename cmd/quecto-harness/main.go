@@ -26,6 +26,7 @@ import (
 	"github.com/jesdga95/quecto-harness/internal/llm"
 	"github.com/jesdga95/quecto-harness/internal/mcp"
 	"github.com/jesdga95/quecto-harness/internal/perms"
+	"github.com/jesdga95/quecto-harness/internal/routines"
 	"github.com/jesdga95/quecto-harness/internal/search"
 	"github.com/jesdga95/quecto-harness/internal/server"
 	"github.com/jesdga95/quecto-harness/internal/service"
@@ -174,6 +175,14 @@ func serve(argv []string) error {
 	servers.Configure(cfg.MCP())
 	engine.SetMCP(servers)
 	srv := server.New(cfg, sessions, blobs, pastes, engine, broker, pool, searches, hub, token, listen, version)
+
+	schedule, err := routines.Open(p.Routines)
+	if err != nil {
+		return err
+	}
+	engine.SetRoutines(schedule)
+	srv.SetRoutines(schedule)
+	go schedule.Watch(ctx, engine)
 
 	go srv.Detect(ctx)
 

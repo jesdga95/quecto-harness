@@ -27,6 +27,8 @@ import type {
   SearchConfig,
   SearchPatch,
   McpServer,
+  Routine,
+  RoutineDraft,
   McpServerRecord,
   McpProbe,
   SearchProbe,
@@ -78,6 +80,8 @@ export const app = $state({
   // open. Settings opens it, then closes itself.
   mcp: [] as McpServer[],
   mcpOpen: false,
+  routinesOpen: false,
+  routines: [] as Routine[],
   // The Settings pane on screen, empty while Settings is closed, and the pane
   // a dialog Settings opened goes back to.
   settingsAt: "",
@@ -266,11 +270,44 @@ export async function refreshState(): Promise<boolean> {
 }
 
 let unwatch: (() => void) | null = null;
+let polling: ReturnType<typeof setInterval> | null = null;
+// Runs already known, so a new one refetches the session list.
+let knownRuns = "";
+
+// The poll is quiet: a failure leaves the list as it was.
+export async function loadRoutines(): Promise<void> {
+  const list = await api.listRoutines().catch(() => null);
+  if (!list) return;
+  app.routines = list;
+  const runs = list.flatMap((r) => r.runs.map((run) => run.session ?? "")).join();
+  if (runs !== knownRuns) {
+    knownRuns = runs;
+    await loadSessions();
+  }
+}
+
+export async function saveRoutine(routine: RoutineDraft): Promise<string | null> {
+  const id = await guard(() => api.saveRoutine(routine));
+  if (id) await loadRoutines();
+  return id;
+}
+
+export async function deleteRoutine(id: string): Promise<void> {
+  await guard(() => api.deleteRoutine(id));
+  await loadRoutines();
+}
+
+export async function runRoutine(id: string): Promise<void> {
+  await guard(() => api.runRoutine(id));
+  await loadRoutines();
+}
 
 export async function init(): Promise<void> {
   if (!(await refreshState())) return;
   await loadSessions();
   unwatch ??= api.watchSessions(onFeed);
+  void loadRoutines();
+  polling ??= setInterval(() => void loadRoutines(), 15_000);
   app.ready = true;
   // The first project is named so the empty screen has one, and its most
   // recent conversation is opened if it has one.

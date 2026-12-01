@@ -809,7 +809,41 @@ export type SessionFeed = { state?: TurnStatus; running?: number };
     when whole is set, otherwise one session that changed. */
 export type SessionFeedHandler = (feed: Record<string, SessionFeed>, whole: boolean) => void;
 
+export interface RoutineRun {
+  at: string;
+  session?: string;
+  error?: string;
+  /** "waiting" or "running" while the run's turn is, empty after. */
+  state: string;
+}
+
+export interface Routine {
+  id: string;
+  name: string;
+  project: string;
+  prompt: string;
+  repeat: "daily" | "weekdays" | "weekly" | "once";
+  time: string;
+  /** For weekly, 0 being Sunday. */
+  day: number;
+  /** For once, as YYYY-MM-DD. */
+  date: string;
+  mode: "ask" | "allowlist";
+  enabled: boolean;
+  catch_up: boolean;
+  next: string;
+  runs: RoutineRun[];
+}
+
+/** The fields the dialog writes. An empty id is a new routine. */
+export type RoutineDraft = Omit<Routine, "next" | "runs">;
+
 export interface HarnessApi {
+  listRoutines(): Promise<Routine[]>;
+  /** Answers the routine's id. */
+  saveRoutine(routine: RoutineDraft): Promise<string>;
+  deleteRoutine(id: string): Promise<void>;
+  runRoutine(id: string): Promise<void>;
   getMemory(): Promise<string[]>;
   /** Replaces the notes. base is the list that was edited. */
   saveMemory(base: string[], notes: string[]): Promise<string[]>;

@@ -18,6 +18,7 @@ import (
 	"github.com/jesdga95/quecto-harness/internal/mcp"
 	"github.com/jesdga95/quecto-harness/internal/perms"
 	"github.com/jesdga95/quecto-harness/internal/prompts"
+	"github.com/jesdga95/quecto-harness/internal/routines"
 	"github.com/jesdga95/quecto-harness/internal/store"
 	"github.com/jesdga95/quecto-harness/internal/tools"
 )
@@ -58,6 +59,8 @@ var (
 
 // Engine owns every live session and dispatches turns.
 type Engine struct {
+	routines *routines.Store
+
 	cfg      *config.Store
 	store    *store.Sessions
 	files    *store.Files
@@ -1358,6 +1361,9 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 	}
 	clock.agent, clock.model = a.Name, a.Model
 	cfg := e.cfg.Config()
+	s.mu.Lock()
+	cfg.Mode = limitMode(cfg.Mode, s.Limit)
+	s.mu.Unlock()
 	// The agent, the settings and the capabilities are read once and hold for
 	// the whole turn, and so does the backend they resolve to. All of them
 	// decide how the template renders the prompt, so a change that lands
@@ -2233,6 +2239,14 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 				err = e.cfg.Remember(a.Note)
 				res.Output = "saved for new conversations"
 			}
+		case "schedule":
+			var a tools.ScheduleArgs
+			if err = tools.DecodeArgs("schedule", args, &a); err == nil {
+				var r routines.Routine
+				if r, err = scheduled(a); err == nil {
+					res.Output, err = e.createRoutine(s, r)
+				}
+			}
 		case "todo_write":
 			res, err = e.writeTodos(s, args)
 		case "ask_user_question":
@@ -2250,7 +2264,7 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 				res, err = runner.CallMCP(ctx, call.Function.Name, args)
 				break
 			}
-			err = fmt.Errorf("no tool named %s: use read, read_image, grep, web_search, write, edit, bash, processes, remember, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent or send_message", call.Function.Name)
+			err = fmt.Errorf("no tool named %s: use read, read_image, grep, web_search, write, edit, bash, processes, remember, schedule, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent or send_message", call.Function.Name)
 		}
 		if err != nil {
 			// The flag is what lets the row say the call failed, since only
@@ -2527,6 +2541,13 @@ func permissionRecord(call llm.ToolCall) (*store.PermissionRecord, error) {
 		var args tools.RememberArgs
 		err = tools.DecodeArgs(name, raw, &args)
 		r.Command = args.Note
+	case "schedule":
+		var args tools.ScheduleArgs
+		if err = tools.DecodeArgs(name, raw, &args); err == nil {
+			var routine routines.Routine
+			routine, err = scheduled(args)
+			r.Command = proposal(routine)
+		}
 	default:
 		if mcp.IsWire(name) {
 			r.Command = string(raw)

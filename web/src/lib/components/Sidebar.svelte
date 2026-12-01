@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Clock from "phosphor-svelte/lib/ClockIcon";
   import Folder from "phosphor-svelte/lib/FolderIcon";
   import FolderOpen from "phosphor-svelte/lib/FolderOpenIcon";
   import PlusCircle from "phosphor-svelte/lib/PlusCircleIcon";
@@ -206,6 +207,8 @@
       (p) => p.name.toLowerCase().includes(q) || sessions(p.path).length > 0,
     );
   }
+
+  const waitingRuns = $derived(app.routines.flatMap((r) => r.runs).filter((r) => r.state === "waiting").length);
 </script>
 
 <!-- Two edges line everything up: icons, the logo and labels start 20px in,
@@ -248,6 +251,11 @@
         <button class="side-act" onclick={() => void openSearch()}>
           <MagnifyingGlass /> Search
           <span class="side-kbd">{keys.search}</span>
+        </button>
+        <button class="side-act" onclick={() => { app.routinesOpen = true; onclose?.(); }}>
+          <Clock /> Routines
+          {#if waitingRuns}<span class="ml-auto text-[12px] text-muted">{waitingRuns} waiting</span>{/if}
+          <span class="side-kbd {waitingRuns ? '!ml-0' : ''}">{keys.routines}</span>
         </button>
       {/if}
     </div>

@@ -107,6 +107,7 @@ func readRules(project string) (content, name, note string) {
 func (e *Engine) briefFor(ctx context.Context, s *Session, cfg config.Config) brief {
 	s.mu.Lock()
 	parent, mine, mode, project, set := s.Parent, s.AgentID, s.Mode, s.Project, s.Toolset
+	limited := s.Limit != ""
 	s.mu.Unlock()
 	rules, rulesName, note := readRules(project)
 	e.showRulesNote(s, note)
@@ -119,7 +120,8 @@ func (e *Engine) briefFor(ctx context.Context, s *Session, cfg config.Config) br
 		b.launcher = parent
 		return b
 	}
-	b.offer = tools.Offer{Set: set, Mode: mode, Ask: true, Message: true, Search: cfg.Search.Enabled()}
+	// A routine's own run does not schedule more.
+	b.offer = tools.Offer{Set: set, Mode: mode, Ask: true, Message: true, Search: cfg.Search.Enabled(), Schedule: !limited}
 	b.offer.MCP = e.mcpTools(ctx, s, project, set)
 	me, _ := cfg.AgentByID(mine)
 	// What is named is what the caller may hand work to, so a list that names
@@ -424,6 +426,9 @@ func (e *Engine) startAgent(s *Session, call llm.ToolCall, waiter chan string) (
 	// A subagent works in the mode of the session that launched it, so a
 	// planner's researcher changes no files either.
 	child.Mode = mode
+	s.mu.Lock()
+	child.Limit = s.Limit
+	s.mu.Unlock()
 	child.Title = title
 	child.Named = true
 	child.waiter = waiter

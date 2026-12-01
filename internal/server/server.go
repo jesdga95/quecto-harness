@@ -17,6 +17,7 @@ import (
 	"github.com/jesdga95/quecto-harness/internal/config"
 	"github.com/jesdga95/quecto-harness/internal/llm"
 	"github.com/jesdga95/quecto-harness/internal/perms"
+	"github.com/jesdga95/quecto-harness/internal/routines"
 	"github.com/jesdga95/quecto-harness/internal/search"
 	"github.com/jesdga95/quecto-harness/internal/store"
 	"github.com/jesdga95/quecto-harness/internal/web"
@@ -33,6 +34,8 @@ const (
 )
 
 type Server struct {
+	routines *routines.Store
+
 	cfg      *config.Store
 	store    *store.Sessions
 	files    *store.Files
@@ -153,6 +156,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/questions/{id}", s.postQuestion)
 	mux.HandleFunc("GET /api/tools", s.getTools)
 	mux.HandleFunc("GET /api/memory", s.getMemory)
+	mux.HandleFunc("GET /api/routines", s.getRoutines)
+	mux.HandleFunc("POST /api/routines", s.saveRoutine)
+	mux.HandleFunc("PUT /api/routines/{id}", s.saveRoutine)
+	mux.HandleFunc("DELETE /api/routines/{id}", s.deleteRoutine)
+	mux.HandleFunc("POST /api/routines/{id}/run", s.runRoutine)
 	mux.HandleFunc("PUT /api/memory", s.putMemory)
 	mux.HandleFunc("PUT /api/config", s.putConfig)
 	mux.HandleFunc("PUT /api/search", s.putSearch)

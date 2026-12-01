@@ -22,6 +22,8 @@ type Offer struct {
 	Agents  bool
 	Message bool
 	Search  bool
+	// Schedule offers the schedule tool.
+	Schedule bool
 	// MCP are the tools MCP servers offer this turn, in the order sent. They
 	// follow the built-in tools and only the full toolset carries them.
 	MCP []mcp.Offered
@@ -66,13 +68,13 @@ var modeTools = map[config.WorkMode][]string{
 	config.WorkPlan: {"read", "read_image", "grep", "web_search", "ask_user_question",
 		"subagent", "send_message", "write_plan", "exit_plan_mode", "bash", "processes"},
 	config.WorkExecute: {"read", "read_image", "grep", "web_search", "write", "edit",
-		"remember", "todo_write", "ask_user_question", "subagent", "send_message", "bash", "processes"},
+		"remember", "schedule", "todo_write", "ask_user_question", "subagent", "send_message", "bash", "processes"},
 }
 
 // setTools is the fixed list each harness toolset offers. A set outside it is
 // a call that is answered rather than run, whatever the mode.
 var setTools = map[config.Toolset][]string{
-	config.ToolsetFull: {"read", "read_image", "grep", "web_search", "write", "edit", "remember", "todo_write",
+	config.ToolsetFull: {"read", "read_image", "grep", "web_search", "write", "edit", "remember", "schedule", "todo_write",
 		"ask_user_question", "write_plan", "exit_plan_mode", "subagent", "send_message", "bash", "processes"},
 	config.ToolsetMinimal: {"read", "write", "edit", "bash", "processes"},
 }
@@ -180,6 +182,8 @@ func (o Offer) Sends(name string) bool {
 		return o.Message
 	case "web_search":
 		return o.Search
+	case "schedule":
+		return o.Schedule
 	}
 	return true
 }
@@ -288,6 +292,25 @@ func buildSchemas() []llm.Tool {
 					"note": map[string]any{"type": "string", "description": "The note, on one line."},
 				},
 				"required":             []string{"note"},
+				"additionalProperties": false,
+			}),
+		}},
+		{Type: "function", Function: llm.FunctionSpec{
+			Name:        "schedule",
+			Description: prompts.ToolSchedule(),
+			Parameters: mustSchema(map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"name":     map[string]any{"type": "string"},
+					"prompt":   map[string]any{"type": "string"},
+					"repeat":   map[string]any{"type": "string", "enum": []string{"daily", "weekdays", "weekly", "once"}},
+					"time":     map[string]any{"type": "string"},
+					"day":      map[string]any{"type": "string"},
+					"date":     map[string]any{"type": "string"},
+					"mode":     map[string]any{"type": "string", "enum": []string{"ask", "allowlist"}},
+					"catch_up": map[string]any{"type": "boolean"},
+				},
+				"required":             []string{"name", "prompt", "repeat", "time"},
 				"additionalProperties": false,
 			}),
 		}},
@@ -493,4 +516,16 @@ func mustSchema(v map[string]any) json.RawMessage {
 // RememberArgs is what a remember call says.
 type RememberArgs struct {
 	Note string `json:"note"`
+}
+
+// ScheduleArgs is the routine a schedule call proposes.
+type ScheduleArgs struct {
+	Name    string `json:"name"`
+	Prompt  string `json:"prompt"`
+	Repeat  string `json:"repeat"`
+	Time    string `json:"time"`
+	Day     string `json:"day"`
+	Date    string `json:"date"`
+	Mode    string `json:"mode"`
+	CatchUp *bool  `json:"catch_up"`
 }

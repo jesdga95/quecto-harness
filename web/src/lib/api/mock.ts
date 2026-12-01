@@ -30,6 +30,8 @@ import type {
   SearchPatch,
   SearchProbe,
   McpServer,
+  Routine,
+  RoutineDraft,
   McpServerRecord,
   McpProbe,
   Sent,
@@ -166,7 +168,7 @@ const MOCK_TOOLSET_DEBUG: ToolsetDebug = {
   prompts: {
     full:
       "You are a coding agent working in /Users/jay/Projects/Personal/quecto-harness on darwin.\n" +
-      "Tools: read, grep, web_search, write, edit, remember, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, bash, processes.\n\n" +
+      "Tools: read, grep, web_search, write, edit, remember, schedule, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, bash, processes.\n\n" +
       "Use the grep tool, not a shell command, to locate files and lines.\n" +
       "Use the read tool, not cat, head or sed, to read a file.\n" +
       "Check the exit code of every bash result, and look into a failure before moving on.",
@@ -1329,6 +1331,38 @@ export class MockApi implements HarnessApi {
   async listMcp(): Promise<McpServer[]> {
     await this.tick(120);
     return this.mcp.map((s) => structuredClone(s));
+  }
+
+  private routines: Routine[] = [
+    {
+      id: "r1", name: "Dependency check", project: "/Users/jay/Projects/Personal/quecto-harness",
+      prompt: "List outdated Go and npm dependencies. Change nothing.", repeat: "weekly", time: "09:00",
+      day: 1, date: "", mode: "ask", enabled: true, catch_up: true, next: "2026-12-07T09:00:00",
+      runs: [{ at: "2026-11-30T09:00:00", session: "s1", state: "waiting" }],
+    },
+  ];
+
+  async listRoutines(): Promise<Routine[]> {
+    await this.tick();
+    return structuredClone(this.routines);
+  }
+
+  async saveRoutine(draft: RoutineDraft): Promise<string> {
+    await this.tick();
+    const id = draft.id || `r${this.routines.length + 1}`;
+    const was = this.routines.find((r) => r.id === id);
+    const next = { ...draft, id, next: was?.next ?? "", runs: was?.runs ?? [] };
+    this.routines = was ? this.routines.map((r) => (r.id === id ? next : r)) : [...this.routines, next];
+    return id;
+  }
+
+  async deleteRoutine(id: string): Promise<void> {
+    await this.tick();
+    this.routines = this.routines.filter((r) => r.id !== id);
+  }
+
+  async runRoutine(_id: string): Promise<void> {
+    await this.tick();
   }
 
   private memory = ["Prefers short replies without preamble.", "Never commit without being asked."];

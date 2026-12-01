@@ -1043,7 +1043,7 @@ func (s *Server) getTools(w http.ResponseWriter, r *http.Request) {
 	}
 	day := time.Now().Format("2006-01-02")
 	offer := func(set config.Toolset) tools.Offer {
-		return tools.Offer{Set: set, Mode: config.WorkExecute, Ask: true, Agents: true, Message: true, Search: true}
+		return tools.Offer{Set: set, Mode: config.WorkExecute, Ask: true, Agents: true, Message: true, Search: true, Schedule: true}
 	}
 	sent := map[string][]string{}
 	rendered := map[string]string{}

@@ -12,7 +12,7 @@
     value: T;
     /** What can be chosen, each with the sentence saying what choosing it
         means. */
-    options: { value: T; label: string; hint: string }[];
+    options: { value: T; label: string; hint?: string }[];
     onpick: (value: T) => void;
     label: string;
     /** Beside its heading rather than under it. */

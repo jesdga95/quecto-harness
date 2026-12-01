@@ -73,6 +73,9 @@ Nothing is written into a project folder.
   each search is asked.
 - **Memory.** Notes in `~/.quecto-harness/memory.md`, edited in Settings > Memory, start
   every new conversation. The model can propose one when asked; each is confirmed.
+- **Routines.** A prompt that runs daily, on weekdays, weekly or once, in the server's
+  local time, as a new conversation in a project. Runs ask or use the allowlist, never full
+  auto, and happen only while the harness is running.
 - **MCP tools.** Servers in `~/.quecto-harness/mcp.json`, in the `mcpServers` shape
   their READMEs give, offer their tools to every agent. Settings > Tools opens a dialog
   to add and test them and to set which tools are offered and which run without asking. A server starts with the first turn that needs it, and each
