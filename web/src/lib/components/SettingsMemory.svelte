@@ -38,7 +38,7 @@
 {/snippet}
 
 {#if problem}
-  <p class="text-[12.5px] text-crit">{problem}. Notes saved here replace the file.</p>
+  <p class="text-[12px] text-crit">{problem}. Notes saved here replace the file.</p>
 {/if}
 
 {#if notes && notes.length === 0 && !problem}
