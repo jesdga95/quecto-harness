@@ -259,3 +259,33 @@ func TestAZoneErrorKeepsTheBusyRun(t *testing.T) {
 		t.Fatalf("ran %d times beside a busy run", f.ran)
 	}
 }
+
+// A routine moved to another time zone after it fell due is not started on
+// the old one.
+func TestANewZoneDropsAPendingStart(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "routines.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bogota, err := time.LoadLocation("America/Bogota")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 4, 10, 0, 0, 0, bogota)
+	s.now = func() time.Time { return now }
+	r, err := s.Save(Routine{Name: "n", Prompt: "p", Repeat: RepeatDaily, Time: "11:00", Zone: "America/Bogota", Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(time.Hour)
+	due := s.moveOn()
+	r.Zone = "Asia/Tokyo"
+	if _, err := s.Save(r); err != nil {
+		t.Fatal(err)
+	}
+	f := &fake{}
+	s.startDue(due, f)
+	if f.ran != 0 {
+		t.Fatalf("started %d runs on the old zone", f.ran)
+	}
+}

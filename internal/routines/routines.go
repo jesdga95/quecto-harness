@@ -256,10 +256,10 @@ func (s *Store) Save(r Routine) (Routine, error) {
 		old := next[i]
 		r.Runs = old.Runs
 		next[i] = r
-		// A pause, a new schedule, or catch up turned off for a start that
-		// is late drops it. Any other edit applies to it.
+		// A pause, a new schedule or time zone, or catch up turned off for a
+		// start that is late drops it. Any other edit applies to it.
 		replan = !r.Enabled || r.Repeat != old.Repeat || r.Time != old.Time || r.Day != old.Day || r.Date != old.Date ||
-			(!r.CatchUp && s.pending[r.ID])
+			r.Zone != old.Zone || (!r.CatchUp && s.pending[r.ID])
 	}
 	if err := s.write(next); err != nil {
 		return r, err
