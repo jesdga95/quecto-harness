@@ -64,6 +64,7 @@ const MOCK_COMPACT_FLOOR = 1000;
 const MOCK_TOOL_SPECS: ToolSpec[] = [
   {
     name: "read",
+    tokens: 200,
     description: "Read a text file in the project; returns numbered lines.",
     params: [
       { name: "path", type: "string", description: "Path relative to the project root.", required: true },
@@ -73,6 +74,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "grep",
+    tokens: 200,
     description: "Find files by name and lines by content.",
     params: [
       { name: "text", type: "string", description: "Text to look for inside files.", required: false },
@@ -83,6 +85,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "web_search",
+    tokens: 200,
     description: "Search the web; each result carries the part of its page that answers the query.",
     params: [
       { name: "query", type: "string", description: "What to search for.", required: true },
@@ -91,6 +94,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "write",
+    tokens: 200,
     description: "Write content to a file, creating or replacing it.",
     params: [
       { name: "path", type: "string", description: "Path relative to the project root.", required: true },
@@ -99,6 +103,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "edit",
+    tokens: 200,
     description: "Replace one exact run of text in a file.",
     params: [
       { name: "path", type: "string", description: "Path relative to the project root.", required: true },
@@ -108,11 +113,13 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "todo_write",
+    tokens: 200,
     description: "Keep a short plan for the work in hand.",
     params: [{ name: "todos", type: "array", description: "The whole plan, in order.", required: true }],
   },
   {
     name: "ask_user_question",
+    tokens: 200,
     description: "Ask the user one or more questions and wait for the answers.",
     params: [
       { name: "questions", type: "array", description: "One question, or several together.", required: true },
@@ -120,15 +127,17 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "write_plan",
+    tokens: 200,
     description: "Write sections of a plan draft.",
     params: [
       { name: "title", type: "string", description: "The change, in a few words.", required: false },
       { name: "steps", type: "array", description: "The work in order.", required: false },
     ],
   },
-  { name: "exit_plan_mode", description: "Put the plan draft to the user for approval.", params: [] },
+  { name: "exit_plan_mode", tokens: 200, description: "Put the plan draft to the user for approval.", params: [] },
   {
     name: "subagent",
+    tokens: 200,
     description: "Delegate a task to an agent and wait for its result.",
     params: [
       { name: "agent", type: "string", description: "The name of the agent to run.", required: true },
@@ -138,6 +147,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "send_message",
+    tokens: 200,
     description: "Send one message to the agent at the other end of a call.",
     params: [
       { name: "to", type: "string", description: "The handle, or parent.", required: true },
@@ -146,6 +156,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "bash",
+    tokens: 200,
     description: "Run a shell command in the project root.",
     params: [
       { name: "command", type: "string", description: "The command line to run.", required: true },
@@ -155,6 +166,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "processes",
+    tokens: 200,
     description: "List the commands running in the background for this session.",
     params: [],
   },
@@ -165,8 +177,11 @@ const MOCK_TOOLSET_DEBUG: ToolsetDebug = {
   sent: {
     full: MOCK_TOOL_SPECS.map((t) => t.name),
     minimal: ["read", "write", "edit", "bash", "processes"],
+    readonly: ["read", "read_image", "grep", "web_search", "ask_user_question"],
   },
+  linked: [["bash", "processes"], ["write_plan", "exit_plan_mode"], ["subagent", "send_message"]],
   prompts: {
+    readonly: "",
     full:
       "You are a coding agent working in /Users/jay/Projects/Personal/quecto-harness on darwin.\n" +
       "Tools: read, grep, web_search, write, edit, remember, schedule, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, bash, processes.\n\n" +
@@ -655,6 +670,7 @@ export class MockApi implements HarnessApi {
     agent: "agt_local",
     permissions: "ask",
     toolset: "full",
+    tools: [],
     compact_at: 0.8,
     max_tool_calls: 50,
     subagent_wait: false,
@@ -1311,7 +1327,8 @@ export class MockApi implements HarnessApi {
     await this.tick(160);
     return {
       tools: MOCK_TOOLSET_DEBUG.tools.map((t) => ({ ...t, params: t.params.map((p) => ({ ...p })) })),
-      sent: { full: MOCK_TOOLSET_DEBUG.sent.full.slice(), minimal: MOCK_TOOLSET_DEBUG.sent.minimal.slice() },
+      sent: structuredClone(MOCK_TOOLSET_DEBUG.sent),
+      linked: structuredClone(MOCK_TOOLSET_DEBUG.linked),
       prompts: { ...MOCK_TOOLSET_DEBUG.prompts },
     };
   }

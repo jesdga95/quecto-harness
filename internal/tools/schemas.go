@@ -2,6 +2,8 @@ package tools
 
 import (
 	"encoding/json"
+	"fmt"
+	"slices"
 
 	"github.com/jesdga95/quecto-harness/internal/config"
 	"github.com/jesdga95/quecto-harness/internal/llm"
@@ -16,7 +18,9 @@ var schemas = buildSchemas()
 // Offer says which tools belong in this turn's request, which of them the
 // harness toolset offers at all, and which of those the session's mode lets run.
 type Offer struct {
-	Set     config.Toolset
+	Set config.Toolset
+	// Custom names the tools of a custom set.
+	Custom  []string
 	Mode    config.WorkMode
 	Ask     bool
 	Agents  bool
@@ -25,7 +29,7 @@ type Offer struct {
 	// Schedule offers the schedule tool.
 	Schedule bool
 	// MCP are the tools MCP servers offer this turn, in the order sent. They
-	// follow the built-in tools and only the full toolset carries them.
+	// follow the built-in tools, in the full and custom toolsets.
 	MCP []mcp.Offered
 }
 
@@ -76,7 +80,40 @@ var modeTools = map[config.WorkMode][]string{
 var setTools = map[config.Toolset][]string{
 	config.ToolsetFull: {"read", "read_image", "grep", "web_search", "write", "edit", "remember", "schedule", "todo_write",
 		"ask_user_question", "write_plan", "exit_plan_mode", "subagent", "send_message", "bash", "processes"},
-	config.ToolsetMinimal: {"read", "write", "edit", "bash", "processes"},
+	config.ToolsetMinimal:  {"read", "write", "edit", "bash", "processes"},
+	config.ToolsetReadOnly: {"read", "read_image", "grep", "web_search", "ask_user_question"},
+}
+
+// linked are tools that only work together.
+var linked = [][]string{{"bash", "processes"}, {"write_plan", "exit_plan_mode"}, {"subagent", "send_message"}}
+
+// Linked lists the groups of tools a toolset takes or leaves together.
+func Linked() [][]string { return linked }
+
+// Pick orders a custom selection as the tools are sent, adds the partners of
+// linked ones and reports the first name that is not a tool.
+func Pick(names []string) ([]string, error) {
+	want := map[string]bool{}
+	for _, n := range names {
+		if !Known(n) {
+			return nil, fmt.Errorf("No tool is named %q", n)
+		}
+		want[n] = true
+	}
+	for _, group := range linked {
+		if slices.ContainsFunc(group, func(n string) bool { return want[n] }) {
+			for _, n := range group {
+				want[n] = true
+			}
+		}
+	}
+	out := []string{}
+	for _, t := range schemas {
+		if want[t.Function.Name] {
+			out = append(out, t.Function.Name)
+		}
+	}
+	return out, nil
 }
 
 // Schemas returns the tool definitions in the order the model sees them,
@@ -147,25 +184,23 @@ func (o Offer) InMode(name string) bool {
 }
 
 // InSet reports whether a toolset offers a tool at all, whatever the mode. A
-// set that withholds a tool keeps it out of the request. An empty set stands
-// at full, since a caller that leaves it unset gets the harness's default
-// rather than a turn that quietly drops every tool.
-func InSet(set config.Toolset, name string) bool {
+// set that withholds a tool keeps it out of the request. custom is read for the
+// custom set only. An empty set stands at full, since a caller that leaves it
+// unset gets the harness's default.
+func InSet(set config.Toolset, custom []string, name string) bool {
 	if set == "" {
 		set = config.ToolsetFull
 	}
 	if mcp.IsWire(name) {
-		return set == config.ToolsetFull
+		return set == config.ToolsetFull || set == config.ToolsetCustom
 	}
-	for _, n := range setTools[set] {
-		if n == name {
-			return true
-		}
+	if set == config.ToolsetCustom {
+		return slices.Contains(custom, name)
 	}
-	return false
+	return slices.Contains(setTools[set], name)
 }
 
-func (o Offer) InSet(name string) bool { return InSet(o.Set, name) }
+func (o Offer) InSet(name string) bool { return InSet(o.Set, o.Custom, name) }
 
 // Sends reports whether a tool is in this turn's request, which depends on
 // what the harness offers and what the session is offered, and not on its mode.

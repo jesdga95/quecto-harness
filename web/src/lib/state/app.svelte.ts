@@ -107,6 +107,7 @@ export const app = $state({
   // The toolset the open session was created with. With none open, the
   // configured one is what the next session gets.
   sessionToolset: null as Toolset | null,
+  sessionTools: [] as string[],
   /** Set on a conversation a routine started. */
   routineMode: null as PermMode | null,
   // The thinking level this session uses in place of its agent's, empty for
@@ -461,6 +462,7 @@ export async function selectSession(id: string): Promise<void> {
   queueEvents++;
   app.workMode = t.mode;
   app.sessionToolset = t.toolset;
+  app.sessionTools = t.tools ?? [];
   app.routineMode = t.routineMode ?? null;
   app.sessionEffort = t.effort ?? "";
   app.draft = t.draft;
@@ -691,8 +693,8 @@ function modeChange(): TranscriptItem | null {
     Plan mode lives on the plan tools, so a toolset without them keeps the
     session on execute and says so. */
 export async function setWorkMode(mode: WorkMode): Promise<void> {
-  if (mode === "plan" && toolset() !== "full") {
-    toast("Plan mode needs the full toolset", "info");
+  if (mode === "plan" && !offersPlan()) {
+    toast("Plan mode needs the plan tools", "info");
     return;
   }
   const before = app.workMode;
@@ -1031,6 +1033,13 @@ export function toolset(): Toolset {
   return app.sessionToolset ?? app.config?.toolset ?? "full";
 }
 
+/** Whether the toolset in force has the plan tools. */
+export function offersPlan(): boolean {
+  if (toolset() !== "custom") return toolset() === "full";
+  const picked = app.sessionToolset ? app.sessionTools : (app.config?.tools ?? []);
+  return picked.includes("write_plan");
+}
+
 /** What the harness pane's debug view draws: every tool, the tools each
     toolset sends, and the prompt each renders. It fails quietly and keeps the
     last answer, since the pane is a second view of what the server sends. */
@@ -1046,7 +1055,7 @@ export async function loadToolDebug(): Promise<void> {
     sent, and the harness would refuse it, so the reader is pulled back to
     execute wherever the config lands. */
 function syncWorkMode(): void {
-  if (toolset() !== "full" && app.workMode === "plan") app.workMode = "execute";
+  if (!offersPlan() && app.workMode === "plan") app.workMode = "execute";
 }
 
 const FULL_AUTO_WARNING =

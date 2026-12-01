@@ -180,7 +180,7 @@ executes six of them; `agent` executes `todo_write`, `ask_user_question`, `subag
   the server through the turn's table of offered tools, renders text, images (at most four,
   stored like `read_image`'s), resource links and structured content, and cuts the output
   to the limit. A result the tool marked as an error carries the error flag. Only the
-  `full` toolset carries them.
+  `full` and `custom` toolsets carry them.
 
 **`internal/mcp`** speaks JSON-RPC 2.0 over newline-delimited stdio or Streamable HTTP,
 with the standard library alone. It declares no client capabilities, answers `ping`, and

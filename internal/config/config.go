@@ -26,6 +26,7 @@ type File struct {
 	Agent            *string     `json:"agent,omitempty"`
 	Permissions      *string     `json:"permissions,omitempty"`
 	Toolset          *string     `json:"toolset,omitempty"`
+	Tools            []string    `json:"tools,omitempty"`
 	CompactAt        *float64    `json:"compact_at,omitempty"`
 	Shell            *string     `json:"shell,omitempty"`
 	CommandTimeoutS  *int        `json:"command_timeout_s,omitempty"`
@@ -90,7 +91,9 @@ type Config struct {
 	// Toolset is the one a new session is created with. A session keeps its
 	// own, since a list that changes mid-session invalidates the prompt cache
 	// and leaves calls in the history to tools no longer sent.
-	Toolset        Toolset
+	Toolset Toolset
+	// Tools is the person's own pick, read when Toolset is custom.
+	Tools          []string
 	CompactAt      float64
 	Shell          string
 	CommandTimeout time.Duration
@@ -378,23 +381,25 @@ const (
 	ModeFull Mode = "full"
 )
 
-// Toolset is the set of tools a turn is offered. Full sends every tool,
-// minimal the four it names.
+// Toolset is the set of tools a turn is offered: one of the presets, or the
+// person's own pick.
 type Toolset string
 
 const (
-	ToolsetFull    Toolset = "full"
-	ToolsetMinimal Toolset = "minimal"
+	ToolsetFull     Toolset = "full"
+	ToolsetMinimal  Toolset = "minimal"
+	ToolsetReadOnly Toolset = "readonly"
+	ToolsetCustom   Toolset = "custom"
 )
 
 // ToolsetNames lists what the toolset field accepts, for the note a rejected
 // value produces.
-const ToolsetNames = "full or minimal"
+const ToolsetNames = "full, minimal, readonly or custom"
 
-// ValidToolset reports whether s is one of the two toolsets.
+// ValidToolset reports whether s names a toolset.
 func ValidToolset(s string) bool {
 	switch Toolset(s) {
-	case ToolsetFull, ToolsetMinimal:
+	case ToolsetFull, ToolsetMinimal, ToolsetReadOnly, ToolsetCustom:
 		return true
 	}
 	return false
@@ -505,6 +510,11 @@ func (f File) Resolve(d Config) (Config, []string) {
 		} else {
 			note("toolset " + strconv.Quote(*f.Toolset) + " is not " + ToolsetNames + ", using full")
 		}
+	}
+	c.Tools = slices.Clone(f.Tools)
+	if c.Toolset == ToolsetCustom && len(c.Tools) == 0 {
+		note("toolset custom names no tools, using full")
+		c.Toolset = ToolsetFull
 	}
 	if f.CompactAt != nil {
 		if *f.CompactAt >= 0.05 && *f.CompactAt <= 0.95 {
@@ -640,6 +650,7 @@ func (c Config) File() File {
 		Agent:            &agent,
 		Permissions:      &mode,
 		Toolset:          &toolset,
+		Tools:            slices.Clone(c.Tools),
 		CompactAt:        &compact,
 		Shell:            &shell,
 		CommandTimeoutS:  &timeout,

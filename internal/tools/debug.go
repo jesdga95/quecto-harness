@@ -21,6 +21,8 @@ type ToolDebug struct {
 	Name        string  `json:"name"`
 	Description string  `json:"description"`
 	Params      []Param `json:"params"`
+	// Tokens estimates what the definition adds to a request.
+	Tokens int `json:"tokens"`
 }
 
 // DebugTools returns the tools offer sends, each with its parameters parsed
@@ -29,10 +31,12 @@ func DebugTools(o Offer) []ToolDebug {
 	sents := Schemas(o)
 	out := make([]ToolDebug, 0, len(sents))
 	for _, t := range sents {
+		raw, _ := json.Marshal(t)
 		out = append(out, ToolDebug{
 			Name:        t.Function.Name,
 			Description: t.Function.Description,
 			Params:      parseParams(t.Function.Parameters),
+			Tokens:      len(raw) / 4,
 		})
 	}
 	return out

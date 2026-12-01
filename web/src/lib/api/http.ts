@@ -91,6 +91,7 @@ interface WireConfig {
   agent?: string;
   permissions?: string;
   toolset?: string;
+  tools?: string[];
   compact_at?: number;
   max_tool_calls?: number;
   subagent_wait?: boolean;
@@ -261,6 +262,7 @@ interface WireSnapshot {
   effort?: string;
   routine_mode?: string;
   toolset?: string;
+  tools?: string[];
   draft?: unknown;
   last_seq?: number;
   reply?: {
@@ -390,7 +392,7 @@ const STATUSES: ModelStatus[] = [
 const EFFORTS: Effort[] = ["auto", "off", "low", "medium", "high", "xhigh"];
 const PROTOCOLS: Protocol[] = ["llamacpp", "basalt", "chat", "responses"];
 const PERM_MODES: PermMode[] = ["ask", "allowlist", "full"];
-const TOOLSETS: Toolset[] = ["full", "minimal"];
+const TOOLSETS: Toolset[] = ["full", "minimal", "readonly", "custom"];
 
 /** The harness reports where a context number came from. These are the ones
     the server stated; anything else was worked out from its launch arguments. */
@@ -804,6 +806,7 @@ function toConfig(c: WireConfig): Config {
     agent: c.agent ?? "",
     permissions: toPermMode(c.permissions),
     toolset: toToolset(c.toolset),
+    tools: c.tools ?? [],
     compact_at: c.compact_at ?? 0.8,
     max_tool_calls: c.max_tool_calls ?? 50,
     subagent_wait: c.subagent_wait ?? false,
@@ -844,12 +847,14 @@ interface WireTool {
   name?: string;
   description?: string;
   params?: WireToolParam[];
+  tokens?: number;
 }
 
 interface WireToolsetDebug {
   tools?: WireTool[];
   sent?: Record<string, string[]>;
   prompts?: Record<string, string>;
+  linked?: string[][];
 }
 
 function toToolsetDebug(w: WireToolsetDebug): ToolsetDebug {
@@ -857,6 +862,7 @@ function toToolsetDebug(w: WireToolsetDebug): ToolsetDebug {
     tools: (w.tools ?? []).map((t) => ({
       name: t.name ?? "",
       description: t.description ?? "",
+      tokens: t.tokens ?? 0,
       params: (t.params ?? []).map((p) => ({
         name: p.name ?? "",
         type: p.type ?? "",
@@ -865,8 +871,9 @@ function toToolsetDebug(w: WireToolsetDebug): ToolsetDebug {
         minimum: p.minimum,
       })),
     })),
-    sent: { full: w.sent?.full ?? [], minimal: w.sent?.minimal ?? [] },
-    prompts: { full: w.prompts?.full ?? "", minimal: w.prompts?.minimal ?? "" },
+    sent: { full: w.sent?.full ?? [], minimal: w.sent?.minimal ?? [], readonly: w.sent?.readonly ?? [] },
+    prompts: { full: w.prompts?.full ?? "", minimal: w.prompts?.minimal ?? "", readonly: w.prompts?.readonly ?? "" },
+    linked: w.linked ?? [],
   };
 }
 
@@ -1118,6 +1125,7 @@ function toTranscript(snap: WireSnapshot): Transcript {
     effort: EFFORTS.find((e) => e === snap.effort) ?? "",
     routineMode: (["ask", "allowlist", "full"] as const).find((m) => m === snap.routine_mode),
     toolset: toToolset(snap.toolset),
+    tools: snap.tools ?? [],
     draft: toPlan(snap.draft),
   };
 }

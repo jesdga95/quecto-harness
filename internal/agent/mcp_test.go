@@ -151,7 +151,7 @@ func TestMCPPlanModeRunsReadOnlyServersOnly(t *testing.T) {
 	if !ro.InMode("mcp__b__y") {
 		t.Fatal("execute mode should run every MCP tool")
 	}
-	if tools.InSet(config.ToolsetMinimal, "mcp__a__x") || len(tools.Schemas(tools.Offer{Set: config.ToolsetMinimal, MCP: ro.MCP})) != 5 {
+	if tools.InSet(config.ToolsetMinimal, nil, "mcp__a__x") || len(tools.Schemas(tools.Offer{Set: config.ToolsetMinimal, MCP: ro.MCP})) != 5 {
 		t.Fatal("the minimal toolset should carry no MCP tool")
 	}
 	if !readsOnly(ro, "mcp__a__x") || readsOnly(ro, "mcp__b__y") {

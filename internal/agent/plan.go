@@ -40,7 +40,7 @@ func (e *Engine) SetMode(id string, mode config.WorkMode) error {
 		return err
 	}
 	// Plan mode lives on the plan tools, which the toolset may withhold.
-	if mode == config.WorkPlan && !tools.InSet(s.Toolset, "write_plan") {
+	if mode == config.WorkPlan && !tools.InSet(s.Toolset, s.Tools, "write_plan") {
 		return fmt.Errorf("Plan mode is not available: the toolset is %s, which does not offer the plan tools", s.Toolset)
 	}
 	s.mu.Lock()

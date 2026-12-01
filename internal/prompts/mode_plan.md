@@ -26,7 +26,7 @@ Work out the approach before the steps:
   Use agent 0 alone when the work does not split.
 {{else}}  No other agent is available, so all the work is agent 0's.
 {{end}}  An agent has one entry. Agent 0 may only check what the others write.
-{{if .CanAsk}}- Use ask_user_question when a choice changes the plan and the project does not settle it. Ask before submitting, not inside the plan.
+{{if .Question}}- Use ask_user_question when a choice changes the plan and the project does not settle it. Ask before submitting, not inside the plan.
 - Do not ask where code is or how it works: find out by reading.
 {{end}}
 {{if .CanAsk}}Write the plan with write_plan, a section at a time as you learn it. Every section but open is required, the execution section included.

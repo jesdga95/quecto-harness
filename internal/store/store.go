@@ -211,6 +211,8 @@ type Session struct {
 	// ContextBase is the estimated fixed part of every prompt this model sees.
 	ContextBase *ContextBase `json:"context_base,omitempty"`
 	Todos       []Todo       `json:"todos,omitempty"`
+	// Tools is the pick of a session with a custom toolset.
+	Tools []string `json:"tools,omitempty"`
 	// RoutineMode is the permission mode of a conversation a routine started.
 	RoutineMode config.Mode `json:"routine_mode,omitempty"`
 	// Memory is the notes this conversation was started or compacted with.

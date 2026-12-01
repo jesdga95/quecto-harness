@@ -106,7 +106,7 @@ func readRules(project string) (content, name, note string) {
 // outside the lock, like the image bytes a message carries.
 func (e *Engine) briefFor(ctx context.Context, s *Session, cfg config.Config) brief {
 	s.mu.Lock()
-	parent, mine, mode, project, set := s.Parent, s.AgentID, s.Mode, s.Project, s.Toolset
+	parent, mine, mode, project, set, custom := s.Parent, s.AgentID, s.Mode, s.Project, s.Toolset, s.Tools
 	routine := s.RoutineMode != ""
 	s.mu.Unlock()
 	rules, rulesName, note := readRules(project)
@@ -115,13 +115,13 @@ func (e *Engine) briefFor(ctx context.Context, s *Session, cfg config.Config) br
 	if parent != "" {
 		// A subagent hands work to nobody and asks nobody, but it still
 		// searches: research delegated down is what web_search is for.
-		b.offer = tools.Offer{Set: set, Mode: mode, Message: true, Search: cfg.Search.Enabled()}
+		b.offer = tools.Offer{Set: set, Custom: custom, Mode: mode, Message: true, Search: cfg.Search.Enabled()}
 		b.offer.MCP = e.mcpTools(ctx, s, project, set)
 		b.launcher = parent
 		return b
 	}
 	// A routine's own run does not schedule more.
-	b.offer = tools.Offer{Set: set, Mode: mode, Ask: true, Message: true, Search: cfg.Search.Enabled(), Schedule: !routine}
+	b.offer = tools.Offer{Set: set, Custom: custom, Mode: mode, Ask: true, Message: true, Search: cfg.Search.Enabled(), Schedule: !routine}
 	b.offer.MCP = e.mcpTools(ctx, s, project, set)
 	me, _ := cfg.AgentByID(mine)
 	// What is named is what the caller may hand work to, so a list that names
@@ -174,7 +174,7 @@ func (e *Engine) planSlots(s *Session) int {
 // out is said once in the transcript, the way a rules file that cannot be read
 // is, and said again only when the reason changes.
 func (e *Engine) mcpTools(ctx context.Context, s *Session, project string, set config.Toolset) []mcp.Offered {
-	if e.mcp == nil || !tools.InSet(set, mcp.WirePrefix) {
+	if e.mcp == nil || !tools.InSet(set, nil, mcp.WirePrefix) {
 		return nil
 	}
 	offered, notes := e.mcp.Tools(ctx, project)
@@ -422,7 +422,7 @@ func (e *Engine) startAgent(s *Session, call llm.ToolCall, waiter chan string) (
 	// A subagent keeps its launcher's toolset, so it is never sent a tool the
 	// launcher was not.
 	child := newSession(store.NewID(), project, target.ID, target.Model, s.Toolset)
-	child.Parent = s.ID
+	child.Parent, child.Tools = s.ID, s.Tools
 	// A subagent works in the mode of the session that launched it, so a
 	// planner's researcher changes no files either.
 	child.Mode = mode

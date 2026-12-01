@@ -29,7 +29,7 @@
     send,
     stop,
     answerNow,
-    toolset,
+    offersPlan,
     cancelSteerEdit,
     saveSteerEdit,
   } from "../state/app.svelte";
@@ -347,7 +347,7 @@
     // Shift and Tab moves between planning and carrying out, where the
     // toolset offers the plan tools.
     if (event.key === "Tab" && event.shiftKey) {
-      if (toolset() === "full") {
+      if (offersPlan()) {
         event.preventDefault();
         void setWorkMode(app.workMode === "plan" ? "execute" : "plan");
       }
@@ -498,7 +498,7 @@
 
       <div class="mt-2.5 flex items-center gap-1.5">
         <AddMenu up onattach={attach} canAttach={!disabled && files.length < maxFiles} />
-        {#if toolset() === "full"}
+        {#if offersPlan()}
           <ModeChip />
         {/if}
         <PermissionChip />

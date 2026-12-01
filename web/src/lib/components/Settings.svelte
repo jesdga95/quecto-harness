@@ -55,6 +55,7 @@
       agent: "",
       permissions: "ask",
       toolset: "full",
+      tools: [],
       compact_at: 0.8,
       max_tool_calls: 50,
       subagent_wait: false,
@@ -137,6 +138,7 @@
     "listen",
     "permissions",
     "toolset",
+    "tools",
     "compact_at",
     "shell",
     "command_timeout_s",
@@ -151,7 +153,7 @@
   function configPatch(): Partial<Config> {
     const patch: Record<string, unknown> = {};
     for (const field of CONFIG_FIELDS) {
-      if (stored.config[field] !== draft.config[field]) patch[field] = draft.config[field];
+      if (JSON.stringify(stored.config[field]) !== JSON.stringify(draft.config[field])) patch[field] = draft.config[field];
     }
     return patch as Partial<Config>;
   }

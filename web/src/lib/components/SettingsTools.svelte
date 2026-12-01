@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Config, Toolset, ToolSpec } from "../api";
+  import type { Config, Toolset } from "../api";
   import { app, loadMcp, loadToolDebug } from "../state/app.svelte";
   import OptionPicker from "./OptionPicker.svelte";
 
@@ -13,14 +13,12 @@
     onmanage: () => void;
   } = $props();
 
-  const MODES: { value: Toolset; label: string; hint: string }[] = [
-    { value: "full", label: "Full", hint: "Every tool the harness ships with. Nothing is held back." },
-    {
-      value: "minimal",
-      label: "Minimal",
-      hint: "Reads and edits files, runs commands. No web, no delegation, no plans.",
-    },
-  ];
+  const PRESETS = [
+    { value: "full", label: "Full", hint: "Every tool the harness ships with." },
+    { value: "minimal", label: "Minimal", hint: "Reads and edits files, runs commands." },
+    { value: "readonly", label: "Read only", hint: "Looks around and asks. Changes nothing." },
+  ] as const;
+  const CUSTOM = { value: "custom", label: "Custom", hint: "Your own pick." } as const;
 
   // A read of the harness, fetched on each visit. The last answer stays drawn
   // while the new one is in flight.
@@ -35,13 +33,32 @@
   });
 
   const data = $derived(app.toolDebug);
-  const sentNames = $derived(data?.sent[config.toolset] ?? []);
-  const sentSpecs = $derived(
-    sentNames
-      .map((n) => data?.tools.find((t) => t.name === n))
-      .filter((t): t is ToolSpec => t !== undefined),
+  const on = $derived(
+    new Set(config.toolset === "custom" ? config.tools : (data?.sent[config.toolset] ?? [])),
   );
-  const total = $derived(data?.tools.length ?? 0);
+  const tokens = $derived(data?.tools.reduce((n, s) => n + (on.has(s.name) ? s.tokens : 0), 0) ?? 0);
+  // Custom is listed once there is a pick to go back to.
+  const options = $derived(
+    config.toolset === "custom" || config.tools.length > 0 ? [...PRESETS, CUSTOM] : [...PRESETS],
+  );
+
+  function partners(name: string): string[] {
+    return data?.linked.find((group) => group.includes(name)) ?? [name];
+  }
+
+  // A pick that matches a preset is that preset. The last tool stays on.
+  function toggle(name: string, wanted: boolean) {
+    if (!data) return;
+    const next = new Set(on);
+    for (const n of partners(name)) wanted ? next.add(n) : next.delete(n);
+    if (next.size === 0) return;
+    const same = PRESETS.find((p) => {
+      const list = data.sent[p.value];
+      return list.length === next.size && list.every((n) => next.has(n));
+    });
+    if (same) onchange({ toolset: same.value });
+    else onchange({ toolset: "custom", tools: data.tools.map((s) => s.name).filter((n) => next.has(n)) });
+  }
 
   export function flush() {}
 </script>
@@ -58,16 +75,16 @@
 
 <div class="field-card">
   <div class="flex flex-col gap-1.5">
-    <h4 class="field-head">Harness mode</h4>
+    <h4 class="field-head">Preset</h4>
     <span class="text-[11.5px] text-muted">
       Which tools the model can reach for. Applies to new sessions: a session keeps the tools it was
       started with.
     </span>
     <OptionPicker
       value={config.toolset}
-      options={MODES}
-      onpick={(m: Toolset) => onchange({ toolset: m })}
-      label="Harness mode"
+      {options}
+      onpick={(toolset: Toolset) => onchange({ toolset })}
+      label="Preset"
     />
   </div>
 </div>
@@ -80,12 +97,15 @@
   <div class="field-card debug-card">
     <div class="flex items-center justify-between gap-3">
       <h4 class="field-head">What a turn sends</h4>
-      <span class="text-[11.5px] text-muted">{sentNames.length} of {total} tools</span>
+      <span class="text-[11.5px] text-muted">
+        {on.size} of {data.tools.length} tools · about {(tokens / 1000).toFixed(1)}k tokens
+      </span>
     </div>
     <span class="text-[11.5px] text-muted">In the order the model sees them. Open a card for its parameters.</span>
 
-    {#each sentSpecs as spec (spec.name)}
-      <details class="tool-card">
+    {#each data.tools as spec (spec.name)}
+      {@const group = partners(spec.name)}
+      <details class="tool-card" class:is-off={!on.has(spec.name)}>
         <summary>
           <svg class="chev" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
             <path
@@ -99,10 +119,23 @@
           </svg>
           <span class="tool-name mono">{spec.name}</span>
           <span class="tool-params">
-            {spec.params.length} {spec.params.length === 1 ? "parameter" : "parameters"}
+            {spec.params.length} {spec.params.length === 1 ? "parameter" : "parameters"} · {spec.tokens} tokens
           </span>
+          <input
+            class="switch"
+            type="checkbox"
+            aria-label={spec.name}
+            checked={on.has(spec.name)}
+            onchange={(e) => {
+              toggle(spec.name, e.currentTarget.checked);
+              e.currentTarget.checked = on.has(spec.name);
+            }}
+          />
         </summary>
         <div class="tool-body">
+          {#if group.length > 1}
+            <p class="tool-desc">Switches together with {group.filter((n) => n !== spec.name).join(", ")}.</p>
+          {/if}
           <p class="tool-desc">{spec.description}</p>
           {#if spec.params.length > 0}
             <table class="param-table">
@@ -176,6 +209,10 @@
   .tool-name {
     font-size: 13px;
     font-weight: 500;
+  }
+  .is-off .tool-name {
+    color: var(--text-2);
+    font-weight: 400;
   }
   .tool-params {
     margin-left: auto;

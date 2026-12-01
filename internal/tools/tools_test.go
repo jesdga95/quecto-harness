@@ -1367,10 +1367,10 @@ func TestTheToolsetWithholdsItsTools(t *testing.T) {
 	if full.InMode("write_plan") || !full.InSet("read") {
 		t.Errorf("full offer: write_plan in mode %v, read in set %v", full.InMode("write_plan"), full.InSet("read"))
 	}
-	if !InSet(config.ToolsetFull, "send_message") {
+	if !InSet(config.ToolsetFull, nil, "send_message") {
 		t.Error("InSet answered against the wrong list")
 	}
-	if !InSet("", "grep") {
+	if !InSet("", nil, "grep") {
 		t.Error("an empty set withheld the full toolset")
 	}
 }
@@ -1599,5 +1599,21 @@ func TestReadAttachmentMedia(t *testing.T) {
 	}
 	if _, err := ReadAttachment(write("archive.zip", zip)); err == nil {
 		t.Error("a zip was attached")
+	}
+}
+
+// A custom toolset offers what was picked, with the partners of linked tools,
+// in the order tools are sent.
+func TestPick(t *testing.T) {
+	got, err := Pick([]string{"bash", "read"})
+	if err != nil || !slices.Equal(got, []string{"read", "bash", "processes"}) {
+		t.Fatalf("Pick = %v, %v", got, err)
+	}
+	o := Offer{Set: config.ToolsetCustom, Custom: got, Mode: config.WorkExecute}
+	if !slices.Equal(Names(o), got) || o.InSet("write") {
+		t.Errorf("offer sends %v", Names(o))
+	}
+	if _, err := Pick([]string{"teleport"}); err == nil {
+		t.Error("an unknown tool was accepted")
 	}
 }

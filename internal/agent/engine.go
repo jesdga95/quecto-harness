@@ -337,7 +337,11 @@ func (e *Engine) Create(project string) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := newSession(store.NewID(), project, a.ID, a.Model, e.cfg.Config().Toolset)
+	cfg := e.cfg.Config()
+	s := newSession(store.NewID(), project, a.ID, a.Model, cfg.Toolset)
+	if cfg.Toolset == config.ToolsetCustom {
+		s.Tools = slices.Clone(cfg.Tools)
+	}
 	e.mu.Lock()
 	e.live[s.ID] = s
 	e.mu.Unlock()

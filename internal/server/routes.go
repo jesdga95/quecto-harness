@@ -53,23 +53,24 @@ func (p *patch[T]) UnmarshalJSON(b []byte) error {
 }
 
 type configJSON struct {
-	Agent            string  `json:"agent"`
-	Permissions      string  `json:"permissions"`
-	Toolset          string  `json:"toolset"`
-	CompactAt        float64 `json:"compact_at"`
-	Shell            string  `json:"shell"`
-	CommandTimeoutS  int     `json:"command_timeout_s"`
-	BackgroundAfterS int     `json:"background_after_s"`
-	OutputLimitBytes int     `json:"output_limit_bytes"`
-	MaxToolCalls     int     `json:"max_tool_calls"`
-	SubagentWait     bool    `json:"subagent_wait"`
-	Listen           string  `json:"listen"`
-	Note             string  `json:"note,omitempty"`
+	Agent            string   `json:"agent"`
+	Permissions      string   `json:"permissions"`
+	Toolset          string   `json:"toolset"`
+	Tools            []string `json:"tools"`
+	CompactAt        float64  `json:"compact_at"`
+	Shell            string   `json:"shell"`
+	CommandTimeoutS  int      `json:"command_timeout_s"`
+	BackgroundAfterS int      `json:"background_after_s"`
+	OutputLimitBytes int      `json:"output_limit_bytes"`
+	MaxToolCalls     int      `json:"max_tool_calls"`
+	SubagentWait     bool     `json:"subagent_wait"`
+	Listen           string   `json:"listen"`
+	Note             string   `json:"note,omitempty"`
 }
 
 func toConfigJSON(c config.Config) configJSON {
 	return configJSON{
-		Agent: c.AgentID, Permissions: string(c.Mode), Toolset: string(c.Toolset), CompactAt: c.CompactAt,
+		Agent: c.AgentID, Permissions: string(c.Mode), Toolset: string(c.Toolset), Tools: orEmpty(c.Tools), CompactAt: c.CompactAt,
 		Shell: c.Shell, CommandTimeoutS: int(c.CommandTimeout / time.Second),
 		BackgroundAfterS: int(c.BackgroundAfter / time.Second),
 		OutputLimitBytes: c.OutputLimitBytes, MaxToolCalls: c.MaxToolCalls, SubagentWait: c.SubagentWait, Listen: c.Listen,
@@ -482,7 +483,7 @@ func (s *Server) getSession(w http.ResponseWriter, r *http.Request) {
 	}
 	body := map[string]any{
 		"id": doc.ID, "project": doc.Project, "model": doc.Model, "parent": doc.Parent,
-		"updated": doc.Updated, "mode": string(doc.Mode), "effort": string(doc.Effort), "routine_mode": string(doc.RoutineMode), "toolset": string(doc.Toolset), "plan": doc.Plan, "draft": doc.Draft,
+		"updated": doc.Updated, "mode": string(doc.Mode), "effort": string(doc.Effort), "routine_mode": string(doc.RoutineMode), "toolset": string(doc.Toolset), "tools": orEmpty(doc.Tools), "plan": doc.Plan, "draft": doc.Draft,
 		// A subagent run is reachable only from the transcript that launched
 		// it, so a launcher carries the list of what it launched.
 		"children": s.children(doc.ID),
@@ -1066,7 +1067,7 @@ func (s *Server) getTools(w http.ResponseWriter, r *http.Request) {
 	}
 	sent := map[string][]string{}
 	rendered := map[string]string{}
-	for _, set := range []config.Toolset{config.ToolsetFull, config.ToolsetMinimal} {
+	for _, set := range []config.Toolset{config.ToolsetFull, config.ToolsetMinimal, config.ToolsetReadOnly} {
 		names := tools.Names(offer(set))
 		sent[string(set)] = names
 		rendered[string(set)] = prompts.System(prompts.SystemVars{
@@ -1084,10 +1085,12 @@ func (s *Server) getTools(w http.ResponseWriter, r *http.Request) {
 		Tools   []tools.ToolDebug   `json:"tools"`
 		Sent    map[string][]string `json:"sent"`
 		Prompts map[string]string   `json:"prompts"`
+		Linked  [][]string          `json:"linked"`
 	}{
 		Tools:   tools.DebugTools(offer(config.ToolsetFull)),
 		Sent:    sent,
 		Prompts: rendered,
+		Linked:  tools.Linked(),
 	})
 }
 
@@ -1095,6 +1098,7 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Permissions      *string  `json:"permissions"`
 		Toolset          *string  `json:"toolset"`
+		Tools            []string `json:"tools"`
 		CompactAt        *float64 `json:"compact_at"`
 		Shell            *string  `json:"shell"`
 		CommandTimeoutS  *int     `json:"command_timeout_s"`
@@ -1124,12 +1128,28 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	before := s.cfg.Config()
+	var picked []string
+	if body.Tools != nil {
+		var err error
+		if picked, err = tools.Pick(body.Tools); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	if body.Toolset != nil && config.Toolset(*body.Toolset) == config.ToolsetCustom &&
+		len(picked) == 0 && (body.Tools != nil || len(before.Tools) == 0) {
+		writeError(w, http.StatusBadRequest, "Turn on at least one tool")
+		return
+	}
 	cfg, err := s.cfg.Update(func(c *config.Config) {
 		if body.Permissions != nil {
 			c.Mode = config.Mode(*body.Permissions)
 		}
 		if body.Toolset != nil {
 			c.Toolset = config.Toolset(*body.Toolset)
+		}
+		if len(picked) > 0 {
+			c.Tools = picked
 		}
 		if body.CompactAt != nil {
 			c.CompactAt = *body.CompactAt

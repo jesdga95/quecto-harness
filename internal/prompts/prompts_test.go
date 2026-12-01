@@ -342,11 +342,11 @@ func TestPlanModeRulesAreAMessage(t *testing.T) {
 	if strings.Contains(sys, "plan mode") {
 		t.Errorf("the system prompt speaks of plan mode: %q", sys)
 	}
-	rules := ModePlan(true, false, 1)
+	rules := ModePlan(true, true, false, 1)
 	if !strings.Contains(rules, "plan mode") || !strings.Contains(rules, "exit_plan_mode") || !strings.Contains(rules, "write_plan") {
 		t.Errorf("the plan rules are missing: %q", rules)
 	}
-	child := ModePlan(false, false, 1)
+	child := ModePlan(false, false, false, 1)
 	if strings.Contains(child, "exit_plan_mode") || strings.Contains(child, "write_plan") {
 		t.Errorf("a subagent in plan mode is told to submit a plan: %q", child)
 	}
@@ -434,11 +434,11 @@ func TestThePromptNamesOnlyTheToolsItSends(t *testing.T) {
 // Every plan assigns its files to agents, and what the prompt says follows how
 // many agents can work at once.
 func TestExecutionSectionFollowsTheSlots(t *testing.T) {
-	alone := ModePlan(true, false, 1)
+	alone := ModePlan(true, true, false, 1)
 	if !strings.Contains(alone, "all the work is agent 0's") || strings.Contains(alone, "can work at the same time") {
 		t.Errorf("a plan with one slot:\n%s", alone)
 	}
-	three := ModePlan(true, false, 3)
+	three := ModePlan(true, true, false, 3)
 	if !strings.Contains(three, "Agents 1 to 2 can work at the same time") || !strings.Contains(three, "up to 3 agents") {
 		t.Errorf("a plan with three slots:\n%s", three)
 	}

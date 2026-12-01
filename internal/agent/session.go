@@ -54,6 +54,8 @@ type Session struct {
 	Effort config.Effort
 	// Toolset is fixed at creation and never written after.
 	Toolset config.Toolset
+	// Tools is the pick of a custom toolset, fixed with it.
+	Tools []string
 	// Plan is the last plan the user approved, which execute mode carries in
 	// its system prompt.
 	Plan *store.Plan
@@ -201,7 +203,7 @@ func newSession(id, project, agentID, model string, set config.Toolset) *Session
 func fromDoc(d *store.Session) *Session {
 	return &Session{
 		ID: d.ID, Project: d.Project, AgentID: d.Agent, Parent: d.Parent, Model: d.Model,
-		Mode: d.Mode, Effort: d.Effort, Toolset: d.Toolset, Plan: d.Plan, Draft: d.Draft,
+		Mode: d.Mode, Effort: d.Effort, Toolset: d.Toolset, Tools: d.Tools, Plan: d.Plan, Draft: d.Draft,
 		Created: d.Created, Updated: d.Updated, Title: d.Title, Named: d.Named,
 		Entries:     append([]store.Entry(nil), d.Entries...),
 		NCtx:        d.NCtx,
@@ -248,7 +250,7 @@ func (s *Session) doc() *store.Session {
 	}
 	return &store.Session{
 		ID: s.ID, Project: s.Project, Agent: s.AgentID, Parent: s.Parent,
-		Model: s.Model, Mode: s.Mode, Effort: s.Effort, Toolset: s.Toolset, Plan: copyPlan(s.Plan), Draft: copyPlan(s.Draft), Title: s.Title, Named: s.Named,
+		Model: s.Model, Mode: s.Mode, Effort: s.Effort, Toolset: s.Toolset, Tools: s.Tools, Plan: copyPlan(s.Plan), Draft: copyPlan(s.Draft), Title: s.Title, Named: s.Named,
 		Created: s.Created, Updated: s.Updated,
 		NCtx: s.NCtx, NCtxSource: s.NCtxSource,
 		Compactions: s.Compactions, ContextBase: s.ContextBase,
@@ -687,7 +689,7 @@ func (s *Session) systemMessage(a config.Agent, osName, date string, b brief) ll
 	names := tools.Names(b.offer)
 	content := prompts.System(prompts.SystemVars{
 		Project: s.Project, OS: osName, Date: date,
-		CanAsk: b.offer.Ask, CanMessage: b.offer.Message, CanSearch: b.offer.Search,
+		CanAsk: b.offer.Ask, CanMessage: b.offer.Message, CanSearch: b.offer.Sends("web_search"),
 		Agents: b.agents, SubagentWait: b.subagentWait, Launcher: b.launcher,
 		Rules: b.rules, RulesName: b.rulesName,
 		Instructions: a.Instructions,
@@ -815,7 +817,7 @@ func entryMode(e store.Entry) config.WorkMode {
 // modeRules is what the first message sent in a mode carries in front of it.
 func modeRules(m config.WorkMode, b brief) string {
 	if m == config.WorkPlan {
-		return prompts.ModePlan(b.offer.Ask, b.offer.Search, b.slots())
+		return prompts.ModePlan(b.offer.Ask, b.offer.Sends("ask_user_question"), b.offer.Sends("web_search"), b.slots())
 	}
 	return prompts.ModeExecute()
 }

@@ -202,15 +202,15 @@ func PlanCarried(plan string) string {
 }
 
 // ModePlan is plan mode's rules, carried in the first message sent in it.
-// canAsk and canSearch say whether ask_user_question, write_plan and
-// exit_plan_mode, and web_search, are offered. slots is how many agents the
+// canAsk says the session answers to a person, so it writes a plan;
+// question and canSearch say whether ask_user_question and web_search are sent. slots is how many agents the
 // plan may use at once, the planner being agent 0.
-func ModePlan(canAsk, canSearch bool, slots int) string {
+func ModePlan(canAsk, question, canSearch bool, slots int) string {
 	var b strings.Builder
 	v := struct {
-		CanAsk, CanSearch bool
-		Slots, Last       int
-	}{canAsk, canSearch, slots, slots - 1}
+		CanAsk, Question, CanSearch bool
+		Slots, Last                 int
+	}{canAsk, question, canSearch, slots, slots - 1}
 	if err := modePlanTmpl.Execute(&b, v); err != nil {
 		panic("prompts: render mode_plan.md: " + err.Error())
 	}

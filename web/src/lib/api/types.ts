@@ -129,7 +129,7 @@ export interface Probe {
 export type PermMode = "ask" | "allowlist" | "full";
 
 /** Which tools the harness offers a turn, for every session. */
-export type Toolset = "full" | "minimal";
+export type Toolset = "full" | "minimal" | "readonly" | "custom";
 
 /** One argument a tool takes, as the settings pane lists it. */
 export interface ToolParam {
@@ -142,6 +142,8 @@ export interface ToolParam {
 
 /** One tool with its parameters, as the settings pane lists it. */
 export interface ToolSpec {
+  /** About what the definition adds to a request. */
+  tokens: number;
   name: string;
   description: string;
   params: ToolParam[];
@@ -151,8 +153,10 @@ export interface ToolSpec {
     toolset sends, and the system prompt each one renders. */
 export interface ToolsetDebug {
   tools: ToolSpec[];
-  sent: Record<Toolset, string[]>;
-  prompts: Record<Toolset, string>;
+  sent: Record<Exclude<Toolset, "custom">, string[]>;
+  prompts: Record<Exclude<Toolset, "custom">, string>;
+  /** Groups of tools a toolset takes or leaves together. */
+  linked: string[][];
 }
 
 export interface Config {
@@ -161,6 +165,8 @@ export interface Config {
   agent: string;
   permissions: PermMode;
   toolset: Toolset;
+  /** The person's own pick, read when toolset is custom. */
+  tools: string[];
   compact_at: number;
   /** Tool calls one turn may make. Zero is no limit. */
   max_tool_calls: number;
@@ -798,6 +804,8 @@ export interface Transcript {
   /** The toolset the session was created with, which every turn of it is
       offered. */
   toolset: Toolset;
+  /** The pick of a custom toolset. */
+  tools?: string[];
   /** The plan being written, or the one last approved. */
   draft: Plan | null;
 }
