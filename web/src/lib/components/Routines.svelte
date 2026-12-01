@@ -226,13 +226,13 @@
         </div>
 
         {#if stored}
-          <div class="field-card">
+          <div class="field-card !gap-1.5 !pb-2">
             <h4 class="field-head">Runs</h4>
-            <ul class="flex flex-col divide-y divide-hair">
+            <ul class="-mx-2 flex flex-col">
               {#each stored.runs as run (run.at)}
                 <li>
                   <button
-                    class="flex min-h-10 w-full items-center justify-between gap-4 text-left text-[13px]"
+                    class="flex min-h-[34px] w-full items-center justify-between gap-4 rounded-[10px] px-2 text-left text-[13px] enabled:hover:bg-(--surface-2)"
                     disabled={!run.session}
                     onclick={() => open(run)}
                   >
