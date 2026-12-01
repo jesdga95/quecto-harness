@@ -88,7 +88,11 @@ func TestRunDue(t *testing.T) {
 
 func TestCheck(t *testing.T) {
 	r := Routine{Name: "n", Prompt: "p", Repeat: RepeatDaily, Time: "09:00", Mode: config.ModeFull}
+	if err := r.Check(); err != nil {
+		t.Fatalf("full auto was refused: %v", err)
+	}
+	r.Mode = "other"
 	if r.Check() == nil {
-		t.Fatal("full auto was accepted")
+		t.Fatal("an unknown mode was accepted")
 	}
 }

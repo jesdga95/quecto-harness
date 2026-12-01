@@ -308,7 +308,7 @@ func buildSchemas() []llm.Tool {
 					"time":     map[string]any{"type": "string"},
 					"day":      map[string]any{"type": "string"},
 					"date":     map[string]any{"type": "string"},
-					"mode":     map[string]any{"type": "string", "enum": []string{"ask", "allowlist"}},
+					"mode":     map[string]any{"type": "string", "enum": []string{"ask", "allowlist", "full"}},
 					"catch_up": map[string]any{"type": "boolean"},
 				},
 				"required":             []string{"name", "prompt", "repeat", "time"},

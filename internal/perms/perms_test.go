@@ -68,7 +68,8 @@ func TestEvaluateMatrix(t *testing.T) {
 		{"remember", "a note", config.ModeFull, ActionAllow},
 		{"remember", "a note", config.ModeAllowlist, ActionPrompt},
 		{"remember", "a note", config.ModeAsk, ActionPrompt},
-		{"schedule", "a routine", config.ModeFull, ActionPrompt},
+		{"schedule", "a routine", config.ModeFull, ActionAllow},
+		{"schedule", "a routine", config.ModeAllowlist, ActionPrompt},
 	}
 	for _, tc := range cases {
 		if got := b.Evaluate("/proj", tc.tool, tc.command, "", false, tc.mode); got != tc.want {

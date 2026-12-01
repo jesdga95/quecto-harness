@@ -5,10 +5,11 @@
   import Plus from "phosphor-svelte/lib/PlusIcon";
   import { untrack } from "svelte";
   import type { Routine, RoutineDraft, RoutineRun } from "../api";
-  import { app, deleteRoutine, loadRoutines, runRoutine, saveRoutine, selectSession } from "../state/app.svelte";
+  import { app, confirmFullAuto, deleteRoutine, loadRoutines, runRoutine, saveRoutine, selectSession } from "../state/app.svelte";
   import { confirm } from "../state/confirm.svelte";
   import OptionPicker from "./OptionPicker.svelte";
   import SplitDialog from "./SplitDialog.svelte";
+  import TimeField from "../ui/TimeField.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -24,6 +25,7 @@
   const MODES: { value: RoutineDraft["mode"]; label: string; hint: string }[] = [
     { value: "ask", label: "Ask", hint: "Every command and change is asked." },
     { value: "allowlist", label: "Allowlist", hint: "Writes and allowed commands run." },
+    { value: "full", label: "Full auto", hint: "Everything runs, unreviewed." },
   ];
 
   let draft = $state<RoutineDraft | null>(null);
@@ -70,6 +72,11 @@
 
   function edit(patch: Partial<RoutineDraft>) {
     if (draft) draft = { ...draft, ...patch };
+  }
+
+  async function pickMode(mode: RoutineDraft["mode"]) {
+    if (mode === "full" && draft?.mode !== "full" && !(await confirmFullAuto("It applies to every run of this routine."))) return;
+    edit({ mode });
   }
 
   async function act(work: () => Promise<void>) {
@@ -189,10 +196,10 @@
               <span class="label">Repeats</span>
               <OptionPicker label="Repeats" value={draft.repeat} options={REPEATS} onpick={(repeat) => edit({ repeat })} />
             </div>
-            <label class="flex flex-col gap-1.5">
+            <div class="flex min-w-0 flex-col gap-1.5">
               <span class="label">Time</span>
-              <input class="input num" placeholder="09:00" value={draft.time} oninput={(e) => edit({ time: e.currentTarget.value.trim() })} />
-            </label>
+              <TimeField label="Time" value={draft.time} onchange={(time) => edit({ time })} />
+            </div>
             {#if draft.repeat === "weekly"}
               <div class="flex min-w-0 flex-col gap-1.5">
                 <span class="label">Day</span>
@@ -214,7 +221,7 @@
           </label>
           <div class="flex flex-col gap-1.5">
             <span class="label">Permissions</span>
-            <OptionPicker label="Permissions" value={draft.mode} options={MODES} onpick={(mode) => edit({ mode })} />
+            <OptionPicker label="Permissions" value={draft.mode} options={MODES} onpick={pickMode} />
           </div>
         </div>
 

@@ -44,7 +44,7 @@ type Routine struct {
 	Time string       `json:"time"`
 	Day  time.Weekday `json:"day"`
 	Date string       `json:"date,omitempty"`
-	// Mode is ask or allowlist. A run never has full auto.
+	// Mode is the permission mode a run works in.
 	Mode    config.Mode `json:"mode"`
 	Enabled bool        `json:"enabled"`
 	CatchUp bool        `json:"catch_up"`
@@ -62,7 +62,7 @@ type Run struct {
 
 // Runner starts a conversation for a routine, and says whether one is busy.
 type Runner interface {
-	RunPrompt(project, title, prompt string, limit config.Mode) (string, error)
+	RunPrompt(project, title, prompt string, mode config.Mode) (string, error)
 	Running(session string) bool
 }
 
@@ -100,8 +100,8 @@ func (r *Routine) Check() error {
 	if r.Mode == "" {
 		r.Mode = config.ModeAsk
 	}
-	if r.Mode != config.ModeAsk && r.Mode != config.ModeAllowlist {
-		return errors.New("Permissions must be ask or allowlist")
+	if r.Mode != config.ModeAsk && r.Mode != config.ModeAllowlist && r.Mode != config.ModeFull {
+		return errors.New("Permissions must be ask, allowlist or full")
 	}
 	if _, err := time.Parse("15:04", r.Time); err != nil {
 		return errors.New("Give the time as HH:MM, such as 09:00")

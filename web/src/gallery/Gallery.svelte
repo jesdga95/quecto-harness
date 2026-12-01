@@ -11,6 +11,9 @@
   import Button from "../lib/ui/Button.svelte";
   import IconButton from "../lib/ui/IconButton.svelte";
   import TextField from "../lib/ui/TextField.svelte";
+  import TimeField from "../lib/ui/TimeField.svelte";
+
+  let time = $state("09:00");
 
   const STATES = [
     { name: "Rest", cls: "", off: false },
@@ -122,6 +125,11 @@
       <TextField placeholder="Add a note" aria-label="Add a note" />
       <Button>Add</Button>
     </div>
+  </section>
+
+  <section class="field-card">
+    <h2 class="field-head">Time field</h2>
+    <TimeField label="Time" value={time} onchange={(v) => (time = v)} />
   </section>
 
   <section class="field-card">

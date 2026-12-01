@@ -1362,7 +1362,9 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 	clock.agent, clock.model = a.Name, a.Model
 	cfg := e.cfg.Config()
 	s.mu.Lock()
-	cfg.Mode = limitMode(cfg.Mode, s.Limit)
+	if s.RoutineMode != "" {
+		cfg.Mode = s.RoutineMode
+	}
 	s.mu.Unlock()
 	// The agent, the settings and the capabilities are read once and hold for
 	// the whole turn, and so does the backend they resolve to. All of them

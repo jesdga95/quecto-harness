@@ -15,15 +15,14 @@ import (
 // SetRoutines gives the schedule tool somewhere to save.
 func (e *Engine) SetRoutines(r *routines.Store) { e.routines = r }
 
-// RunPrompt starts a conversation for a routine. limit caps its permission
-// mode for as long as the conversation exists.
-func (e *Engine) RunPrompt(project, title, prompt string, limit config.Mode) (string, error) {
+// RunPrompt starts a conversation for a routine, which works in mode.
+func (e *Engine) RunPrompt(project, title, prompt string, mode config.Mode) (string, error) {
 	s, err := e.Create(project)
 	if err != nil {
 		return "", err
 	}
 	s.mu.Lock()
-	s.Limit, s.Title, s.Named = limit, store.Title(title), true
+	s.RoutineMode, s.Title, s.Named = mode, store.Title(title), true
 	s.mu.Unlock()
 	if _, err := e.deliver(s, prompt, nil); err != nil {
 		return s.ID, err
@@ -32,21 +31,29 @@ func (e *Engine) RunPrompt(project, title, prompt string, limit config.Mode) (st
 	return s.ID, nil
 }
 
+// SetRoutineMode changes the mode of a conversation a routine started. Any
+// other conversation follows the global one.
+func (e *Engine) SetRoutineMode(id string, mode config.Mode) error {
+	s, err := e.Get(id)
+	if err != nil {
+		return err
+	}
+	if mode != config.ModeAsk && mode != config.ModeAllowlist && mode != config.ModeFull {
+		return errors.New("Permissions must be ask, allowlist or full")
+	}
+	s.mu.Lock()
+	if s.RoutineMode == "" {
+		s.mu.Unlock()
+		return errors.New("This conversation follows the global permissions")
+	}
+	s.RoutineMode = mode
+	s.mu.Unlock()
+	e.save(s)
+	return nil
+}
+
 // Running reports whether a conversation has a turn under way.
 func (e *Engine) Running(session string) bool { return e.LiveState(session) != StateIdle }
-
-// limitMode is the stricter of the global mode and a conversation's limit.
-func limitMode(mode, limit config.Mode) config.Mode {
-	switch {
-	case limit == "" || mode == config.ModeAsk:
-		return mode
-	case mode == config.ModeFull:
-		return limit
-	case limit == config.ModeAsk:
-		return limit
-	}
-	return mode
-}
 
 // scheduled reads a schedule call into the routine it proposes.
 func scheduled(a tools.ScheduleArgs) (routines.Routine, error) {
@@ -73,11 +80,13 @@ func scheduled(a tools.ScheduleArgs) (routines.Routine, error) {
 func proposal(r routines.Routine) string {
 	when := map[string]string{routines.RepeatDaily: "Every day", routines.RepeatWeekdays: "Weekdays",
 		routines.RepeatWeekly: "Every " + r.Day.String(), routines.RepeatOnce: "Once on " + r.Date}[r.Repeat]
-	mode := "Ask"
-	if r.Mode == config.ModeAllowlist {
-		mode = "Allowlist"
+	mode := map[config.Mode]string{config.ModeAsk: "Ask", config.ModeAllowlist: "Allowlist",
+		config.ModeFull: "Full auto"}[r.Mode]
+	at := r.Time
+	if t, err := time.Parse("15:04", r.Time); err == nil {
+		at = t.Format("3:04 PM")
 	}
-	return fmt.Sprintf("%s · %s at %s · %s\n\n%s", r.Name, when, r.Time, mode, r.Prompt)
+	return fmt.Sprintf("%s · %s at %s · %s\n\n%s", r.Name, when, at, mode, r.Prompt)
 }
 
 // createRoutine saves an approved proposal in the conversation's project.

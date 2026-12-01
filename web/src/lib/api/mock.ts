@@ -1,6 +1,7 @@
 import type {
   Agent,
   Effort,
+  PermMode,
   AgentPatch,
   Answer,
   Attached,
@@ -971,6 +972,12 @@ export class MockApi implements HarnessApi {
     await this.tick();
     const t = this.transcripts.get(id);
     if (t) t.effort = effort;
+  }
+
+  async setRoutineMode(id: string, mode: PermMode): Promise<void> {
+    await this.tick();
+    const t = this.transcripts.get(id);
+    if (t) t.routineMode = mode;
   }
 
   async setMode(id: string, mode: WorkMode): Promise<void> {

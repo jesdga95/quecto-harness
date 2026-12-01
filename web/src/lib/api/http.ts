@@ -259,6 +259,7 @@ interface WireSnapshot {
   steers?: WireSteer[] | null;
   mode?: string;
   effort?: string;
+  routine_mode?: string;
   toolset?: string;
   draft?: unknown;
   last_seq?: number;
@@ -1115,6 +1116,7 @@ function toTranscript(snap: WireSnapshot): Transcript {
     waitingSince: Number.isFinite(sent) && sent > 0 ? sent : undefined,
     mode: toWorkMode(snap.mode),
     effort: EFFORTS.find((e) => e === snap.effort) ?? "",
+    routineMode: (["ask", "allowlist", "full"] as const).find((m) => m === snap.routine_mode),
     toolset: toToolset(snap.toolset),
     draft: toPlan(snap.draft),
   };
@@ -1705,6 +1707,10 @@ class HttpApi implements HarnessApi {
   async deleteSession(id: string): Promise<void> {
     await call<unknown>(`/sessions/${encodeURIComponent(id)}`, "DELETE");
     summaries.delete(id);
+  }
+
+  async setRoutineMode(id: string, mode: PermMode): Promise<void> {
+    await call<unknown>(`/sessions/${encodeURIComponent(id)}/permissions`, "PUT", { permissions: mode });
   }
 
   async setEffort(id: string, effort: Effort | ""): Promise<void> {

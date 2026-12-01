@@ -71,8 +71,9 @@ type Session struct {
 	ContextBase *store.ContextBase
 	Compactions int
 	Todos       []store.Todo
-	// Limit caps the permission mode of a conversation a routine started.
-	Limit config.Mode
+	// RoutineMode is the permission mode of a conversation a routine started,
+	// used in place of the global one.
+	RoutineMode config.Mode
 	// Memory is held rather than read each turn, so the prompt prefix stands.
 	Memory []string
 
@@ -209,7 +210,7 @@ func fromDoc(d *store.Session) *Session {
 		Compactions: d.Compactions,
 		Todos:       append([]store.Todo(nil), d.Todos...),
 		Memory:      d.Memory,
-		Limit:       d.Limit,
+		RoutineMode: d.RoutineMode,
 		state:       StateIdle,
 		seen:        tools.NewSeen(),
 	}
@@ -251,10 +252,10 @@ func (s *Session) doc() *store.Session {
 		Created: s.Created, Updated: s.Updated,
 		NCtx: s.NCtx, NCtxSource: s.NCtxSource,
 		Compactions: s.Compactions, ContextBase: s.ContextBase,
-		Todos:   append([]store.Todo(nil), s.Todos...),
-		Memory:  s.Memory,
-		Limit:   s.Limit,
-		Entries: entries,
+		Todos:       append([]store.Todo(nil), s.Todos...),
+		Memory:      s.Memory,
+		RoutineMode: s.RoutineMode,
+		Entries:     entries,
 	}
 }
 

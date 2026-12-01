@@ -792,6 +792,9 @@ export interface Transcript {
   /** The thinking level the session uses in place of its agent's. Empty is
       the agent's own. */
   effort?: Effort | "";
+  /** The permission mode of a conversation a routine started, used in place of
+      the global one. */
+  routineMode?: PermMode;
   /** The toolset the session was created with, which every turn of it is
       offered. */
   toolset: Toolset;
@@ -828,7 +831,7 @@ export interface Routine {
   day: number;
   /** For once, as YYYY-MM-DD. */
   date: string;
-  mode: "ask" | "allowlist";
+  mode: PermMode;
   enabled: boolean;
   catch_up: boolean;
   next: string;
@@ -921,6 +924,8 @@ export interface HarnessApi {
   /** Sets the thinking level the session uses in place of its agent's. Empty
       goes back to the agent's own. */
   setEffort(id: string, effort: Effort | ""): Promise<void>;
+  /** Changes the mode of a conversation a routine started. */
+  setRoutineMode(id: string, mode: PermMode): Promise<void>;
   /** Runs the last message again, with text in place of the words it was sent
       with. The reply to it is discarded. */
   resend(id: string, seq: number, text?: string): Promise<void>;
