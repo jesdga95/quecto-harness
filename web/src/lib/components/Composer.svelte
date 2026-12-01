@@ -344,6 +344,9 @@
   // Enter sends, Shift and Enter makes a line. While the file list is open,
   // the arrows move through it and Enter or Tab takes the one marked.
   function onkeydown(event: KeyboardEvent) {
+    // A key that confirms a character an input method is composing is the
+    // input method's.
+    if (event.isComposing) return;
     // Shift and Tab moves between planning and carrying out, where the
     // toolset offers the plan tools.
     if (event.key === "Tab" && event.shiftKey) {

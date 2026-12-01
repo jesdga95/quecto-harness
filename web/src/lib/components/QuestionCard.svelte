@@ -96,7 +96,7 @@
       placeholder="Or answer in your own words"
       bind:value={typed}
       disabled={!open}
-      onkeydown={(e) => e.key === "Enter" && send(chosen)}
+      onkeydown={(e) => e.key === "Enter" && !e.isComposing && send(chosen)}
     />
     <button
       class="chip chip-brand chip-tall"

@@ -51,7 +51,7 @@
             value={note}
             oninput={(e) => onchange(notes.map((n, j) => (j === i ? e.currentTarget.value : n)))}
             onkeydown={(e) => {
-              if (e.key !== "Enter") return;
+              if (e.key !== "Enter" || e.isComposing) return;
               e.preventDefault();
               e.currentTarget.blur();
             }}
