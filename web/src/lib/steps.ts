@@ -148,7 +148,7 @@ export function stepDesc(item: TranscriptItem, live: boolean, planTitle: string)
     case "send_message":
       return stringArg(item, "text");
     case "remember":
-      return stringArg(item, "note");
+      return (item.args.forget === true ? "Forget: " : "") + stringArg(item, "note");
     case "schedule":
       return stringArg(item, "name");
     default:

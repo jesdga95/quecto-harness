@@ -1345,6 +1345,10 @@
     opacity: 0.55;
     cursor: not-allowed;
   }
+  .note-field {
+    field-sizing: content;
+  }
+
   /* A field with buttons beside it: one height and the field's corners. */
   .field-row {
     display: flex;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import BookmarkSimple from "phosphor-svelte/lib/BookmarkSimpleIcon";
+  import NotePencil from "phosphor-svelte/lib/NotePencilIcon";
   import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
   import FolderOpen from "phosphor-svelte/lib/FolderOpenIcon";
   import MagnifyingGlass from "phosphor-svelte/lib/MagnifyingGlassIcon";
@@ -200,7 +200,7 @@
                 {#if panel.id === "general"}
                   <Sliders size={15} class="shrink-0" />
                 {:else if panel.id === "memory"}
-                  <BookmarkSimple size={15} class="shrink-0" />
+                  <NotePencil size={15} class="shrink-0" />
                 {:else if panel.id === "permissions"}
                   <ShieldCheck size={15} class="shrink-0" />
                 {:else if panel.id === "tools"}

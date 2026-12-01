@@ -1,6 +1,6 @@
 <script lang="ts">
   import Clock from "phosphor-svelte/lib/ClockIcon";
-  import BookmarkSimple from "phosphor-svelte/lib/BookmarkSimpleIcon";
+  import NotePencil from "phosphor-svelte/lib/NotePencilIcon";
   import ArrowSquareOut from "phosphor-svelte/lib/ArrowSquareOutIcon";
   import ArrowsIn from "phosphor-svelte/lib/ArrowsInIcon";
   import Brain from "phosphor-svelte/lib/BrainIcon";
@@ -205,7 +205,7 @@
     {:else if item.kind === "tool" && item.name === "schedule"}
       <Clock />
     {:else if item.kind === "tool" && item.name === "remember"}
-      <BookmarkSimple />
+      <NotePencil />
     {:else if item.kind === "tool" && item.name === "send_message"}
       <PaperPlaneTilt />
     {:else if mcp}

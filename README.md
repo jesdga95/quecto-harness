@@ -72,7 +72,8 @@ Nothing is written into a project folder.
   the first. A query leaves the machine and the call is billed, so in ask mode
   each search is asked.
 - **Memory.** Notes in `~/.quecto-harness/memory.md`, edited in Settings > Memory, start
-  every new conversation. The model can propose one when asked; each is confirmed.
+  every new conversation. The model can add or remove one when asked. Ask and allowlist confirm each; full auto
+  does not.
 - **Routines.** A prompt that runs daily, on weekdays, weekly or once, in the server's
   local time, as a new conversation in a project. Runs ask or use the allowlist, never full
   auto, and happen only while the harness is running.

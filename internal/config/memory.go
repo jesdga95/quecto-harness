@@ -40,6 +40,21 @@ func (s *Store) Remember(note string) error {
 	return s.writeMemory(append(notes, note))
 }
 
+// Forget removes one note, given as it is saved.
+func (s *Store) Forget(note string) error {
+	memoryMu.Lock()
+	defer memoryMu.Unlock()
+	notes, err := s.readMemory()
+	if err != nil {
+		return err
+	}
+	i := slices.Index(notes, strings.TrimSpace(note))
+	if i < 0 {
+		return errors.New("No saved note reads that: give it exactly as saved")
+	}
+	return s.writeMemory(slices.Delete(notes, i, i+1))
+}
+
 // SetMemory replaces the notes, provided they still read as base.
 func (s *Store) SetMemory(base, notes []string) ([]string, error) {
 	memoryMu.Lock()

@@ -42,13 +42,15 @@
     }
   });
 
+  const forgets = $derived(item.command.startsWith("Forget: "));
+
   function cardTitle(tool: string, agent: string): string {
     const parts = mcpOf(tool);
     if (parts) {
       const action = `use ${parts.tool} on ${parts.server}`;
       return agent ? `${agent} wants to ${action}` : `Wants to ${action}`;
     }
-    if (tool === "remember") return "Save this note to memory?";
+    if (tool === "remember") return forgets ? "Remove this note from memory?" : "Save this note to memory?";
     if (tool === "schedule") return "Create this routine?";
     const action =
       tool === "web_search"
@@ -83,7 +85,7 @@
 
   <div class="field-row flex-wrap px-4 py-3">
     <button class="chip chip-brand chip-tall" disabled={sent} onclick={() => send({ decision: "once" })}>
-      {item.tool === "remember" ? "Save note" : item.tool === "schedule" ? "Create routine" : "Allow once"}
+      {item.tool === "remember" ? (forgets ? "Remove note" : "Save note") : item.tool === "schedule" ? "Create routine" : "Allow once"}
     </button>
     {#if item.tool === "bash"}
       <button

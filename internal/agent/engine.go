@@ -2236,8 +2236,15 @@ func (e *Engine) runTool(ctx context.Context, s *Session, runner *tools.Runner, 
 		case "remember":
 			var a tools.RememberArgs
 			if err = tools.DecodeArgs("remember", args, &a); err == nil {
-				err = e.cfg.Remember(a.Note)
-				res.Output = "saved for new conversations"
+				if a.Forget {
+					// This conversation still lists the note in its prompt, which is
+					// left as it is, so the result says to stop applying it.
+					err = e.cfg.Forget(a.Note)
+					res.Output = "removed: stop applying this note, in this conversation too"
+				} else {
+					err = e.cfg.Remember(a.Note)
+					res.Output = "saved for new conversations"
+				}
 			}
 		case "schedule":
 			var a tools.ScheduleArgs
@@ -2541,6 +2548,9 @@ func permissionRecord(call llm.ToolCall) (*store.PermissionRecord, error) {
 		var args tools.RememberArgs
 		err = tools.DecodeArgs(name, raw, &args)
 		r.Command = args.Note
+		if args.Forget {
+			r.Command = "Forget: " + args.Note
+		}
 	case "schedule":
 		var args tools.ScheduleArgs
 		if err = tools.DecodeArgs(name, raw, &args); err == nil {

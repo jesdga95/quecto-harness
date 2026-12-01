@@ -21,6 +21,18 @@ func TestMemory(t *testing.T) {
 	if !slices.Equal(notes, []string{"one", "two"}) {
 		t.Fatalf("notes = %q", notes)
 	}
+	if err := s.Forget("nothing like it"); err == nil {
+		t.Fatal("forgot a note that was never saved")
+	}
+	if err := s.Forget(" two "); err != nil {
+		t.Fatal(err)
+	}
+	if left, _ := s.Memory(); !slices.Equal(left, []string{"one"}) {
+		t.Fatalf("after forgetting = %q", left)
+	}
+	if err := s.Remember("two"); err != nil {
+		t.Fatal(err)
+	}
 	if err := s.Remember("a\nb"); err == nil {
 		t.Fatal("saved two lines as one note")
 	}

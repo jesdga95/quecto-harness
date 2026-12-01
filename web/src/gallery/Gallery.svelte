@@ -1,6 +1,6 @@
 <script lang="ts">
   import ArrowRight from "phosphor-svelte/lib/ArrowRightIcon";
-  import BookmarkSimple from "phosphor-svelte/lib/BookmarkSimpleIcon";
+  import NotePencil from "phosphor-svelte/lib/NotePencilIcon";
   import Plus from "phosphor-svelte/lib/PlusIcon";
   import RocketLaunch from "phosphor-svelte/lib/RocketLaunchIcon";
   import ShieldCheck from "phosphor-svelte/lib/ShieldCheckIcon";
@@ -142,7 +142,7 @@
 
   <section class="field-card">
     <h2 class="field-head">Empty state</h2>
-    <EmptyState compact icon={BookmarkSimple} title="No notes yet" text="Notes here start every new conversation.">
+    <EmptyState compact icon={NotePencil} title="No notes yet" text="Notes here start every new conversation.">
       <div class="field-row mt-3 w-full max-w-[380px]">
         <TextField placeholder="Add a note" aria-label="Add a note" />
         <Button>Add</Button>
