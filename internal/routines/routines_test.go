@@ -2,6 +2,7 @@ package routines
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -9,12 +10,15 @@ import (
 )
 
 type fake struct {
-	ran  int
-	busy bool
+	ran   int
+	busy  bool
+	names []string
+	modes []config.Mode
 }
 
-func (f *fake) RunPrompt(_, _, _ string, _ config.Mode) (string, error) {
+func (f *fake) RunPrompt(_, name, _ string, mode config.Mode) (string, error) {
 	f.ran++
+	f.names, f.modes = append(f.names, name), append(f.modes, mode)
 	return "s", nil
 }
 func (f *fake) Running(string) bool { return f.busy }
@@ -94,5 +98,133 @@ func TestCheck(t *testing.T) {
 	r.Mode = "other"
 	if r.Check() == nil {
 		t.Fatal("an unknown mode was accepted")
+	}
+}
+
+// A routine deleted, paused or moved to another time after it fell due is
+// not started, and one edited otherwise starts as it stands.
+func TestStartDueReadsTheRoutineAsItStands(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "routines.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := friday
+	s.now = func() time.Time { return now }
+	for _, name := range []string{"kept", "deleted", "paused", "moved", "edited", "once"} {
+		r := Routine{Name: name, Prompt: "p", Repeat: RepeatDaily, Time: "11:00", Mode: config.ModeFull, Enabled: true}
+		if name == "once" {
+			r.Repeat, r.Date = RepeatOnce, "2026-12-04"
+		}
+		if _, err := s.Save(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now = friday.Add(time.Hour)
+	due := s.moveOn()
+	list := s.List()
+	if err := s.Delete(list[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	// Each edit is saved from the copy a page loaded before the run fell due.
+	paused, moved, edited, once := list[2], list[3], list[4], list[5]
+	paused.Enabled = false
+	moved.Time = "18:00"
+	edited.Mode = config.ModeAsk
+	once.Enabled = false
+	for _, r := range []Routine{paused, moved, edited, once} {
+		if _, err := s.Save(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f := &fake{}
+	s.startDue(due, f)
+	if !slices.Equal(f.names, []string{"kept", "edited"}) || f.modes[1] != config.ModeAsk {
+		t.Fatalf("started %v in %v", f.names, f.modes)
+	}
+}
+
+// While a routine's last conversation is going, neither the schedule nor Run
+// now starts another, however many runs were skipped since.
+func TestABusyRoutineStartsNothing(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "routines.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := friday
+	s.now = func() time.Time { return now }
+	r, err := s.Save(Routine{Name: "n", Prompt: "p", Repeat: RepeatDaily, Time: "11:00", Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &fake{}
+	now = friday.Add(time.Hour)
+	s.runDue(f)
+	f.busy = true
+	for day := 1; day <= 2; day++ {
+		now = friday.Add(time.Duration(day)*24*time.Hour + time.Hour)
+		s.runDue(f)
+	}
+	for range maxRuns {
+		if _, err := s.RunNow(r.ID, f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runs := s.List()[0].Runs
+	if f.ran != 1 || len(runs) != maxRuns || runs[0].Error == "" {
+		t.Fatalf("ran %d, runs %+v", f.ran, runs)
+	}
+}
+
+// A run whose history cannot be written still holds the routine, and Run now
+// says the write failed.
+func TestAFailedWriteStillHoldsTheRoutine(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "routines.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.Save(Routine{Name: "n", Prompt: "p", Repeat: RepeatDaily, Time: "11:00", Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Nothing can be renamed over a directory, whoever runs the test.
+	s.path = t.TempDir()
+	f := &fake{}
+	if _, err := s.RunNow(r.ID, f); err == nil {
+		t.Error("a run whose history was not written reported no error")
+	}
+	f.busy = true
+	if run, _ := s.RunNow(r.ID, f); f.ran != 1 || run.Session != "" {
+		t.Fatalf("ran %d, second run %+v", f.ran, run)
+	}
+}
+
+// Turning catch up off drops a start that is due only because it catches up,
+// and leaves one that is on time.
+func TestTurningCatchUpOffDropsALateStart(t *testing.T) {
+	for _, tc := range []struct {
+		after time.Duration
+		want  int
+	}{{2 * time.Hour, 0}, {time.Hour, 1}} {
+		s, err := Open(filepath.Join(t.TempDir(), "routines.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		now := friday
+		s.now = func() time.Time { return now }
+		r, err := s.Save(Routine{Name: "n", Prompt: "p", Repeat: RepeatDaily, Time: "11:00", Enabled: true, CatchUp: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		now = friday.Add(tc.after)
+		due := s.moveOn()
+		r.CatchUp = false
+		if _, err := s.Save(r); err != nil {
+			t.Fatal(err)
+		}
+		f := &fake{}
+		s.startDue(due, f)
+		if f.ran != tc.want {
+			t.Errorf("%s after 10:00: ran %d, want %d", tc.after, f.ran, tc.want)
+		}
 	}
 }

@@ -73,11 +73,18 @@ type Store struct {
 
 	mu   sync.Mutex
 	list []Routine
+	// pending holds the routines moveOn found due and startDue has not yet
+	// started, and whether each is due only because it catches up. A pause,
+	// a new schedule, turning catch up off or a deletion takes one out.
+	pending map[string]bool
+	// last is the conversation each routine last started, kept apart from
+	// the history so a skip cannot push it out and a failed write cannot lose it.
+	last map[string]string
 }
 
 // Open reads the file. A missing one is no routines.
 func Open(path string) (*Store, error) {
-	s := &Store{path: path, now: time.Now}
+	s := &Store{path: path, now: time.Now, pending: map[string]bool{}, last: map[string]string{}}
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return s, nil
@@ -87,6 +94,11 @@ func Open(path string) (*Store, error) {
 	}
 	if err := json.Unmarshal(raw, &s.list); err != nil {
 		return nil, fmt.Errorf("Read %s: %w: fix the JSON or delete the file", path, err)
+	}
+	for _, r := range s.list {
+		if i := slices.IndexFunc(r.Runs, func(run Run) bool { return run.Session != "" }); i >= 0 {
+			s.last[r.ID] = r.Runs[i].Session
+		}
 	}
 	return s, nil
 }
@@ -178,6 +190,7 @@ func (s *Store) Save(r Routine) (Routine, error) {
 		}
 	}
 	next := slices.Clone(s.list)
+	replan := false
 	if r.ID == "" {
 		b := make([]byte, 8)
 		rand.Read(b)
@@ -188,10 +201,21 @@ func (s *Store) Save(r Routine) (Routine, error) {
 		if i < 0 {
 			return r, ErrNotFound
 		}
-		r.Runs = next[i].Runs
+		old := next[i]
+		r.Runs = old.Runs
 		next[i] = r
+		// A pause, a new schedule, or catch up turned off for a start that
+		// is late drops it. Any other edit applies to it.
+		replan = !r.Enabled || r.Repeat != old.Repeat || r.Time != old.Time || r.Day != old.Day || r.Date != old.Date ||
+			(!r.CatchUp && s.pending[r.ID])
 	}
-	return r, s.write(next)
+	if err := s.write(next); err != nil {
+		return r, err
+	}
+	if replan {
+		delete(s.pending, r.ID)
+	}
+	return r, nil
 }
 
 // Delete removes a routine. Its conversations stay.
@@ -202,20 +226,23 @@ func (s *Store) Delete(id string) error {
 	if i < 0 {
 		return ErrNotFound
 	}
-	return s.write(slices.Delete(slices.Clone(s.list), i, i+1))
+	if err := s.write(slices.Delete(slices.Clone(s.list), i, i+1)); err != nil {
+		return err
+	}
+	delete(s.pending, id)
+	delete(s.last, id)
+	return nil
 }
 
 // RunNow starts a routine outside its schedule.
 func (s *Store) RunNow(id string, runner Runner) (Run, error) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	i := s.index(id)
 	if i < 0 {
-		s.mu.Unlock()
 		return Run{}, ErrNotFound
 	}
-	r := s.list[i]
-	s.mu.Unlock()
-	return s.start(r, runner), nil
+	return s.start(i, runner)
 }
 
 // Watch runs what falls due until ctx ends.
@@ -235,64 +262,88 @@ func (s *Store) Watch(ctx context.Context, runner Runner) {
 // runDue moves each due routine on before starting it, so a harness that
 // stops in between does not start it twice.
 func (s *Store) runDue(runner Runner) {
+	s.startDue(s.moveOn(), runner)
+}
+
+// moveOn sets the next run of each due routine and returns the ids of the
+// ones to start.
+func (s *Store) moveOn() []string {
 	s.mu.Lock()
 	now := s.now()
 	next := slices.Clone(s.list)
-	var due []Routine
+	var due []string
+	behind := map[string]bool{}
 	changed := false
 	for i, r := range next {
 		if !r.Enabled || r.Next.IsZero() || r.Next.After(now) {
 			continue
 		}
 		changed = true
-		if r.CatchUp || now.Sub(r.Next) <= late {
-			due = append(due, r)
-		}
 		next[i].Next = r.after(now)
 		next[i].Enabled = !next[i].Next.IsZero()
+		if r.CatchUp || now.Sub(r.Next) <= late {
+			due = append(due, r.ID)
+			behind[r.ID] = now.Sub(r.Next) > late
+		}
 	}
-	var err error
 	if changed {
-		err = s.write(next)
+		if err := s.write(next); err != nil {
+			s.mu.Unlock()
+			fmt.Fprintln(os.Stderr, err)
+			return nil
+		}
+	}
+	for id, b := range behind {
+		s.pending[id] = b
 	}
 	s.mu.Unlock()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return
-	}
-	for _, r := range due {
-		if len(r.Runs) > 0 && r.Runs[0].Session != "" && runner.Running(r.Runs[0].Session) {
-			s.record(r.ID, Run{At: now, Error: "Skipped: the last run is still going"})
-			continue
+	return due
+}
+
+// startDue starts each routine moveOn returned that is still pending, as it
+// stands now.
+func (s *Store) startDue(due []string, runner Runner) {
+	for _, id := range due {
+		s.mu.Lock()
+		_, ok := s.pending[id]
+		if i := s.index(id); i >= 0 && ok {
+			delete(s.pending, id)
+			if _, err := s.start(i, runner); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+			}
 		}
-		s.start(r, runner)
+		s.mu.Unlock()
 	}
 }
 
-func (s *Store) start(r Routine, runner Runner) Run {
+// start runs the routine at i as it stands, unless the conversation it last
+// started is still going. The caller holds the lock through the launch, so an
+// edit lands before or after a run starts and a second start sees the first.
+func (s *Store) start(i int, runner Runner) (Run, error) {
+	r := s.list[i]
 	run := Run{At: s.now()}
-	session, err := runner.RunPrompt(r.Project, r.Name, r.Prompt, r.Mode)
-	run.Session = session
-	if err != nil {
-		run.Error = err.Error()
+	if last := s.last[r.ID]; last != "" && runner.Running(last) {
+		run.Error = "Skipped: the last run is still going"
+	} else {
+		session, err := runner.RunPrompt(r.Project, r.Name, r.Prompt, r.Mode)
+		run.Session = session
+		if session != "" {
+			s.last[r.ID] = session
+		}
+		if err != nil {
+			run.Error = err.Error()
+		}
 	}
-	s.record(r.ID, run)
-	return run
+	return run, s.record(i, run)
 }
 
-func (s *Store) record(id string, run Run) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	i := s.index(id)
-	if i < 0 {
-		return
-	}
+// record adds a run to the history of the routine at i. The caller holds the
+// lock.
+func (s *Store) record(i int, run Run) error {
 	next := slices.Clone(s.list)
 	runs := append([]Run{run}, next[i].Runs...)
 	next[i].Runs = runs[:min(len(runs), maxRuns)]
-	if err := s.write(next); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-	}
+	return s.write(next)
 }
 
 func (s *Store) index(id string) int {
