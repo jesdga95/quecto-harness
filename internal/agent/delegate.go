@@ -35,6 +35,8 @@ type brief struct {
 	offer    tools.Offer
 	agents   []prompts.AgentBrief
 	launcher string
+	// caller is the agent the turn runs on, as the offer read it.
+	caller config.Agent
 	// subagentWait is what a call that does not say whether it waits does.
 	subagentWait bool
 	// rules is the content of the project's rules file and rulesName the
@@ -124,6 +126,7 @@ func (e *Engine) briefFor(ctx context.Context, s *Session, cfg config.Config) br
 	b.offer = tools.Offer{Set: set, Custom: custom, Mode: mode, Ask: true, Message: true, Search: cfg.Search.Enabled(), Schedule: !routine}
 	b.offer.MCP = e.mcpTools(ctx, s, project, set)
 	me, _ := cfg.AgentByID(mine)
+	b.caller = me
 	// What is named is what the caller may hand work to, so a list that names
 	// nothing offers the tool at all, the way a roster with no enabled agents
 	// did.
@@ -319,6 +322,34 @@ func (e *Engine) runAgent(ctx context.Context, s *Session, call llm.ToolCall) (t
 	}, nil
 }
 
+// full says an agent has no slot left for another run.
+func full(a config.Agent) error {
+	return fmt.Errorf("subagent: %s runs up to %d at a time and that many are working now: wait for one to finish, or pick another agent",
+		a.Name, a.Concurrency)
+}
+
+// refuse answers a subagent call this turn did not send, from the agent and
+// config that built the offer, so a change since takes effect from the next
+// turn. A call the turn did send returns nil and goes on to the tool.
+func (b brief) refuse(turn config.Config, call llm.ToolCall) error {
+	if call.Function.Name != "subagent" || b.offer.Agents {
+		return nil
+	}
+	if b.launcher != "" {
+		return errors.New("subagent: a subagent hands work to nobody: do the task yourself")
+	}
+	var args struct {
+		Agent string `json:"agent"`
+	}
+	json.Unmarshal([]byte(call.Function.Arguments), &args)
+	target, err := findAgent(turn, b.caller, args.Agent)
+	if err != nil {
+		return err
+	}
+	// handOff left out an agent it found only when it had no slot left.
+	return full(target)
+}
+
 // prelaunch starts every waiting subagent call in the run that begins at i,
 // so calls made together in one reply work at the same time. Each call then
 // waits on its own launch when the loop reaches it.
@@ -415,8 +446,7 @@ func (e *Engine) startAgent(s *Session, call llm.ToolCall, waiter chan string) (
 	// it counts is requests to one model server. This session is one of them,
 	// so an agent that runs one at a time cannot take work from itself.
 	if live := e.busy(target.ID); target.Concurrency > 0 && live >= target.Concurrency {
-		return nil, config.Agent{}, fmt.Errorf("subagent: %s runs up to %d at a time and that many are working now: wait for one to finish, or pick another agent",
-			target.Name, target.Concurrency)
+		return nil, config.Agent{}, full(target)
 	}
 
 	// A subagent keeps its launcher's toolset, so it is never sent a tool the

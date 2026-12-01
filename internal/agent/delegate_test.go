@@ -1167,3 +1167,103 @@ func TestEmptyAgentNameListsTheAgents(t *testing.T) {
 		t.Errorf("err = %v, want the missing name said and both agents listed", err)
 	}
 }
+
+// A subagent is not sent remember, so a call to it is answered and saves
+// nothing, even in full auto.
+func TestSubagentCannotRemember(t *testing.T) {
+	h, _ := launcher(t)
+	h.cfg.Update(func(c *config.Config) { c.Mode = config.ModeFull })
+	h.replay.forModel("Alpha-12B", "stream_subagent.txt", "stream_plain.txt", "stream_plain.txt")
+	h.replay.forModel("Beta-30B", "stream_remember.txt", "stream_plain.txt")
+
+	s := h.session(t)
+	h.engine.Send(s.ID, "have the reviewer look at internal/llm", nil)
+	child := childOf(t, h, s)
+	if out := toolOutput(t, child, "remember"); out != "remember is not available in this conversation" {
+		t.Errorf("remember answered %q", out)
+	}
+	waitIdle(t, child)
+	waitForEntryFrom(t, s, "Reviewer")
+	waitIdle(t, s)
+	if notes, _ := h.cfg.Memory(); len(notes) != 0 {
+		t.Errorf("a subagent saved %q", notes)
+	}
+}
+
+// A subagent is not sent subagent, so it starts nothing even when its own
+// agent's list names one.
+func TestSubagentStartsNoSubagent(t *testing.T) {
+	h, reviewer := launcher(t)
+	h.cfg.UpdateAgent(reviewer.ID, func(a *config.Agent) { a.Calls = []string{reviewer.ID} })
+	h.replay.forModel("Alpha-12B", "stream_subagent.txt", "stream_plain.txt", "stream_plain.txt")
+	h.replay.forModel("Beta-30B", "stream_subagent.txt", "stream_plain.txt")
+
+	s := h.session(t)
+	h.engine.Send(s.ID, "have the reviewer look at internal/llm", nil)
+	child := childOf(t, h, s)
+	if out := toolOutput(t, child, "subagent"); !strings.Contains(out, "hands work to nobody") {
+		t.Errorf("subagent answered %q", out)
+	}
+	waitIdle(t, child)
+	waitForEntryFrom(t, s, "Reviewer")
+	waitIdle(t, s)
+	if n := len(h.engine.liveChildren(child.ID)); n != 0 {
+		t.Errorf("a subagent started %d of its own", n)
+	}
+}
+
+// An agent enabled while a turn is under way takes work from the next turn,
+// not from a call the turn was never sent the tool for.
+func TestAnAgentEnabledMidTurnWaitsForTheNextTurn(t *testing.T) {
+	h, reviewer := launcher(t)
+	if _, _, err := h.cfg.UpdateAgent(reviewer.ID, func(a *config.Agent) { a.Enabled = false }); err != nil {
+		t.Fatal(err)
+	}
+	release := h.replay.hold("Alpha-12B")
+	defer release()
+	h.replay.forModel("Alpha-12B", "stream_subagent.txt", "stream_plain.txt", "stream_plain.txt")
+
+	s := h.session(t)
+	h.engine.Send(s.ID, "have the reviewer look at internal/llm", nil)
+	waitState(t, s, StateStreaming)
+	if _, _, err := h.cfg.UpdateAgent(reviewer.ID, func(a *config.Agent) { a.Enabled = true }); err != nil {
+		t.Fatal(err)
+	}
+	release()
+	waitIdle(t, s)
+	if out := toolOutput(t, s, "subagent"); !strings.Contains(out, "no agent") {
+		t.Errorf("subagent answered %q, want a refusal", out)
+	}
+	if len(h.engine.liveChildren(s.ID)) != 0 {
+		t.Error("an agent enabled mid-turn was started")
+	}
+}
+
+// A limit raised while a turn is under way gives a slot from the next turn,
+// not to a call the turn was never sent the tool for.
+func TestALimitRaisedMidTurnWaitsForTheNextTurn(t *testing.T) {
+	h := newHarness(t)
+	h.setAgent(t, func(a *config.Agent) {
+		a.Name = "Alpha"
+		a.Concurrency = 1
+		a.Calls = []string{a.ID}
+	})
+	release := h.replay.hold("Alpha-12B")
+	defer release()
+	h.replay.forModel("Alpha-12B", "stream_subagent_self.txt", "stream_plain.txt")
+
+	s := h.session(t)
+	h.engine.Send(s.ID, "hand it to yourself", nil)
+	waitState(t, s, StateStreaming)
+	if _, _, err := h.cfg.UpdateAgent(h.agent.ID, func(a *config.Agent) { a.Concurrency = 2 }); err != nil {
+		t.Fatal(err)
+	}
+	release()
+	waitIdle(t, s)
+	if out := toolOutput(t, s, "subagent"); !strings.Contains(out, "runs up to 1 at a time") {
+		t.Errorf("subagent answered %q, want the turn's own limit", out)
+	}
+	if len(h.engine.liveChildren(s.ID)) != 0 {
+		t.Error("a slot added mid-turn was used")
+	}
+}
