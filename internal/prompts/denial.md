@@ -1,2 +1,2 @@
 denied by user{{if .Reason}}: {{.Reason}}{{end}}
-Do not retry it or do the same thing another way. Carry on without it, or say in your reply what you could not do.
+This applies to that call only. If the user said what to do instead, do that. Otherwise carry on without it, or say in your reply what you could not do. If the user asks for it later, call the tool again.

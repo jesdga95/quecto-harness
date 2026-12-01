@@ -261,8 +261,8 @@ func TestDenialContent(t *testing.T) {
 	if got := DenialContent("  "); !strings.HasPrefix(got, "denied by user\n") {
 		t.Errorf("got %q", got)
 	}
-	if got := DenialContent(""); !strings.Contains(got, "Do not retry it") {
-		t.Errorf("the denial does not say to leave the call alone: %q", got)
+	if got := DenialContent(""); !strings.Contains(got, "that call only") {
+		t.Errorf("the denial does not say how far it reaches: %q", got)
 	}
 }
 
