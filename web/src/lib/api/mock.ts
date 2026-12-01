@@ -47,6 +47,7 @@ import type {
   ToolsetDebug,
   Usage,
   WorkMode,
+  Memory,
 } from "./types";
 import { applyEvent, joinSteers, nextId, outcomeLabel, pushUser } from "../transcript";
 import { answerText, type Asked } from "../question";
@@ -1391,9 +1392,9 @@ export class MockApi implements HarnessApi {
 
   private memory = ["Prefers short replies without preamble.", "Never commit without being asked."];
 
-  async getMemory(): Promise<string[]> {
+  async getMemory(): Promise<Memory> {
     await this.tick();
-    return [...this.memory];
+    return { notes: [...this.memory] };
   }
 
   async saveMemory(_base: string[], notes: string[]): Promise<string[]> {

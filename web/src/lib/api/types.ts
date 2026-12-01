@@ -849,15 +849,22 @@ export interface Routine {
 /** The fields the dialog writes. An empty id is a new routine. */
 export type RoutineDraft = Omit<Routine, "next" | "runs">;
 
+export interface Memory {
+  notes: string[];
+  /** Why memory.md could not be read. The notes are then empty. */
+  problem?: string;
+}
+
 export interface HarnessApi {
   listRoutines(): Promise<Routine[]>;
   /** Answers the routine's id. */
   saveRoutine(routine: RoutineDraft): Promise<string>;
   deleteRoutine(id: string): Promise<void>;
   runRoutine(id: string): Promise<void>;
-  getMemory(): Promise<string[]>;
-  /** Replaces the notes. base is the list that was edited. */
-  saveMemory(base: string[], notes: string[]): Promise<string[]>;
+  getMemory(): Promise<Memory>;
+  /** Replaces the notes. base is the list that was edited, and replace writes
+      over a file that could not be read. */
+  saveMemory(base: string[], notes: string[], replace?: boolean): Promise<string[]>;
   getState(): Promise<State>;
   /** What the active agent's address holds. */
   listModels(refresh?: boolean): Promise<Model[]>;

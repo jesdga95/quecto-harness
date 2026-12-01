@@ -88,9 +88,12 @@
   // Memory is read after the dialog opens. Null until it has been.
   let notes = $state<string[] | null>(null);
   let held = $state<string[] | null>(null);
-  void loadMemory().then((list) => {
-    notes = list;
-    held = list;
+  // Why memory.md could not be read. Saving then writes over it.
+  let problem = $state("");
+  void loadMemory().then((memory) => {
+    notes = memory?.notes ?? null;
+    held = memory?.notes ?? null;
+    problem = memory?.problem ?? "";
   });
   const notesDirty = $derived(JSON.stringify(notes) !== JSON.stringify(held));
   const dirty = $derived(notesDirty || JSON.stringify(draft) !== JSON.stringify(stored));
@@ -168,8 +171,11 @@
     // accounts, the ones the pane did not touch unchanged.
     const { known: _known, ready: _ready, ...searchBody } = draft.search;
     if (notesDirty && notes && held) {
-      const saved = await saveMemory($state.snapshot(held), $state.snapshot(notes));
-      if (saved) notes = held = saved;
+      const saved = await saveMemory($state.snapshot(held), $state.snapshot(notes), problem !== "");
+      if (saved) {
+        notes = held = saved;
+        problem = "";
+      }
     }
     const [configSaved, searchSaved] = await Promise.all([
       Object.keys(changes).length > 0 ? saveConfig(changes) : Promise.resolve(true),
@@ -241,7 +247,7 @@
       {#if pane === "general"}
         <SettingsGeneral bind:this={current} config={draft.config} onchange={editConfig} onmanage={() => manage("agents")} />
       {:else if pane === "memory"}
-        <SettingsMemory bind:this={current} {notes} onchange={(list) => (notes = list)} />
+        <SettingsMemory bind:this={current} {notes} {problem} onchange={(list) => (notes = list)} />
       {:else if pane === "permissions"}
         <SettingsPermissions bind:this={current} config={draft.config} onchange={editConfig} />
       {:else if pane === "tools"}
