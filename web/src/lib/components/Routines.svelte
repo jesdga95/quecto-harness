@@ -34,9 +34,12 @@
   let draft = $state<RoutineDraft | null>(null);
   let base = $state("");
   let busy = $state(false);
+  // A time typed that does not read as one. It belongs to the draft, holds
+  // Save until it is corrected, and goes when the draft does.
+  let pendingTime = $state<string | null>(null);
 
   const stored = $derived(app.routines.find((r) => r.id === draft?.id));
-  const dirty = $derived(draft !== null && JSON.stringify(draft) !== base);
+  const dirty = $derived(draft !== null && (JSON.stringify(draft) !== base || pendingTime !== null));
   const projects = $derived(app.projects.map((p) => ({ value: p.path, label: p.name })));
 
   function record(r?: Routine): RoutineDraft {
@@ -51,6 +54,7 @@
   }
 
   function show(r?: Routine) {
+    pendingTime = null;
     draft = record(r);
     base = JSON.stringify(draft);
   }
@@ -201,7 +205,13 @@
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
               <span class="label">Time{draft.zone && draft.zone !== zone ? ` in ${draft.zone}` : ""}</span>
-              <TimeField label="Time" value={draft.time} onchange={(time) => edit({ time })} />
+              <TimeField
+                label="Time"
+                value={draft.time}
+                onchange={(time) => edit({ time })}
+                pending={pendingTime}
+                onpending={(text) => (pendingTime = text)}
+              />
             </div>
             {#if draft.repeat === "weekly"}
               <div class="flex min-w-0 flex-col gap-1.5">
@@ -263,7 +273,7 @@
             Run now
           </button>
         {/if}
-        <button class="btn btn-primary" disabled={busy || (!dirty && !!stored) || !draft.name || !draft.prompt} onclick={save}>
+        <button class="btn btn-primary" disabled={busy || (!dirty && !!stored) || !draft.name || !draft.prompt || pendingTime !== null} onclick={save}>
           {busy ? "Saving" : "Save"}
         </button>
       </footer>

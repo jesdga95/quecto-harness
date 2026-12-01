@@ -6,11 +6,17 @@
     value,
     label,
     onchange,
+    pending = null,
+    onpending,
   }: {
     /** HH:MM on the 24 hour clock. */
     value: string;
     label: string;
     onchange: (value: string) => void;
+    /** What was typed and does not read as a time. It is shown in place of
+        value until it is corrected, and value keeps the half of the day. */
+    pending?: string | null;
+    onpending?: (text: string | null) => void;
   } = $props();
 
   const STEP = 15;
@@ -21,9 +27,11 @@
     return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : 9 * 60;
   });
   const pm = $derived(minutes >= DAY / 2);
-  const text = $derived(`${Math.floor(minutes / 60) % 12 || 12}:${String(minutes % 60).padStart(2, "0")}`);
+  const bad = $derived(pending !== null);
+  const text = $derived(pending ?? `${Math.floor(minutes / 60) % 12 || 12}:${String(minutes % 60).padStart(2, "0")}`);
 
   function put(total: number) {
+    onpending?.(null);
     const t = (total + DAY) % DAY;
     onchange(`${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`);
   }
@@ -44,29 +52,39 @@
 
   function typed(input: HTMLInputElement) {
     const total = read(input.value);
+    if (total === null && onpending) {
+      onpending(input.value.trim());
+      return;
+    }
     if (total !== null) put(total);
     input.value = text;
   }
 </script>
 
-<div class="field-row">
-  <div class="input time">
-    <input
-      class="num"
-      aria-label={label}
-      value={text}
-      onchange={(e) => typed(e.currentTarget)}
-    />
-    <button type="button" aria-label="Earlier" title="Earlier" onclick={() => put(minutes - STEP)}>
-      <Minus size={13} />
-    </button>
-    <button type="button" aria-label="Later" title="Later" onclick={() => put(minutes + STEP)}>
-      <Plus size={13} />
+<div class="flex min-w-0 flex-col gap-1.5">
+  <div class="field-row">
+    <div class="input time" class:bad>
+      <input
+        class="num"
+        aria-label={label}
+        aria-invalid={bad}
+        value={text}
+        onchange={(e) => typed(e.currentTarget)}
+      />
+      <button type="button" aria-label="Earlier" title="Earlier" onclick={() => put(minutes - STEP)}>
+        <Minus size={13} />
+      </button>
+      <button type="button" aria-label="Later" title="Later" onclick={() => put(minutes + STEP)}>
+        <Plus size={13} />
+      </button>
+    </div>
+    <button type="button" class="btn btn-ghost half num" title="Switch AM and PM" onclick={() => put(minutes + DAY / 2)}>
+      {pm ? "PM" : "AM"}
     </button>
   </div>
-  <button type="button" class="btn btn-ghost half num" title="Switch AM and PM" onclick={() => put(minutes + DAY / 2)}>
-    {pm ? "PM" : "AM"}
-  </button>
+  {#if bad}
+    <span class="text-[11.5px] text-crit">Give a time such as 9:15 PM or 21:15</span>
+  {/if}
 </div>
 
 <style>
@@ -78,6 +96,9 @@
   }
   .field-row > .time {
     padding-right: 4px;
+  }
+  .time.bad {
+    border-color: var(--crit);
   }
   .time:focus-within {
     outline: 2px solid var(--accent);
