@@ -1,5 +1,5 @@
-/* Sidebar shortcuts. A browser keeps Cmd+N for a new window, so New session
-   takes Option+N there and Cmd+N only in the desktop window, which owns it. */
+/* Sidebar shortcuts. A browser keeps Cmd+N and Cmd+R for itself, so New session
+   and Routines take Option there and Cmd only in the desktop window. */
 
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 const desktop = () => document.documentElement.classList.contains("desktop-mac");
@@ -7,7 +7,7 @@ const desktop = () => document.documentElement.classList.contains("desktop-mac")
 /** The labels the sidebar shows beside its controls. */
 export function keyLabels(): { newSession: string; search: string; routines: string } {
   return {
-    routines: mac ? "⌥R" : "Alt+R",
+    routines: desktop() ? "⌘R" : mac ? "⌥R" : "Alt+R",
     newSession: desktop() ? "⌘N" : mac ? "⌥N" : "Alt+N",
     search: mac ? "⌘K" : "Ctrl+K",
   };
@@ -25,7 +25,9 @@ export function isSearchKey(e: KeyboardEvent): boolean {
 }
 
 export function isRoutinesKey(e: KeyboardEvent): boolean {
-  return e.code === "KeyR" && e.altKey && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.repeat;
+  if (e.code !== "KeyR" || e.shiftKey || e.repeat) return false;
+  if (desktop()) return e.metaKey && !e.altKey && !e.ctrlKey;
+  return e.altKey && !e.metaKey && !e.ctrlKey;
 }
 
 /** Asks the sidebar to focus its search field. */
