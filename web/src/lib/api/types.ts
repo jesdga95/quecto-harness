@@ -839,6 +839,8 @@ export interface Routine {
   day: number;
   /** For once, as YYYY-MM-DD. */
   date: string;
+  /** The IANA time zone time is read in. Without one it is the server's. */
+  zone?: string;
   mode: PermMode;
   enabled: boolean;
   catch_up: boolean;

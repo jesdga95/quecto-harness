@@ -2106,6 +2106,7 @@ function toRoutine(w: Partial<Routine>): Routine {
     time: w.time ?? "",
     day: w.day ?? 0,
     date: w.date ?? "",
+    zone: w.zone,
     mode: w.mode ?? "ask",
     enabled: w.enabled ?? false,
     catch_up: w.catch_up ?? false,

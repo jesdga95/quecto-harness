@@ -1,5 +1,6 @@
 // Package routines keeps the prompts that run on a schedule, in
-// routines.json under the state directory. Times are the server's local time.
+// routines.json under the state directory. Times are read in the routine's
+// time zone, or in the server's local time for one that names none.
 package routines
 
 import (
@@ -14,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	// Zones load from the binary where the system has no zone database.
+	_ "time/tzdata"
 
 	"github.com/jesdga95/quecto-harness/internal/config"
 )
@@ -44,6 +47,8 @@ type Routine struct {
 	Time string       `json:"time"`
 	Day  time.Weekday `json:"day"`
 	Date string       `json:"date,omitempty"`
+	// Zone is the IANA name of the time zone Time is read in.
+	Zone string `json:"zone,omitempty"`
 	// Mode is the permission mode a run works in.
 	Mode    config.Mode `json:"mode"`
 	Enabled bool        `json:"enabled"`
@@ -118,6 +123,11 @@ func (r *Routine) Check() error {
 	if _, err := time.Parse("15:04", r.Time); err != nil {
 		return errors.New("Give the time as HH:MM, such as 09:00")
 	}
+	// A paused routine reads no clock, so one whose zone no longer loads
+	// can still be paused.
+	if _, err := r.location(); err != nil && r.Enabled {
+		return err
+	}
 	switch r.Repeat {
 	case RepeatDaily, RepeatWeekdays:
 	case RepeatWeekly:
@@ -134,14 +144,33 @@ func (r *Routine) Check() error {
 	return nil
 }
 
-// after is the first occurrence later than t, or zero when none is left.
+// location is the time zone the routine's time is read in.
+func (r Routine) location() (*time.Location, error) {
+	if r.Zone == "" {
+		return time.Local, nil
+	}
+	loc, err := time.LoadLocation(r.Zone)
+	if err != nil {
+		return nil, fmt.Errorf("No time zone is named %s", r.Zone)
+	}
+	return loc, nil
+}
+
+// after is the first occurrence later than t, or zero when none is left. The
+// day is chosen by its date, so a time the clocks push past midnight still
+// belongs to the day it was set for.
 func (r Routine) after(t time.Time) time.Time {
 	clock, err := time.Parse("15:04", r.Time)
 	if err != nil {
 		return time.Time{}
 	}
+	loc, err := r.location()
+	if err != nil {
+		return time.Time{}
+	}
+	t = t.In(loc)
 	at := func(y int, m time.Month, d int) time.Time {
-		return time.Date(y, m, d, clock.Hour(), clock.Minute(), 0, 0, t.Location())
+		return wallClock(y, m, d, clock.Hour(), clock.Minute(), loc)
 	}
 	if r.Repeat == RepeatOnce {
 		day, err := time.Parse("2006-01-02", r.Date)
@@ -150,10 +179,11 @@ func (r Routine) after(t time.Time) time.Time {
 		}
 		return time.Time{}
 	}
-	for i := 0; i <= 7; i++ {
+	// The day before is read too, for a time pushed past midnight into today.
+	for i := -1; i <= 7; i++ {
 		y, m, d := t.Date()
+		wd := time.Date(y, m, d+i, 0, 0, 0, 0, time.UTC).Weekday()
 		next := at(y, m, d+i)
-		wd := next.Weekday()
 		switch {
 		case !next.After(t):
 		case r.Repeat == RepeatWeekdays && (wd == time.Saturday || wd == time.Sunday):
@@ -163,6 +193,28 @@ func (r Routine) after(t time.Time) time.Time {
 		}
 	}
 	return time.Time{}
+}
+
+// wallClock is the instant the clocks in loc read y-m-d hh:mm. A time the
+// clocks skip is read with the offset before the change, so it lands as far
+// past the change as it was meant to. A time they read twice is the first, and
+// has passed once the first has.
+func wallClock(y int, m time.Month, d, hh, mm int, loc *time.Location) time.Time {
+	wall := time.Date(y, m, d, hh, mm, 0, 0, time.UTC)
+	var first time.Time
+	for _, near := range []time.Time{wall.Add(-24 * time.Hour), wall.Add(24 * time.Hour)} {
+		_, offset := near.In(loc).Zone()
+		t := wall.Add(-time.Duration(offset) * time.Second).In(loc)
+		read := time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), 0, 0, time.UTC)
+		if read.Equal(wall) && (first.IsZero() || t.Before(first)) {
+			first = t
+		}
+	}
+	if first.IsZero() {
+		_, offset := wall.Add(-24 * time.Hour).In(loc).Zone()
+		first = wall.Add(-time.Duration(offset) * time.Second).In(loc)
+	}
+	return first
 }
 
 // List is every routine, in the order they were made.
@@ -276,6 +328,16 @@ func (s *Store) moveOn() []string {
 	changed := false
 	for i, r := range next {
 		if !r.Enabled || r.Next.IsZero() || r.Next.After(now) {
+			continue
+		}
+		// A zone that no longer loads keeps the routine as it is, and says
+		// so once rather than ending its schedule.
+		if _, err := r.location(); err != nil {
+			if len(r.Runs) == 0 || r.Runs[0].Error != err.Error() {
+				runs := append([]Run{{At: now, Error: err.Error()}}, r.Runs...)
+				next[i].Runs = runs[:min(len(runs), maxRuns)]
+				changed = true
+			}
 			continue
 		}
 		changed = true
