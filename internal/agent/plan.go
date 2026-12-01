@@ -330,6 +330,8 @@ func (e *Engine) unavailable(s *Session, call llm.ToolCall, offer tools.Offer) s
 	content := fmt.Sprintf("%s is not available in %s mode", name, offer.Mode)
 	if offer.InMode(name) && !offer.InSet(name) {
 		content = fmt.Sprintf("%s is not available: the toolset is %s", name, offer.Set)
+	} else if offer.InMode(name) {
+		content = fmt.Sprintf("%s is not available in this conversation", name)
 	}
 	s.mu.Lock()
 	entry := s.appendEntry(store.Entry{Kind: "tool", Role: "tool",

@@ -1607,15 +1607,17 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 				continue
 			}
 			calls++
-			// A tool the mode does not run or the toolset does not offer is
-			// answered here; a tool withheld from this session alone reaches
-			// its own tool, which says why it is not taken.
+			// A tool the mode does not run or this turn did not send is
+			// answered here, so a subagent or a routine cannot call what its
+			// request left out.
 			record, err := permissionRecord(call)
 			var rejected store.Entry
 			if b.offer.Knows(call.Function.Name) &&
-				(!b.offer.InMode(call.Function.Name) || !b.offer.InSet(call.Function.Name)) {
+				(!b.offer.InMode(call.Function.Name) || withheld(b.offer, call.Function.Name)) {
 				rejected = e.unavailable(s, call, b.offer)
 			} else if err != nil {
+				rejected = e.appendTool(s, call, nil, outcome{content: err.Error(), meta: map[string]any{"error": true}})
+			} else if err := b.refuse(cfg, call); err != nil {
 				rejected = e.appendTool(s, call, nil, outcome{content: err.Error(), meta: map[string]any{"error": true}})
 			}
 			if rejected.Kind != "" {
@@ -1638,7 +1640,9 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 			}
 			if decision.Kind != perms.DecideDeny {
 				e.markStarted(s, call)
-				if call.Function.Name == "subagent" {
+				// Calls this turn did not send run one at a time, so each
+				// passes the check above.
+				if call.Function.Name == "subagent" && b.offer.Agents {
 					e.prelaunch(s, res.ToolCalls, i)
 				}
 			}
@@ -2156,12 +2160,18 @@ func mcpTable(offer tools.Offer) map[string]mcp.Offered {
 	return out
 }
 
+// withheld reports whether this turn's request left a tool out. subagent is
+// left to its own tool, which says why no agent can take the work.
+func withheld(o tools.Offer, name string) bool {
+	return !o.InSet(name) || (name != "subagent" && !o.Sends(name))
+}
+
 // readRun collects the permissions for consecutive reads that can start without a card.
 func (e *Engine) readRun(s *Session, cfg config.Config, offer tools.Offer, runner *tools.Runner, calls []llm.ToolCall) []*store.PermissionRecord {
 	var records []*store.PermissionRecord
 	for _, call := range calls {
 		name := call.Function.Name
-		if !readsOnly(offer, name) || !offer.InMode(name) || !offer.InSet(name) {
+		if !readsOnly(offer, name) || !offer.InMode(name) || withheld(offer, name) {
 			break
 		}
 		record, err := permissionRecord(call)
