@@ -70,6 +70,28 @@ func TestManagerLazyStartAndCache(t *testing.T) {
 	}
 }
 
+// A disabled tool is listed but not offered.
+func TestManagerDisabledTools(t *testing.T) {
+	s := fakeServer("fake")
+	s.Disabled = []string{"image", "slow"}
+	m := newTestManager(t, s)
+	offered, _ := m.Tools(context.Background(), "")
+	if got := wires(offered); got != "mcp__fake__echo,mcp__fake__noschema" {
+		t.Fatalf("offered = %s", got)
+	}
+	if st := stateOf(m, "fake"); len(st.Tools) != 4 {
+		t.Fatalf("listed = %v", st.Tools)
+	}
+	s.Disabled = nil
+	m.Configure([]Server{s})
+	if st := stateOf(m, "fake"); st.State != StateRunning {
+		t.Fatalf("a changed choice restarted the server: %+v", st)
+	}
+	if offered, _ = m.Tools(context.Background(), ""); len(offered) != 4 {
+		t.Fatalf("offered again = %s", wires(offered))
+	}
+}
+
 func TestManagerCrashKeepsSchemas(t *testing.T) {
 	old := backoff
 	backoff = []time.Duration{300 * time.Millisecond}

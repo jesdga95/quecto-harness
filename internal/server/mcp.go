@@ -27,12 +27,15 @@ type mcpServerJSON struct {
 	TimeoutS  int               `json:"timeout_s"`
 	ReadOnly  bool              `json:"read_only"`
 	Allow     []string          `json:"allow"`
+	Disabled  []string          `json:"disabled_tools"`
 	Problem   string            `json:"problem"`
 
 	State   string   `json:"state"`
 	Error   string   `json:"error"`
 	Tools   []string `json:"tools"`
 	Running int      `json:"running"`
+
+	Descriptions map[string]string `json:"descriptions"`
 }
 
 func toMCPServerJSON(srv config.MCPServer, st mcp.ServerStatus) mcpServerJSON {
@@ -40,11 +43,12 @@ func toMCPServerJSON(srv config.MCPServer, st mcp.ServerStatus) mcpServerJSON {
 		Name: srv.Name, Enabled: srv.Enabled, Transport: string(srv.Transport),
 		Command: srv.Command, Args: orEmpty(srv.Args), Env: orEmptyMap(srv.Env), Cwd: srv.Cwd,
 		URL: srv.URL, Headers: orEmptyMap(srv.Headers), TimeoutS: int(srv.Timeout / time.Second),
-		ReadOnly: srv.ReadOnly, Allow: orEmpty(srv.Allow), Problem: srv.Problem,
-		State: string(mcp.StateIdle), Tools: []string{},
+		ReadOnly: srv.ReadOnly, Allow: orEmpty(srv.Allow), Disabled: orEmpty(srv.Disabled), Problem: srv.Problem,
+		State: string(mcp.StateIdle), Tools: []string{}, Descriptions: map[string]string{},
 	}
 	if st.Name != "" {
 		out.State, out.Tools, out.Running = string(st.State), st.Tools, st.Running
+		out.Descriptions = orEmptyMap(st.Descriptions)
 		if st.Error != "" {
 			out.Error = "The last start failed: " + st.Error
 		}
@@ -90,6 +94,7 @@ type mcpServerBody struct {
 	TimeoutS  int               `json:"timeout_s"`
 	ReadOnly  bool              `json:"read_only"`
 	Allow     []string          `json:"allow"`
+	Disabled  []string          `json:"disabled_tools"`
 }
 
 var mcpName = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
@@ -111,6 +116,7 @@ func (b mcpServerBody) record() (config.MCPServer, error) {
 		Command:   strings.TrimSpace(b.Command), Args: b.Args, Env: cleanMap(b.Env),
 		Cwd: strings.TrimSpace(b.Cwd), URL: strings.TrimSpace(b.URL), Headers: cleanMap(b.Headers),
 		Timeout: time.Duration(b.TimeoutS) * time.Second, ReadOnly: b.ReadOnly, Allow: b.Allow,
+		Disabled: b.Disabled,
 	}
 	if len(srv.Args) == 0 {
 		srv.Args = nil

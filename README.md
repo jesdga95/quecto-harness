@@ -73,7 +73,7 @@ Nothing is written into a project folder.
   each search is asked.
 - **MCP tools.** Servers in `~/.quecto-harness/mcp.json`, in the `mcpServers` shape
   their READMEs give, offer their tools to every agent. Settings > Tools opens a dialog
-  to add, test and allow them. A server starts with the first turn that needs it, and each
+  to add and test them and to set which tools are offered and which run without asking. A server starts with the first turn that needs it, and each
   call is shown before it runs unless its tool is allowed.
 - **Attachments.** A message can carry files picked from the host and text
   pasted from anywhere; an image goes to the model as data.

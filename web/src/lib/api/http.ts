@@ -2066,10 +2066,12 @@ function toMcp(w: Partial<McpServer>): McpServer {
     timeout_s: w.timeout_s ?? 0,
     read_only: w.read_only ?? false,
     allow: w.allow ?? [],
+    disabled_tools: w.disabled_tools ?? [],
     problem: w.problem ?? "",
     state: w.state ?? "idle",
     error: w.error ?? "",
     tools: w.tools ?? [],
+    descriptions: w.descriptions ?? {},
     running: w.running ?? 0,
   };
 }

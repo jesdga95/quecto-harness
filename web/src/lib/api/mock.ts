@@ -681,6 +681,13 @@ export class MockApi implements HarnessApi {
       timeout_s: 300,
       read_only: false,
       allow: ["get_objects_summary"],
+      disabled_tools: ["search_api_docs"],
+      descriptions: {
+        execute_blender_code: "Run Python with full bpy access in the live Blender session.",
+        get_objects_summary: "The collection hierarchy and its objects.",
+        get_screenshot_of_window_as_image: "A screenshot of the Blender window.",
+        search_api_docs: "Full-text search over the bundled API reference.",
+      },
       problem: "",
       state: "running",
       error: "",
@@ -700,6 +707,8 @@ export class MockApi implements HarnessApi {
       timeout_s: 0,
       read_only: true,
       allow: [],
+      disabled_tools: [],
+      descriptions: {},
       problem: "",
       state: "failed",
       error: "The last start failed: reach http://127.0.0.1:3845/mcp: connection refused",
@@ -1346,6 +1355,7 @@ export class MockApi implements HarnessApi {
         state: was?.state ?? "idle",
         error: was?.error ?? "",
         tools: was?.tools ?? [],
+        descriptions: was?.descriptions ?? {},
         running: was?.running ?? 0,
       };
     });

@@ -187,6 +187,9 @@ func (m *Manager) Tools(ctx context.Context, project string) ([]Offered, []strin
 		sorted := append([]Tool(nil), tools...)
 		sort.Slice(sorted, func(a, b int) bool { return sorted[a].Name < sorted[b].Name })
 		for _, t := range sorted {
+			if !s.Offers(t.Name) {
+				continue
+			}
 			wire, ok := WireName(s.Name, t.Name)
 			if !ok {
 				notes = append(notes, fmt.Sprintf("MCP tool %s on %s is left out: its name is too long to send", t.Name, s.Name))
@@ -501,6 +504,8 @@ type ServerStatus struct {
 	Error   string   `json:"error,omitempty"`
 	Tools   []string `json:"tools"`
 	Running int      `json:"running"`
+	// Descriptions maps each listed tool to what the server says it does.
+	Descriptions map[string]string
 }
 
 // Status reports every configured server. A server running in several
@@ -521,13 +526,14 @@ func (m *Manager) Status() []ServerStatus {
 
 	out := make([]ServerStatus, 0, len(order))
 	for _, n := range order {
-		st := ServerStatus{Name: n, State: StateIdle, Tools: []string{}}
+		st := ServerStatus{Name: n, State: StateIdle, Tools: []string{}, Descriptions: map[string]string{}}
 		tools, ok := known[n]
 		if !ok {
 			tools, _ = m.readCache(n)
 		}
 		for _, t := range tools {
 			st.Tools = append(st.Tools, t.Name)
+			st.Descriptions[t.Name] = describe(t)
 		}
 		sort.Strings(st.Tools)
 		for _, in := range byServer[n] {

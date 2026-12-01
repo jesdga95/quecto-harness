@@ -44,6 +44,7 @@ type FileMCPServer struct {
 	TimeoutS *int              `json:"timeout_s,omitempty"`
 	ReadOnly *bool             `json:"read_only,omitempty"`
 	Allow    []string          `json:"allow,omitempty"`
+	Disabled []string          `json:"disabled_tools,omitempty"`
 }
 
 // transportNames maps what the type field may say to a transport. The
@@ -89,6 +90,7 @@ func resolveServer(name string, f FileMCPServer) MCPServer {
 		s.ReadOnly = *f.ReadOnly
 	}
 	s.Allow = normaliseTools(f.Allow)
+	s.Disabled = normaliseTools(f.Disabled)
 	problem := func(p string) {
 		if s.Problem == "" {
 			s.Problem = p
@@ -140,7 +142,7 @@ func resolveServer(name string, f FileMCPServer) MCPServer {
 func FileMCPFrom(servers []MCPServer) FileMCP {
 	out := FileMCP{Servers: map[string]FileMCPServer{}}
 	for _, s := range servers {
-		f := FileMCPServer{Args: s.Args, Env: s.Env, Headers: s.Headers, Allow: s.Allow}
+		f := FileMCPServer{Args: s.Args, Env: s.Env, Headers: s.Headers, Allow: s.Allow, Disabled: s.Disabled}
 		if s.Transport != "" {
 			t := string(s.Transport)
 			f.Type = &t

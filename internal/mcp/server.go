@@ -34,8 +34,10 @@ type Server struct {
 	// anything. It is never taken from the server's own annotations.
 	ReadOnly bool
 	// Allow names the tools that run without a card in allowlist mode.
-	Allow   []string
-	Problem string
+	Allow []string
+	// Disabled names the tools never offered to a turn.
+	Disabled []string
+	Problem  string
 }
 
 // Usable reports whether the server is offered to a turn.
@@ -43,6 +45,9 @@ func (s Server) Usable() bool { return s.Enabled && s.Problem == "" }
 
 // Allows reports whether a tool runs without a card in allowlist mode.
 func (s Server) Allows(tool string) bool { return slices.Contains(s.Allow, tool) }
+
+// Offers reports whether a tool is offered to a turn.
+func (s Server) Offers(tool string) bool { return !slices.Contains(s.Disabled, tool) }
 
 // projectToken is replaced by the session's project root. A server whose
 // command line or environment names it runs once per project.
@@ -71,6 +76,7 @@ func hasToken(s string) bool { return strings.Contains(s, projectToken) }
 func (s Server) Clone() Server {
 	s.Args = slices.Clone(s.Args)
 	s.Allow = slices.Clone(s.Allow)
+	s.Disabled = slices.Clone(s.Disabled)
 	s.Env = cloneMap(s.Env)
 	s.Headers = cloneMap(s.Headers)
 	return s

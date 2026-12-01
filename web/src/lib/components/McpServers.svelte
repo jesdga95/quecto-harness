@@ -2,6 +2,8 @@
   import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
   import Plug from "phosphor-svelte/lib/PlugIcon";
   import Plus from "phosphor-svelte/lib/PlusIcon";
+  import Shield from "phosphor-svelte/lib/ShieldIcon";
+  import ShieldCheck from "phosphor-svelte/lib/ShieldCheckIcon";
   import type { McpProbe, McpServer, McpServerRecord } from "../api";
   import { app, loadMcp, probeMcp, saveMcp } from "../state/app.svelte";
   import { confirm } from "../state/confirm.svelte";
@@ -54,6 +56,7 @@
   function show(d: McpServerRecord) {
     draft = d;
     probe = null;
+    filter = "";
     paste = "";
     pasteError = "";
     command = d.command;
@@ -67,7 +70,7 @@
 
   // A snapshot, since a server read back from state is a proxy.
   function record(s: McpServer): McpServerRecord {
-    const { problem: _p, state: _s, error: _e, tools: _t, running: _r, ...rest } = $state.snapshot(s);
+    const { problem: _p, state: _s, error: _e, tools: _t, descriptions: _d, running: _r, ...rest } = $state.snapshot(s);
     return rest;
   }
 
@@ -85,6 +88,7 @@
       timeout_s: 0,
       read_only: false,
       allow: [],
+      disabled_tools: [],
     };
   }
 
@@ -108,7 +112,8 @@
   function edit(patch: Partial<McpServerRecord>) {
     if (!draft) return;
     draft = { ...draft, ...patch };
-    probe = null;
+    // Allow and offer edits keep the tested list.
+    if (!Object.keys(patch).every((k) => k === "allow" || k === "disabled_tools")) probe = null;
   }
 
   /** Answers whether it is alright to move off what is on screen. */
@@ -253,23 +258,33 @@
       timeout_s: typeof value.timeout_s === "number" ? value.timeout_s : 0,
       read_only: value.read_only === true,
       allow: Array.isArray(value.allow) ? value.allow.map(String) : [],
+      disabled_tools: Array.isArray(value.disabled_tools) ? value.disabled_tools.map(String) : [],
     };
   }
 
-  function toggleAllow(tool: string) {
-    if (!draft) return;
-    const allow = draft.allow.includes(tool)
-      ? draft.allow.filter((t) => t !== tool)
-      : [...draft.allow, tool].sort();
-    edit({ allow });
+  function toggled(list: string[], tool: string): string[] {
+    return list.includes(tool) ? list.filter((t) => t !== tool) : [...list, tool].sort();
   }
 
   /** The tools to draw: what the last test listed, else what the server
       listed when it last ran. */
   const tools = $derived.by(() => {
     if (probe?.ok && probe.tools) return probe.tools;
-    return (stored?.tools ?? []).map((t) => ({ name: t, description: "" }));
+    return (stored?.tools ?? []).map((t) => ({ name: t, description: stored?.descriptions[t] ?? "" }));
   });
+
+  // Includes tools the draft names that the server has not listed.
+  const rows = $derived.by(() => {
+    const listed = new Set(tools.map((t) => t.name));
+    const named = new Set([...(draft?.allow ?? []), ...(draft?.disabled_tools ?? [])]);
+    return [...tools, ...[...named].filter((n) => !listed.has(n)).map((name) => ({ name, description: "" }))];
+  });
+  let filter = $state("");
+  const shown = $derived(
+    rows.filter((t) => `${t.name} ${t.description}`.toLowerCase().includes(filter.trim().toLowerCase())),
+  );
+  const offered = $derived(rows.filter((t) => !draft?.disabled_tools.includes(t.name)));
+  const unasked = $derived(offered.filter((t) => draft?.allow.includes(t.name)).length);
 
   /** The word on a server's row, for the states worth reading at a glance. */
   function railWord(s: McpServer): string {
@@ -555,34 +570,63 @@
         <div class="field-card">
           <div class="flex items-center justify-between gap-4">
             <h4 class="field-head">Tools</h4>
-            <span class="text-[12px] text-muted">
-              {draft.allow.length} of {tools.length || draft.allow.length} run without asking
-            </span>
+            {#if rows.length > 0}
+              <span class="text-[12px] text-muted">
+                {offered.length} of {rows.length} offered, {unasked} {unasked === 1 ? "runs" : "run"} without asking
+              </span>
+            {/if}
           </div>
-          {#if tools.length === 0 && draft.allow.length === 0}
+          {#if rows.length === 0}
             <p class="text-[12px] text-muted">Press Test, or send a message, to list what this server offers.</p>
           {:else}
             <span class="text-[11.5px] text-muted">
-              A highlighted tool runs without a card in allowlist mode. Ask mode still shows every call.
+              Switch: offered to the model. Shield: runs without asking in allowlist mode.
             </span>
-            <div class="flex flex-wrap gap-2">
-              {#each tools.length ? tools : draft.allow.map((t) => ({ name: t, description: "" })) as t (t.name)}
-                <button
-                  type="button"
-                  class="mono cursor-pointer truncate rounded-full border px-3 py-1.5 text-left text-[11.5px] transition-colors"
-                  class:border-brand={draft.allow.includes(t.name)}
-                  class:bg-brand={draft.allow.includes(t.name)}
-                  class:text-on-dark={draft.allow.includes(t.name)}
-                  class:border-line={!draft.allow.includes(t.name)}
-                  class:bg-surface={!draft.allow.includes(t.name)}
-                  class:text-ink-2={!draft.allow.includes(t.name)}
-                  title={t.description || t.name}
-                  onclick={() => toggleAllow(t.name)}
-                >
-                  {t.name}
-                </button>
-              {/each}
+            <div class="flex items-center gap-2">
+              <input class="input min-w-0 flex-1" placeholder="Filter tools" aria-label="Filter tools" bind:value={filter} />
+              <button type="button" class="btn btn-ghost" onclick={() => edit({ disabled_tools: [] })}>All</button>
+              <button
+                type="button"
+                class="btn btn-ghost"
+                onclick={() => edit({ disabled_tools: rows.map((t) => t.name).sort() })}>None</button
+              >
             </div>
+            <ul class="flex flex-col divide-y divide-hair">
+              {#each shown as t (t.name)}
+                {@const on = !draft.disabled_tools.includes(t.name)}
+                {@const free = draft.allow.includes(t.name)}
+                <li class="flex min-h-11 items-center gap-3 py-1.5">
+                  <span class="min-w-0 flex-1" class:opacity-50={!on} title={t.description || t.name}>
+                    <span class="mono block truncate text-[12px]">{t.name}</span>
+                    {#if t.description}
+                      <span class="block truncate text-[11.5px] text-muted">{t.description}</span>
+                    {/if}
+                  </span>
+                  {#if on}
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      class:is-on={free}
+                      aria-pressed={free}
+                      aria-label={`Run ${t.name} without asking`}
+                      title={free ? "Runs without asking" : "Asks first"}
+                      onclick={() => edit({ allow: toggled(draft?.allow ?? [], t.name) })}
+                    >
+                      {#if free}<ShieldCheck size={15} />{:else}<Shield size={15} />{/if}
+                    </button>
+                  {/if}
+                  <input
+                    class="switch"
+                    type="checkbox"
+                    aria-label={`Offer ${t.name}`}
+                    checked={on}
+                    onchange={() => edit({ disabled_tools: toggled(draft?.disabled_tools ?? [], t.name) })}
+                  />
+                </li>
+              {:else}
+                <li class="py-1.5 text-[12px] text-muted">No tool matches the filter.</li>
+              {/each}
+            </ul>
           {/if}
         </div>
       </div>
