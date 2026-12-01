@@ -54,6 +54,10 @@ type Server struct {
 	mu     sync.Mutex
 	probes map[string]*probe
 	picked []string
+
+	// savingMCP holds a save of the MCP servers until the running servers
+	// have it, so two saves reach them in the order they were written.
+	savingMCP sync.Mutex
 }
 
 // probe is what one address last said about itself and what it holds. Keyed by

@@ -158,13 +158,15 @@ func (s *Server) putMCP(w http.ResponseWriter, r *http.Request) {
 		}
 		records = append(records, srv)
 	}
+	s.savingMCP.Lock()
 	saved, err := s.cfg.SetMCP(records)
+	if m := s.engine.MCP(); err == nil && m != nil {
+		m.Configure(saved)
+	}
+	s.savingMCP.Unlock()
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
-	}
-	if m := s.engine.MCP(); m != nil {
-		m.Configure(saved)
 	}
 	s.writeMCP(w, http.StatusOK)
 }
