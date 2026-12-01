@@ -2779,3 +2779,36 @@ func TestProbeSearch(t *testing.T) {
 		t.Errorf("bad address: status = %d, want 400", w.Code)
 	}
 }
+
+// Settings is told why memory.md cannot be read, and may write over it.
+func TestMemoryThatCannotBeRead(t *testing.T) {
+	f := newFixture(t)
+	path := f.cfg.Paths().Memory
+	if err := os.WriteFile(path, []byte(strings.Repeat("x", config.MaxMemoryBytes+1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	w := f.do(t, "GET", "/api/memory", nil)
+	if got := decode(t, w); w.Code != http.StatusOK || got["problem"] == nil {
+		t.Fatalf("GET = %d %v", w.Code, got)
+	}
+	if w := f.do(t, "PUT", "/api/memory", map[string]any{"base": []string{}, "notes": []string{"one"}}); w.Code != http.StatusBadRequest {
+		t.Fatalf("an ordinary save answered %d", w.Code)
+	}
+	put := map[string]any{"notes": []string{"one"}, "replace": true}
+	if w := f.do(t, "PUT", "/api/memory", put); w.Code != http.StatusOK {
+		t.Fatalf("replace answered %d: %s", w.Code, w.Body)
+	}
+	if w := f.do(t, "PUT", "/api/memory", put); w.Code != http.StatusConflict {
+		t.Fatalf("a second replace answered %d", w.Code)
+	}
+	// A directory is not offered for replacing, since that would lose it.
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if w := f.do(t, "GET", "/api/memory", nil); w.Code != http.StatusInternalServerError {
+		t.Fatalf("GET on a directory answered %d", w.Code)
+	}
+}

@@ -34,6 +34,7 @@ import type {
   SearchPatch,
   SearchProbe,
   McpServer,
+  Memory,
   Routine,
   RoutineDraft,
   McpServerRecord,
@@ -1837,12 +1838,13 @@ class HttpApi implements HarnessApi {
     await call(`/routines/${encodeURIComponent(id)}/run`, "POST", {});
   }
 
-  async getMemory(): Promise<string[]> {
-    return (await call<{ notes?: string[] }>("/memory")).notes ?? [];
+  async getMemory(): Promise<Memory> {
+    const got = await call<{ notes?: string[]; problem?: string }>("/memory");
+    return { notes: got.notes ?? [], problem: got.problem };
   }
 
-  async saveMemory(base: string[], notes: string[]): Promise<string[]> {
-    return (await call<{ notes?: string[] }>("/memory", "PUT", { base, notes })).notes ?? [];
+  async saveMemory(base: string[], notes: string[], replace = false): Promise<string[]> {
+    return (await call<{ notes?: string[] }>("/memory", "PUT", { base, notes, replace })).notes ?? [];
   }
 
   async listMcp(): Promise<McpServer[]> {

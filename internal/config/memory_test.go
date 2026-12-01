@@ -2,6 +2,8 @@ package config
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -44,5 +46,53 @@ func TestMemory(t *testing.T) {
 	}
 	if got, err := s.SetMemory(notes, []string{"two", " "}); err != nil || !slices.Equal(got, []string{"two"}) {
 		t.Fatalf("save = %q, %v", got, err)
+	}
+}
+
+// A memory.md past the limit, or one that is not a file, reads as an error,
+// and ReplaceMemory writes over it. One that reads again is not replaced.
+func TestReplaceMemory(t *testing.T) {
+	s := &Store{paths: DiscoverPathsIn(t.TempDir())}
+	if err := os.MkdirAll(filepath.Dir(s.paths.Memory), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.paths.Memory, []byte(strings.Repeat("x", MaxMemoryBytes+1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Memory(); err == nil {
+		t.Fatal("a file past the limit was read")
+	}
+	if _, err := s.SetMemory(nil, []string{"one"}); err == nil {
+		t.Fatal("an ordinary save wrote over a file it could not read")
+	}
+	if got, err := s.ReplaceMemory([]string{"one", " "}); err != nil || !slices.Equal(got, []string{"one"}) {
+		t.Fatalf("replace = %q, %v", got, err)
+	}
+	if _, err := s.ReplaceMemory([]string{"two"}); !errors.Is(err, ErrMemoryChanged) {
+		t.Fatalf("a readable file was replaced: %v", err)
+	}
+	if err := os.Remove(s.paths.Memory); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(s.paths.Memory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Memory(); !errors.Is(err, ErrMemoryNotFile) {
+		t.Fatalf("a directory read as %v", err)
+	}
+	if _, err := s.ReplaceMemory([]string{"one"}); !errors.Is(err, ErrMemoryNotFile) {
+		t.Fatalf("a directory was replaced: %v", err)
+	}
+	if err := os.Remove(s.paths.Memory); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.paths.Memory, []byte("one\n\xff\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Memory(); err == nil {
+		t.Fatal("bytes that are not UTF-8 were read as notes")
+	}
+	if got, err := s.ReplaceMemory([]string{"two"}); err != nil || !slices.Equal(got, []string{"two"}) {
+		t.Fatalf("replace = %q, %v", got, err)
 	}
 }

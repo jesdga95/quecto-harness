@@ -5,7 +5,11 @@
   import Trash from "phosphor-svelte/lib/TrashIcon";
   import IconButton from "../ui/IconButton.svelte";
 
-  let { notes, onchange }: { notes: string[] | null; onchange: (notes: string[]) => void } = $props();
+  let {
+    notes,
+    problem = "",
+    onchange,
+  }: { notes: string[] | null; problem?: string; onchange: (notes: string[]) => void } = $props();
 
   const LIMIT = 4096;
   let typed = $state("");
@@ -33,7 +37,11 @@
   </form>
 {/snippet}
 
-{#if notes && notes.length === 0}
+{#if problem}
+  <p class="text-[12.5px] text-crit">{problem}. Notes saved here replace the file.</p>
+{/if}
+
+{#if notes && notes.length === 0 && !problem}
   <EmptyState icon={NotePencil} title="No notes yet" text="Notes here start every new conversation.">
     <div class="mt-3 flex w-full max-w-[380px]">{@render add()}</div>
   </EmptyState>
