@@ -62,20 +62,51 @@
   const GAP = 4;
   const EDGE = 8;
 
-  // An anchored popover keeps one edge fixed, so the room from that edge to the
-  // window's is the most it can take. Past that it scrolls.
+  // An anchored popover keeps one corner fixed, so the room from that corner to
+  // the edges of what can be seen is the most it can take. Past that it scrolls
+  // and its rows wrap. Scrolling moves the corner, so it is measured again.
   $effect(() => {
     if (float || !el) return;
     const node = el;
     const fit = () => {
       const r = node.getBoundingClientRect();
-      const room = up || beside ? r.bottom - EDGE : window.innerHeight - r.top - EDGE;
+      const v = visible(node);
+      const room = up || beside ? r.bottom - v.top - EDGE : v.bottom - r.top - EDGE;
       node.style.maxHeight = room + "px";
+      if (fill) return;
+      const across = align === "right" && !beside ? r.right - v.left - EDGE : v.right - r.left - EDGE;
+      node.style.maxWidth = across + "px";
     };
     fit();
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    window.addEventListener("scroll", fit, true);
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit, true);
+    };
   });
+
+  // The window cut to each ancestor that clips node on that axis, starting at
+  // the element it is positioned against, since nothing below that clips it.
+  function visible(node: HTMLElement) {
+    let top = 0;
+    let left = 0;
+    let bottom = window.innerHeight;
+    let right = window.innerWidth;
+    for (let p = node.offsetParent as HTMLElement | null; p; p = p.parentElement) {
+      const style = getComputedStyle(p);
+      const r = p.getBoundingClientRect();
+      if (style.overflowX !== "visible") {
+        left = Math.max(left, r.left);
+        right = Math.min(right, r.right);
+      }
+      if (style.overflowY !== "visible") {
+        top = Math.max(top, r.top);
+        bottom = Math.min(bottom, r.bottom);
+      }
+    }
+    return { top, left, bottom, right };
+  }
 
   function place() {
     const anchor = el?.parentElement;
