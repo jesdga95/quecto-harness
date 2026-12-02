@@ -523,10 +523,13 @@ func (e *Engine) deliverLocked(s *Session, from sender, text string, attachments
 	s.state = StatePreflight
 	ctx, cancel := context.WithCancel(e.ctx)
 	s.cancel = cancel
+	meta := map[string]any{"mode": string(s.Mode)}
+	if from.Automatic {
+		meta["automatic"] = true
+	}
 	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user", Content: text,
 		From: from.Name, FromSession: from.Session,
-		Attachments: attachments, InContext: true, Visible: true,
-		Meta: map[string]any{"mode": string(s.Mode)}})
+		Attachments: attachments, InContext: true, Visible: true, Meta: meta})
 	if s.Title == "" {
 		s.Title = store.Title(text)
 	}

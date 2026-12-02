@@ -28,6 +28,9 @@ type Offer struct {
 	Search  bool
 	// Schedule offers the schedule tool.
 	Schedule bool
+	// Routine is a turn in a routine's conversation that no person started,
+	// where nobody may be there to answer a question.
+	Routine bool
 	// MCP are the tools MCP servers offer this turn, in the order sent. They
 	// follow the built-in tools, in the full and custom toolsets.
 	MCP []mcp.Offered
@@ -209,8 +212,10 @@ func (o Offer) Sends(name string) bool {
 		return false
 	}
 	switch name {
-	case "remember", "ask_user_question", "write_plan", "exit_plan_mode":
+	case "remember", "write_plan", "exit_plan_mode":
 		return o.Ask
+	case "ask_user_question":
+		return o.Ask && !o.Routine
 	case "subagent":
 		return o.Agents
 	case "send_message":
