@@ -2,6 +2,7 @@ package agent
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -101,5 +102,75 @@ func TestRoutineRunCannotSchedule(t *testing.T) {
 	}
 	if n := len(store.List()); n != 0 {
 		t.Errorf("a routine's run saved %d routines", n)
+	}
+}
+
+// A routine's run has nobody to answer a question, so it is not offered one
+// and the run does not wait for an answer.
+func TestRoutineRunAsksNobody(t *testing.T) {
+	h := newHarness(t, "stream_ask.txt", "stream_plain.txt", "stream_plain.txt", "stream_plain.txt", "stream_plain.txt")
+	project := h.session(t).Project
+	id, err := h.engine.RunPrompt(project, "Nightly", "check the tests", config.ModeFull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := h.engine.Get(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, s)
+	if out := toolOutput(t, s, "ask_user_question"); out != "ask_user_question is not available in this conversation" {
+		t.Errorf("ask_user_question answered %q", out)
+	}
+	asks := func(what string) {
+		t.Helper()
+		waitIdle(t, s)
+		if !slices.Contains(sentTools(h.replay.Body(h.replay.Count()-1)), "ask_user_question") {
+			t.Errorf("%s was not offered ask_user_question", what)
+		}
+	}
+	first := s.doc().Entries[0].Seq
+	if _, err := h.engine.Resend(id, first, nil); err != nil {
+		t.Fatal(err)
+	}
+	asks("the prompt a person sent again")
+	if _, err := h.engine.deliverFrom(s, sender{Name: "Background process"}, "exited with code 0", nil); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, s)
+	if slices.Contains(sentTools(h.replay.Body(h.replay.Count()-1)), "ask_user_question") {
+		t.Error("a background notice was offered ask_user_question")
+	}
+	h.engine.Send(id, "go on", nil)
+	asks("a message a person sent")
+}
+
+// Messages from a background process and an agent that wait for a routine's
+// run, and start the next turn together, are no person's, so that turn asks
+// nobody either.
+func TestJoinedNoticesAskNobody(t *testing.T) {
+	h := newHarness(t, "stream_error.txt", "stream_error.txt", "stream_error.txt", "stream_ask.txt", "stream_plain.txt")
+	project := h.session(t).Project
+	release := h.replay.hold("Alpha-12B")
+	defer release()
+	id, err := h.engine.RunPrompt(project, "Nightly", "check the tests", config.ModeFull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := h.engine.Get(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitState(t, s, StateStreaming)
+	for _, from := range []sender{{Name: "Background process"}, {Name: "Reviewer", Session: "sess_aaaaaaaaaaaaaaaa"}} {
+		if sent, err := h.engine.deliverFrom(s, from, "done", nil); err != nil || !sent.Queued {
+			t.Fatalf("a message from %s = %+v, %v, want it queued", from.Name, sent, err)
+		}
+	}
+	release()
+	waitForRequests(t, h, 4)
+	waitIdle(t, s)
+	if out := toolOutput(t, s, "ask_user_question"); out != "ask_user_question is not available in this conversation" {
+		t.Errorf("ask_user_question answered %q", out)
 	}
 }
