@@ -507,68 +507,91 @@ func (e *Engine) deliverFrom(s *Session, from sender, text string, attachments [
 // the lock. The queue is published under it, so its snapshots reach a browser
 // in the order the queue changed.
 func (e *Engine) deliverLocked(s *Session, from sender, text string, attachments []store.Attachment) (Sent, error) {
-	if s.state != StateIdle {
-		if err := s.queue(from, text, attachments); err != nil {
-			s.mu.Unlock()
-			return Sent{}, err
-		}
-		held := s.steersLocked()
-		e.publish(s.ID, ev("queued", steerFields(held)))
-		s.mu.Unlock()
-		return Sent{Queued: true, Steers: held}, nil
+	if s.state == StateIdle {
+		return e.startWithQueue(s, &Steer{Text: text, From: from, Attachments: attachments}), nil
 	}
+	if err := s.queue(from, text, attachments); err != nil {
+		s.mu.Unlock()
+		return Sent{}, err
+	}
+	held := s.steersLocked()
+	e.publish(s.ID, ev("queued", steerFields(held)))
+	s.mu.Unlock()
+	return Sent{Queued: true, Steers: held}, nil
+}
+
+// startWithQueue starts one turn with the waiting messages followed by any
+// new input. The caller holds the lock, which this function releases.
+func (e *Engine) startWithQueue(s *Session, message *Steer) Sent {
 	if len(s.Entries) == 0 {
 		e.loadMemory(s)
+	}
+	// The turn answers every message it starts with. The first is the turn's
+	// start, and the ones after it are marked joined so they stay with it.
+	var entries []store.Entry
+	add := func(m Steer) {
+		e := m.entry(s.Mode, false)
+		if len(entries) > 0 {
+			e.Meta["joined"] = true
+		}
+		entries = append(entries, s.appendEntry(e))
+	}
+	for _, m := range s.takeSteers("") {
+		add(m)
+	}
+	queued := len(entries)
+	if queued > 0 {
+		e.publish(s.ID, ev("queued", steerFields(nil)))
+	}
+	if message != nil {
+		add(*message)
 	}
 	s.state = StatePreflight
 	ctx, cancel := context.WithCancel(e.ctx)
 	s.cancel = cancel
-	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user", Content: text,
-		From: from.Name, FromSession: from.Session,
-		Attachments: attachments, InContext: true, Visible: true,
-		Meta: map[string]any{"mode": string(s.Mode)}})
 	if s.Title == "" {
-		s.Title = store.Title(text)
+		s.Title = store.Title(entries[0].Content)
 	}
 	s.mu.Unlock()
 
 	e.save(s)
-	// A message from another agent was typed into no composer, so nothing has
-	// drawn it and the turn it starts would answer a message the page cannot
-	// see. One from a person is already on the page it was typed into.
-	if from.Name != "" {
-		e.publishMessage(s, entry)
+	for i, entry := range entries {
+		if i < queued || entry.From != "" {
+			e.publishMessage(s, entry)
+		}
 	}
 	e.announce(s, StatePreflight)
 	e.startTurn(ctx, s, cancel)
-	return Sent{Seq: entry.Seq}, nil
+	return Sent{Seq: entries[len(entries)-1].Seq}
 }
 
-// absorbSteer appends the queued messages as one, so the turn carries on with
-// it in the history. It reports whether there was one.
+// absorbSteer delivers every waiting message at the same step boundary.
 func (e *Engine) absorbSteer(s *Session) bool {
 	return e.absorb(s, "")
 }
 
-// absorb appends the queued messages, or only the one named, as one entry.
+// absorb appends the queued messages, or only the one named, with one entry
+// for each run of messages from the same sender.
 func (e *Engine) absorb(s *Session, only string) bool {
 	s.mu.Lock()
-	held, ok := s.takeSteers(only)
-	if !ok {
+	taken := s.takeSteers(only)
+	if len(taken) == 0 {
 		s.mu.Unlock()
 		return false
 	}
-	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user", Content: held.Text,
-		From: held.From.Name, FromSession: held.From.Session,
-		Attachments: held.Attachments, InContext: true, Visible: true,
-		Meta: map[string]any{"mode": string(s.Mode), "steer": true}})
-	// The queue is redrawn without the message taken, which is now in the
+	entries := make([]store.Entry, 0, len(taken))
+	for _, m := range taken {
+		entries = append(entries, s.appendEntry(m.entry(s.Mode, true)))
+	}
+	// The queue is redrawn without the messages taken, which are now in the
 	// transcript, before another message can join it.
 	e.publish(s.ID, ev("queued", steerFields(s.steersLocked())))
 	s.mu.Unlock()
 
 	e.save(s)
-	e.publishMessage(s, entry)
+	for _, entry := range entries {
+		e.publishMessage(s, entry)
+	}
 	return true
 }
 
@@ -684,28 +707,11 @@ func (e *Engine) publishMessage(s *Session, entry store.Entry) {
 // one behind, and the message was typed to be delivered.
 func (e *Engine) flushSteer(s *Session) {
 	s.mu.Lock()
-	// A turn that started since this one ended picks the queue up itself, and
-	// each message keeps its own entry until then.
-	if s.state != StateIdle {
+	if s.state != StateIdle || len(s.steers) == 0 {
 		s.mu.Unlock()
 		return
 	}
-	taken, ok := s.takeSteers("")
-	if !ok {
-		s.mu.Unlock()
-		return
-	}
-	e.publish(s.ID, ev("queued", steerFields(nil)))
-	held := &taken
-	sent, err := e.deliverLocked(s, held.From, held.Text, held.Attachments)
-	if err != nil {
-		e.publish(s.ID, ev("error", map[string]any{"kind": "internal", "message": err.Error()}))
-		return
-	}
-	if !sent.Queued {
-		e.publishMessage(s, store.Entry{Seq: sent.Seq, Content: held.Text, From: held.From.Name,
-			Attachments: held.Attachments})
-	}
+	e.startWithQueue(s, nil)
 }
 
 // steerFields renders the queue for the browser.
@@ -2658,7 +2664,8 @@ func (e *Engine) compact(ctx context.Context, s *Session, back Backend, a config
 	// approved.
 	mode := s.modeAt(tailSeq, kept)
 	meta["mode"] = string(mode)
-	if carry := s.carryFor(mode, b, tailSeq, kept); carry != "" {
+	carry := s.carryFor(mode, b, tailSeq, kept)
+	if carry != "" {
 		meta["carry"] = carry
 	}
 	// The plan is kept as it stood rather than read live, so the message
@@ -2666,15 +2673,8 @@ func (e *Engine) compact(ctx context.Context, s *Session, back Backend, a config
 	if s.carriesTodos() {
 		meta["todos"] = renderTodos(s.Todos)
 	}
-	// The last message the user sent is carried in the summary unless it is
-	// one of the messages kept.
-	for i := len(s.Entries) - 1; i >= 0; i-- {
-		if s.Entries[i].Kind == "user" {
-			if !kept || s.Entries[i].Seq < tailSeq {
-				meta["last_user"] = s.Entries[i].Content
-			}
-			break
-		}
+	if request := recentRequest(s.Entries, tailSeq, kept, mode == config.WorkExecute && carry != ""); request != "" {
+		meta["last_user"] = request
 	}
 	e.loadMemory(s)
 	entry := s.appendEntry(store.Entry{Kind: "compaction", Role: "user",
@@ -2698,6 +2698,24 @@ func (e *Engine) loadMemory(s *Session) {
 	if notes, err := e.cfg.Memory(); err == nil {
 		s.Memory = notes
 	}
+}
+
+// recentRequest carries the latest request and updates outside the retained
+// tail. A plan carried in full already supplies its kickoff.
+func recentRequest(entries []store.Entry, tailSeq int, kept, planCarried bool) string {
+	var messages []string
+	for _, e := range entries[turnStart(entries):] {
+		if kept && e.Seq >= tailSeq {
+			break
+		}
+		if planCarried && e.Meta["kickoff"] == true {
+			continue
+		}
+		if e.Kind == "user" && e.Meta["continue"] != true {
+			messages = append(messages, messageText(e))
+		}
+	}
+	return strings.Join(messages, "\n\n")
 }
 
 // answerTarget is the request an answer-now names and the server it went to.
