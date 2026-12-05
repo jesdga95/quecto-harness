@@ -98,9 +98,11 @@ export const app = $state({
   items: [] as TranscriptItem[],
   // Messages typed while the turn runs, waiting for it to pick them up.
   steers: [] as Steer[],
-  // The queued message being reworded in the composer, by id. It is held out of
-  // the queue while it is there.
-  editing: "",
+  // The reserved row and its original text. The session and token address
+  // this edit even after the reader opens another conversation.
+  editing: null as { id: string; session: string; token: string; text: string } | null,
+  // A pending open or save keeps a second click from starting another request.
+  editPending: false,
   todos: [] as Todo[],
   // The mode the next turn runs in. With no session open it is held here and
   // sent with the message that creates one.
@@ -405,6 +407,7 @@ export async function selectProject(path: string, openFirst = true): Promise<voi
 /** Empties the screen, leaving the project. Nothing is open, so what the last
     session was showing goes with it. */
 function clearSession(): void {
+  cancelSteerEdit();
   unsubscribe?.();
   unsubscribe = null;
   app.sessionId = "";
@@ -412,7 +415,6 @@ function clearSession(): void {
   app.items = [];
   app.todos = [];
   app.steers = [];
-  app.editing = "";
   app.workMode = "execute";
   app.sessionToolset = null;
   app.routineMode = null;
@@ -442,6 +444,7 @@ function clearSession(): void {
 }
 
 export async function selectSession(id: string): Promise<void> {
+  if (id !== app.sessionId) cancelSteerEdit();
   unsubscribe?.();
   unsubscribe = null;
   app.sessionId = id;
@@ -762,28 +765,80 @@ export async function stop(): Promise<void> {
   await guard(() => api.stop(app.sessionId));
 }
 
-/** Tells the reply under way to stop thinking and answer. The control goes
-    either way: a refusal means the thinking had already ended. */
-/** Takes a queued message into the composer to be reworded. */
-export function editSteer(id: string): void {
-  app.editing = id;
+// Identifies the current request so a late response cannot reopen a canceled edit.
+let editRequest = 0;
+let renewal: ReturnType<typeof setTimeout>;
+
+function editWarning(err: unknown): void {
+  toast(err instanceof Error ? err.message : String(err), "warn", true);
 }
 
-/** Puts the composer back as it was, with the message back in the queue. */
+// Renews the reservation while the same edit stays open.
+function renewEdit(): void {
+  const edit = app.editing;
+  if (!edit) return;
+  renewal = setTimeout(async () => {
+    try {
+      await api.holdSteer(edit.session, edit.id, edit.token);
+    } catch (err) {
+      if (app.editing !== edit) return;
+      editWarning(err);
+      if (err instanceof ApiError && [404, 409, 410].includes(err.status)) return;
+    }
+    if (app.editing === edit) renewEdit();
+  }, 20_000);
+}
+
+/** Opens the editor after the server has reserved the message. */
+export async function editSteer(id: string): Promise<void> {
+  if (app.editPending || app.editing) return;
+  const session = app.sessionId;
+  const request = ++editRequest;
+  app.editPending = true;
+  try {
+    const held = await api.holdSteer(session, id);
+    if (request !== editRequest) {
+      await api.editSteer(session, id, held.token);
+      return;
+    }
+    app.editing = { session, id, ...held };
+    renewEdit();
+  } catch (err) {
+    if (request === editRequest) editWarning(err);
+  } finally {
+    if (request === editRequest) app.editPending = false;
+  }
+}
+
+/** Releases the original message back to the server queue unless a save is in flight. */
 export function cancelSteerEdit(): void {
-  app.editing = "";
+  const edit = app.editing;
+  if (edit && !app.editPending) {
+    void api.editSteer(edit.session, edit.id, edit.token).catch(editWarning);
+  }
+  editRequest++;
+  clearTimeout(renewal);
+  app.editPending = false;
+  app.editing = null;
 }
 
-/** Saves the reworded message where it was in the queue. A message the turn
-    picked up while it was being reworded is sent again as a new one. */
+/** Keeps the local text in the editor when a save fails. */
 export async function saveSteerEdit(text: string): Promise<void> {
-  const id = app.editing;
-  const message = text.trim();
-  if (!id || !message || !app.sessionId) return;
-  const kept = await guard(() => api.editSteer(app.sessionId, id, message));
-  if (kept === null) return;
-  app.editing = "";
-  if (!kept) await send(message);
+  const edit = app.editing;
+  if (!edit || app.editPending || !text.trim()) return;
+  const request = editRequest;
+  app.editPending = true;
+  try {
+    await api.editSteer(edit.session, edit.id, edit.token, text.trim());
+    if (app.editing === edit) {
+      clearTimeout(renewal);
+      app.editing = null;
+    }
+  } catch (err) {
+    if (app.editing === edit) editWarning(err);
+  } finally {
+    if (request === editRequest) app.editPending = false;
+  }
 }
 
 // A notice about files left on disk reaches whoever deleted the message, in
@@ -800,6 +855,8 @@ export async function sendSteerNow(id: string): Promise<void> {
   await guard(() => api.sendSteerNow(app.sessionId, id));
 }
 
+/** Tells the reply under way to stop thinking and answer. The control goes
+    either way: a refusal means the thinking had already ended. */
 export async function answerNow(): Promise<void> {
   if (!app.sessionId || !app.answerNow) return;
   app.answerNow = false;

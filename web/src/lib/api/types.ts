@@ -508,6 +508,7 @@ export interface Sent {
 
 /** A message typed while a turn was running, waiting for it. */
 export interface Steer {
+  editing?: boolean;
   /** Names the message for as long as it waits. */
   id: string;
   text: string;
@@ -950,8 +951,10 @@ export interface HarnessApi {
   /** Asks the reply under way to stop thinking and answer. False when it has
       nothing left to end. */
   answerNow(id: string): Promise<boolean>;
-  /** Rewords a queued message. False when the turn already picked it up. */
-  editSteer(id: string, steer: string, text: string): Promise<boolean>;
+  /** Reserves a message for editing or renews the reservation. */
+  holdSteer(id: string, steer: string, token?: string): Promise<{ token: string; text: string }>;
+  /** Saves the new text or releases the original when text is omitted. */
+  editSteer(id: string, steer: string, token: string, text?: string): Promise<void>;
   /** Removes a queued message. Null when the turn already picked it up, and
       otherwise a notice naming any of its files still on disk, empty when
       none is. */

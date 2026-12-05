@@ -827,9 +827,25 @@ func steersJSON(held []agent.Steer) []map[string]any {
 	out := make([]map[string]any, 0, len(held))
 	for _, st := range held {
 		out = append(out, map[string]any{"id": st.ID, "text": st.Text, "from": st.From.Name,
-			"attachments": agent.AttachmentFields(st.Attachments)})
+			"editing": st.Editing(), "attachments": agent.AttachmentFields(st.Attachments)})
 	}
 	return out
+}
+
+// holdSteer reserves a queued message or renews its edit.
+func (s *Server) holdSteer(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Token string `json:"token"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	text, token, err := s.engine.HoldSteer(r.PathValue("id"), r.PathValue("steer"), body.Token)
+	if err != nil {
+		writeEngineError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"text": text, "token": token})
 }
 
 // putSteer replaces the text of a queued message.
@@ -839,12 +855,13 @@ func (s *Server) putSteer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Text string `json:"text"`
+		Token string  `json:"token"`
+		Text  *string `json:"text"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if err := s.engine.EditSteer(sess.ID, r.PathValue("steer"), body.Text); err != nil {
+	if err := s.engine.EditSteer(sess.ID, r.PathValue("steer"), body.Token, body.Text); err != nil {
 		writeEngineError(w, err)
 		return
 	}
@@ -1200,7 +1217,8 @@ func writeEngineError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, agent.ErrSteerGone):
 		writeError(w, http.StatusGone, err.Error())
-	case errors.Is(err, agent.ErrBusy), errors.Is(err, agent.ErrNotLast),
+	case errors.Is(err, agent.ErrSteerHeld), errors.Is(err, agent.ErrSteerEditExpired),
+		errors.Is(err, agent.ErrBusy), errors.Is(err, agent.ErrNotLast),
 		errors.Is(err, agent.ErrCompacting), errors.Is(err, agent.ErrTooShort), errors.Is(err, agent.ErrNoShell):
 		writeError(w, http.StatusConflict, err.Error())
 	case errors.Is(err, agent.ErrNotFound):
