@@ -31,11 +31,20 @@ func (s *Store) Memory() ([]string, error) {
 	return s.readMemory()
 }
 
-// Remember appends one note. A note already saved is not repeated.
-func (s *Store) Remember(note string) error {
+// memoryNote trims a note and requires one nonempty line.
+func memoryNote(note string) (string, error) {
 	note = strings.TrimSpace(note)
 	if note == "" || strings.ContainsAny(note, "\r\n") {
-		return errors.New("A note is one line of text")
+		return "", errors.New("A note is one line of text")
+	}
+	return note, nil
+}
+
+// Remember appends one note. A note already saved is not repeated.
+func (s *Store) Remember(note string) error {
+	note, err := memoryNote(note)
+	if err != nil {
+		return err
 	}
 	memoryMu.Lock()
 	defer memoryMu.Unlock()
@@ -48,17 +57,39 @@ func (s *Store) Remember(note string) error {
 
 // Forget removes one note, given as it is saved.
 func (s *Store) Forget(note string) error {
+	return s.changeNote(note, "")
+}
+
+// ReplaceNote updates one saved line. A replacement already saved keeps its position.
+func (s *Store) ReplaceNote(old, note string) error {
+	note, err := memoryNote(note)
+	if err != nil {
+		return err
+	}
+	return s.changeNote(old, note)
+}
+
+// changeNote replaces the first matching line. An empty replacement removes it.
+func (s *Store) changeNote(old, note string) error {
 	memoryMu.Lock()
 	defer memoryMu.Unlock()
 	notes, err := s.readMemory()
 	if err != nil {
 		return err
 	}
-	i := slices.Index(notes, strings.TrimSpace(note))
+	i := slices.Index(notes, strings.TrimSpace(old))
 	if i < 0 {
 		return errors.New("No saved note reads that: give it exactly as saved")
 	}
-	return s.writeMemory(slices.Delete(notes, i, i+1))
+	if notes[i] == note {
+		return nil
+	}
+	if note == "" || slices.Contains(notes, note) {
+		notes = slices.Delete(notes, i, i+1)
+	} else {
+		notes[i] = note
+	}
+	return s.writeMemory(notes)
 }
 
 // SetMemory replaces the notes, provided they still read as base.

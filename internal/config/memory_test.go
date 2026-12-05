@@ -96,3 +96,40 @@ func TestReplaceMemory(t *testing.T) {
 		t.Fatalf("replace = %q, %v", got, err)
 	}
 }
+
+func TestReplaceNote(t *testing.T) {
+	base := []string{"First", "Old note", "Last"}
+	for _, tc := range []struct {
+		name, old, note string
+		want            []string
+	}{
+		{"exact", " Old note ", " New note ", []string{"First", "New note", "Last"}},
+		{"same", "Old note", "Old note", base},
+		{"already saved", "Old note", "Last", []string{"First", "Last"}},
+		{"missing", "Old", "New note", nil},
+		{"different case", "old note", "New note", nil},
+		{"empty", "Old note", " ", nil},
+		{"multiline", "Old note", "Two\nlines", nil},
+		{"over limit", "Old note", strings.Repeat("x", MaxMemoryBytes), nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &Store{paths: DiscoverPathsIn(t.TempDir())}
+			if _, err := s.SetMemory(nil, base); err != nil {
+				t.Fatal(err)
+			}
+			err := s.ReplaceNote(tc.old, tc.note)
+			want := tc.want
+			if want == nil {
+				if err == nil {
+					t.Fatal("accepted an invalid replacement")
+				}
+				want = base
+			} else if err != nil {
+				t.Fatal(err)
+			}
+			if got, err := s.Memory(); err != nil || !slices.Equal(got, want) {
+				t.Fatalf("notes = %q, %v, want %q", got, err, want)
+			}
+		})
+	}
+}

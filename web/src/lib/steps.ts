@@ -147,8 +147,11 @@ export function stepDesc(item: TranscriptItem, live: boolean, planTitle: string)
     }
     case "send_message":
       return stringArg(item, "text");
-    case "remember":
+    case "remember": {
+      const replace = stringArg(item, "replace");
+      if (/\P{White_Space}/u.test(replace)) return `Replace: ${replace} with ${stringArg(item, "note")}`;
       return (item.args.forget === true ? "Forget: " : "") + stringArg(item, "note");
+    }
     case "schedule":
       return stringArg(item, "name");
     default:
