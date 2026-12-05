@@ -324,8 +324,9 @@ func buildSchemas() []llm.Tool {
 			Parameters: mustSchema(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"note":   map[string]any{"type": "string", "description": "The note, on one line."},
-					"forget": map[string]any{"type": "boolean"},
+					"note":    map[string]any{"type": "string", "description": "The note, on one line."},
+					"forget":  map[string]any{"type": "boolean"},
+					"replace": map[string]any{"type": "string"},
 				},
 				"required":             []string{"note"},
 				"additionalProperties": false,
@@ -551,8 +552,9 @@ func mustSchema(v map[string]any) json.RawMessage {
 
 // RememberArgs is what a remember call says.
 type RememberArgs struct {
-	Note   string `json:"note"`
-	Forget bool   `json:"forget"`
+	Note    string  `json:"note"`
+	Forget  bool    `json:"forget"`
+	Replace *string `json:"replace"`
 }
 
 // ScheduleArgs is the routine a schedule call proposes.
