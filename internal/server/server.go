@@ -147,6 +147,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sessions/{id}/resend", s.postResend)
 	mux.HandleFunc("POST /api/sessions/{id}/stop", s.postStop)
 	mux.HandleFunc("POST /api/sessions/{id}/answer-now", s.postAnswerNow)
+	mux.HandleFunc("POST /api/sessions/{id}/steers/{steer}/hold", s.holdSteer)
 	mux.HandleFunc("PUT /api/sessions/{id}/steers/{steer}", s.putSteer)
 	mux.HandleFunc("DELETE /api/sessions/{id}/steers/{steer}", s.deleteSteer)
 	mux.HandleFunc("POST /api/sessions/{id}/steers/{steer}/now", s.postSteerNow)

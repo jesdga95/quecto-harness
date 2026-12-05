@@ -2793,7 +2793,7 @@
     background: var(--hair);
     color: var(--text);
   }
-  .queue-act.is-del:hover {
+  .queue-act.is-del:hover:not(:disabled) {
     background: var(--crit-bg);
     color: var(--crit);
   }
