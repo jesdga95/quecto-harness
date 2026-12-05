@@ -43,6 +43,7 @@
     }
   });
 
+  const replaces = $derived(item.command.startsWith("Replace:\n"));
   const forgets = $derived(item.command.startsWith("Forget: "));
 
   function cardTitle(tool: string, agent: string): string {
@@ -51,7 +52,10 @@
       const action = `use ${parts.tool} on ${parts.server}`;
       return agent ? `${agent} wants to ${action}` : `Wants to ${action}`;
     }
-    if (tool === Tool.Remember) return forgets ? "Remove this note from memory?" : "Save this note to memory?";
+    if (tool === Tool.Remember) {
+      if (replaces) return "Replace this memory note?";
+      return forgets ? "Remove this note from memory?" : "Save this note to memory?";
+    }
     if (tool === Tool.Schedule) return "Create this routine?";
     const action =
       tool === Tool.WebSearch
@@ -86,7 +90,7 @@
 
   <div class="field-row flex-wrap px-4 py-3">
     <button class="chip chip-brand chip-tall" disabled={sent} onclick={() => send({ decision: "once" })}>
-      {item.tool === Tool.Remember ? (forgets ? "Remove note" : "Save note") : item.tool === Tool.Schedule ? "Create routine" : "Allow once"}
+      {item.tool === Tool.Remember ? (replaces ? "Replace note" : forgets ? "Remove note" : "Save note") : item.tool === Tool.Schedule ? "Create routine" : "Allow once"}
     </button>
     {#if item.tool === Tool.Bash}
       <button
