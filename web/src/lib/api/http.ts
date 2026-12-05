@@ -231,6 +231,7 @@ interface WireAttachment {
 }
 
 interface WireSteer {
+  editing?: boolean;
   id?: string;
   text?: string;
   from?: string;
@@ -987,6 +988,7 @@ function attachedKind(kind: string | undefined): AttachedKind {
 function toSteers(wire: WireSteer[] | null | undefined): Steer[] {
   return (wire ?? []).map((w) => ({
     id: w.id ?? "",
+    editing: w.editing === true,
     text: w.text ?? "",
     from: w.from ?? "",
     files: toAttached(w.attachments),
@@ -1771,8 +1773,18 @@ class HttpApi implements HarnessApi {
     }
   }
 
-  editSteer(id: string, steer: string, text: string): Promise<boolean> {
-    return this.onSteer(id, steer, "PUT", { text });
+  async holdSteer(id: string, steer: string, token?: string): Promise<{ token: string; text: string }> {
+    const held = await call<{ token?: string; text?: string }>(
+      `/sessions/${encodeURIComponent(id)}/steers/${encodeURIComponent(steer)}/hold`, "POST", { token },
+    );
+    if (!held?.token || typeof held.token !== "string" || typeof held.text !== "string") {
+      throw new Error("The harness did not confirm the edit");
+    }
+    return { token: held.token, text: held.text };
+  }
+
+  async editSteer(id: string, steer: string, token: string, text?: string): Promise<void> {
+    await call(`/sessions/${encodeURIComponent(id)}/steers/${encodeURIComponent(steer)}`, "PUT", { token, text });
   }
 
   async deleteSteer(id: string, steer: string): Promise<string | null> {

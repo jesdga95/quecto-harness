@@ -572,35 +572,83 @@ func (e *Engine) absorb(s *Session, only string) bool {
 	return true
 }
 
-// ErrSteerGone is returned for a queued message the turn has already picked up.
-var ErrSteerGone = errors.New("The message was already sent: it is in the conversation now")
+var (
+	// ErrSteerGone means the message was delivered or removed from the queue.
+	ErrSteerGone = errors.New("The message is no longer queued")
+	// ErrSteerHeld means another editor holds the queued message.
+	ErrSteerHeld = errors.New("This message is being edited")
+	// ErrSteerEditExpired means the token no longer owns the queued message.
+	ErrSteerEditExpired = errors.New("This edit has expired: copy your changes before closing the editor")
+)
 
-// EditSteer replaces the text of a queued message. Attachments stay as they
-// were.
-func (e *Engine) EditSteer(id, steerID, text string) error {
+// HoldSteer opens an edit or renews it for the tab holding the token.
+func (e *Engine) HoldSteer(id, steerID, token string) (text, editToken string, err error) {
+	s, err := e.Get(id)
+	if err != nil {
+		return "", "", err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st, err := s.steerLocked(steerID, token)
+	if err != nil {
+		return "", "", err
+	}
+	if token == "" {
+		token = rand.Text()
+		st.editToken = token
+		e.publish(s.ID, ev("queued", steerFields(s.steersLocked())))
+	} else {
+		st.editTimer.Stop()
+	}
+	var timer *time.Timer
+	timer = time.AfterFunc(time.Minute, func() {
+		s.mu.Lock()
+		if st.editToken != token || st.editTimer != timer {
+			s.mu.Unlock()
+			return
+		}
+		e.releaseSteerLocked(s, st)
+	})
+	st.editTimer = timer
+	return st.Text, token, nil
+}
+
+// EditSteer saves the replacement text, or releases the original when text is nil.
+func (e *Engine) EditSteer(id, steerID, token string, text *string) error {
 	s, err := e.Get(id)
 	if err != nil {
 		return err
 	}
 	s.mu.Lock()
-	var found *Steer
-	for _, st := range s.steers {
-		if st.ID == steerID {
-			found = st
+	st, err := s.steerLocked(steerID, token)
+	if err != nil {
+		s.mu.Unlock()
+		return err
+	}
+	if text != nil {
+		if strings.TrimSpace(*text) == "" && len(st.Attachments) == 0 {
+			s.mu.Unlock()
+			return ErrEmptyText
 		}
-	}
-	if found == nil {
+		st.Text = *text
+	} else if token == "" {
 		s.mu.Unlock()
-		return ErrSteerGone
+		return errors.New("There is no edit to cancel")
 	}
-	if strings.TrimSpace(text) == "" && len(found.Attachments) == 0 {
-		s.mu.Unlock()
-		return ErrEmptyText
+	e.releaseSteerLocked(s, st)
+	return nil
+}
+
+// releaseSteerLocked makes the message available and releases the session lock.
+func (e *Engine) releaseSteerLocked(s *Session, st *Steer) {
+	if st.editTimer != nil {
+		st.editTimer.Stop()
+		st.editTimer = nil
 	}
-	found.Text = text
+	st.editToken = ""
 	e.publish(s.ID, ev("queued", steerFields(s.steersLocked())))
 	s.mu.Unlock()
-	return nil
+	e.flushSteer(s)
 }
 
 // DeleteSteer removes a queued message, and the stored copies of its files,
@@ -620,6 +668,10 @@ func (e *Engine) DeleteSteer(id, steerID string) (string, error) {
 		return "", ErrSteerGone
 	}
 	gone := s.steers[i]
+	if gone.Editing() {
+		s.mu.Unlock()
+		return "", ErrSteerHeld
+	}
 	s.steers = append(s.steers[:i:i], s.steers[i+1:]...)
 	e.publish(s.ID, ev("queued", steerFields(s.steersLocked())))
 	s.mu.Unlock()
@@ -656,12 +708,8 @@ func (e *Engine) SendNow(id, steerID string) (bool, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	found := false
-	for _, st := range s.steers {
-		found = found || st.ID == steerID
-	}
-	if !found {
-		return false, ErrSteerGone
+	if _, err := s.steerLocked(steerID, ""); err != nil {
+		return false, err
 	}
 	if s.cutStream == nil {
 		return false, nil
@@ -686,7 +734,7 @@ func (e *Engine) flushSteer(s *Session) {
 	s.mu.Lock()
 	// A turn that started since this one ended picks the queue up itself, and
 	// each message keeps its own entry until then.
-	if s.state != StateIdle {
+	if s.state != StateIdle || s.gone || e.ctx.Err() != nil {
 		s.mu.Unlock()
 		return
 	}
@@ -695,7 +743,7 @@ func (e *Engine) flushSteer(s *Session) {
 		s.mu.Unlock()
 		return
 	}
-	e.publish(s.ID, ev("queued", steerFields(nil)))
+	e.publish(s.ID, ev("queued", steerFields(s.steersLocked())))
 	held := &taken
 	sent, err := e.deliverLocked(s, held.From, held.Text, held.Attachments)
 	if err != nil {
@@ -713,7 +761,7 @@ func steerFields(held []Steer) map[string]any {
 	out := make([]map[string]any, 0, len(held))
 	for _, st := range held {
 		out = append(out, map[string]any{"id": st.ID, "text": st.Text, "from": st.From.Name,
-			"attachments": AttachmentFields(st.Attachments)})
+			"editing": st.Editing(), "attachments": AttachmentFields(st.Attachments)})
 	}
 	return map[string]any{"steers": out}
 }
@@ -1042,30 +1090,45 @@ func (e *Engine) Delete(id string) error {
 	if err != nil {
 		return err
 	}
-	// A turn is stopped first. The session is marked gone as it goes, so one
-	// that starts between this check and the delete does not write the file
-	// back out.
-	if s.State() != StateIdle {
+	s.mu.Lock()
+	if s.gone {
+		s.mu.Unlock()
+		return ErrNotFound
+	}
+	if s.state != StateIdle {
+		s.mu.Unlock()
 		return ErrBusy
 	}
-	s.forget()
-	// A write already under way finishes before the file is removed, or it
-	// would put the file back.
-	s.mu.Lock()
+	// Mark the idle session gone under the lock so an expiring edit cannot start a turn.
+	s.gone = true
+	// A write already in progress must finish before its file is removed.
 	e.waitSavedLocked(s)
 	s.mu.Unlock()
 	e.StopProcesses(id, true)
-	doc, _, _, _ := s.Snapshot()
 	if err := e.store.Delete(id); err != nil {
+		s.mu.Lock()
+		s.gone = false
+		s.mu.Unlock()
+		e.flushSteer(s)
 		return err
 	}
-	// The files an attachment left behind belong to the session, so they go
-	// with it rather than sitting in the store with nothing pointing at them.
-	for _, entry := range doc.Entries {
-		for _, a := range entry.Attachments {
-			if a.File != "" {
-				e.files.Remove(a.File)
-			}
+	// Stored attachments belong to the session, including files still held in its queue.
+	s.mu.Lock()
+	var attachments []store.Attachment
+	for _, entry := range s.Entries {
+		attachments = append(attachments, entry.Attachments...)
+	}
+	for _, st := range s.steers {
+		if st.editTimer != nil {
+			st.editTimer.Stop()
+			st.editTimer = nil
+		}
+		attachments = append(attachments, st.Attachments...)
+	}
+	s.mu.Unlock()
+	for _, a := range attachments {
+		if a.File != "" {
+			e.files.Remove(a.File)
 		}
 	}
 	e.mu.Lock()
@@ -1495,7 +1558,11 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 		if errors.As(err, &cutFor) {
 			// What was written stays in the reply; the message goes in after it.
 			e.keepPartial(s, rec)
-			e.absorb(s, cutFor.id)
+			if !e.absorb(s, cutFor.id) {
+				e.endTurn(s, StateIdle, "interrupted", iteration+1, clock)
+				e.flushSteer(s)
+				return
+			}
 			seen.reset()
 			skipAbsorb = true
 			continue

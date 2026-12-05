@@ -49,6 +49,7 @@ import type {
   WorkMode,
   Memory,
 } from "./types";
+import { ApiError } from "./http";
 import { applyEvent, joinSteers, nextId, outcomeLabel, pushUser } from "../transcript";
 import { answerText, type Asked } from "../question";
 
@@ -768,6 +769,7 @@ export class MockApi implements HarnessApi {
   // The work in flight. A compaction holds the session the way a turn does, so
   // a message typed against it waits, but a stop does not reach it.
   private steerSeq = 0;
+  private steerEdits = new Map<string, { token: string; timer: ReturnType<typeof setTimeout> }>();
   /** The queued message a send now asked for, held until the cut turn ends. */
   private sendOnly = "";
   private running: { session: string; cancelled: boolean; compacting?: boolean } | null = null;
@@ -1819,11 +1821,11 @@ export class MockApi implements HarnessApi {
   /** Sends the messages the work they were typed against ended without
       picking up. A stop leaves some behind, and so does a compaction. */
   private flushSteer(session: string, t: Transcript): void {
-    if (t.steers.length === 0) return;
-    const only = this.sendOnly;
+    if (this.running?.session === session || t.steers.length === 0) return;
+    const only = t.steers.find((st) => st.id === this.sendOnly && !st.editing)?.id;
     this.sendOnly = "";
-    const taken = only ? t.steers.filter((st) => st.id === only) : t.steers.splice(0);
-    if (only) t.steers = t.steers.filter((st) => st.id !== only);
+    const taken = t.steers.filter((st) => !st.editing && (!only || st.id === only));
+    t.steers = t.steers.filter((st) => !taken.includes(st));
     if (taken.length === 0) return;
     const held = joinSteers(taken);
     this.emit(session, { type: "queued", steers: t.steers.map((st) => ({ ...st, files: [...st.files] })) });
@@ -1833,8 +1835,8 @@ export class MockApi implements HarnessApi {
   /** Picks up the messages typed against this turn, or only the one named, so
       the turn carries on with them. */
   private absorb(session: string, t: Transcript, only?: string): boolean {
-    const taken = only ? t.steers.filter((st) => st.id === only) : t.steers.splice(0);
-    if (only) t.steers = t.steers.filter((st) => st.id !== only);
+    const taken = t.steers.filter((st) => !st.editing && (!only || st.id === only));
+    t.steers = t.steers.filter((st) => !taken.includes(st));
     if (taken.length === 0) return false;
     const held = joinSteers(taken);
     const seq = this.mintSeq(session);
@@ -1846,20 +1848,53 @@ export class MockApi implements HarnessApi {
     return true;
   }
 
-  async editSteer(session: string, steer: string, text: string): Promise<boolean> {
+  async holdSteer(session: string, steer: string, token?: string) {
     await this.tick();
     const t = this.transcripts.get(session);
-    const held = t?.steers.find((st) => st.id === steer);
-    if (!t || !held) return false;
-    held.text = text;
-    this.emit(session, { type: "queued", steers: t.steers.map((st) => ({ ...st, files: [...st.files] })) });
-    return true;
+    const row = t?.steers.find((st) => st.id === steer);
+    if (!t || !row) throw new ApiError("The message is no longer queued", 410);
+    const edit = this.steerEdits.get(steer);
+    if (edit?.token !== token) throw new ApiError("This edit is unavailable", 409);
+    if (edit) clearTimeout(edit.timer);
+    token ??= nextId("edit");
+    const timer = setTimeout(() => this.releaseSteer(session, t, steer), 60_000);
+    this.steerEdits.set(steer, { token, timer });
+    if (!row.editing) {
+      row.editing = true;
+      this.emit(session, { type: "queued", steers: t.steers.map((st) => ({ ...st })) });
+    }
+    return { token, text: row.text };
+  }
+
+  private releaseSteer(session: string, t: Transcript, steer: string): void {
+    this.steerEdits.delete(steer);
+    const row = t.steers.find((st) => st.id === steer);
+    if (!row) return;
+    row.editing = false;
+    this.emit(session, { type: "queued", steers: t.steers.map((st) => ({ ...st })) });
+    this.flushSteer(session, t);
+  }
+
+  async editSteer(session: string, steer: string, token: string, text?: string): Promise<void> {
+    await this.tick();
+    const t = this.transcripts.get(session);
+    const row = t?.steers.find((st) => st.id === steer);
+    if (!t || !row) throw new ApiError("The message is no longer queued", 410);
+    const edit = this.steerEdits.get(steer);
+    if (!edit || edit.token !== token) throw new ApiError("This edit has expired", 409);
+    if (text !== undefined) {
+      if (!text.trim() && !row.files.length) throw new Error("The message is empty");
+      row.text = text;
+    }
+    clearTimeout(edit.timer);
+    this.releaseSteer(session, t, steer);
   }
 
   async deleteSteer(session: string, steer: string): Promise<string | null> {
     await this.tick();
     const t = this.transcripts.get(session);
     if (!t || !t.steers.some((st) => st.id === steer)) return null;
+    if (this.steerEdits.has(steer)) throw new ApiError("This message is being edited", 409);
     t.steers = t.steers.filter((st) => st.id !== steer);
     this.emit(session, { type: "queued", steers: t.steers.map((st) => ({ ...st, files: [...st.files] })) });
     return "";
@@ -1869,6 +1904,7 @@ export class MockApi implements HarnessApi {
     await this.tick();
     const t = this.transcripts.get(session);
     if (!t || !t.steers.some((st) => st.id === steer)) return false;
+    if (this.steerEdits.has(steer)) throw new ApiError("This message is being edited", 409);
     const run = this.running;
     if (run && run.session === session && !run.compacting) run.cancelled = true;
     this.sendOnly = steer;
