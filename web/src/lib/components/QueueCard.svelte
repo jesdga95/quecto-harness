@@ -8,7 +8,7 @@
   let open = $state(true);
 
   // The message being reworded is in the composer, not in the list.
-  const waiting = $derived(app.steers.filter((s) => s.id !== app.editing));
+  const waiting = $derived(app.steers.filter((s) => s.id !== app.editing?.id));
   const note = $derived(
     app.status === "compacting" ? "Sent after the compaction" : "Sent after the current step",
   );
@@ -33,20 +33,21 @@
           <li class="queue-row">
             <span class="box"></span>
             <span class="queue-text" title={steer.text}>{line(steer.text, steer.files.length)}</span>
+            {#if steer.editing}<span class="queue-note">Editing</span>{/if}
             <span class="queue-acts">
-              <button class="queue-act" aria-label="Send now" title="Send now" onclick={() => sendSteerNow(steer.id)}>
+              <button class="queue-act" aria-label="Send now" title="Send now" disabled={steer.editing} onclick={() => sendSteerNow(steer.id)}>
                 <ArrowRight />
               </button>
               <button
                 class="queue-act"
                 aria-label="Edit message"
                 title="Edit"
-                disabled={steer.text === "" || pendingQuestion() !== undefined}
+                disabled={steer.editing || app.editPending || !!app.editing || steer.text === "" || pendingQuestion() !== undefined}
                 onclick={() => editSteer(steer.id)}
               >
                 <PencilSimple />
               </button>
-              <button class="queue-act is-del" aria-label="Delete message" title="Delete" onclick={() => deleteSteer(steer.id)}>
+              <button class="queue-act is-del" aria-label="Delete message" title="Delete" disabled={steer.editing} onclick={() => deleteSteer(steer.id)}>
                 <Trash />
               </button>
             </span>
