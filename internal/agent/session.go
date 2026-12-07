@@ -174,13 +174,6 @@ func (s *Session) forgetModel() {
 	s.prepared = false
 }
 
-// forget marks the session deleted, so nothing still running writes it back.
-func (s *Session) forget() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.gone = true
-}
-
 // reopen marks the model unread, so that the next turn reads it again. A turn
 // under way is left alone: it has the model it is talking to.
 func (s *Session) reopen() {
@@ -387,7 +380,33 @@ type Steer struct {
 	Text        string
 	Attachments []store.Attachment
 	// From is the agent that sent it, empty for the person.
-	From sender
+	From      sender
+	editToken string
+	editTimer *time.Timer
+}
+
+// Editing reports whether an editor holds the message in the queue.
+func (st *Steer) Editing() bool { return st.editToken != "" }
+
+// steerLocked finds the row available to the holder of token. An empty
+// token selects an unreserved row. The caller holds the session lock.
+func (s *Session) steerLocked(id, token string) (*Steer, error) {
+	if s.gone {
+		return nil, ErrNotFound
+	}
+	for _, st := range s.steers {
+		if st.ID != id {
+			continue
+		}
+		if st.editToken == token {
+			return st, nil
+		}
+		if token == "" {
+			return nil, ErrSteerHeld
+		}
+		return nil, ErrSteerEditExpired
+	}
+	return nil, ErrSteerGone
 }
 
 // Steers are the messages waiting for the running turn, oldest first.
@@ -432,7 +451,7 @@ func (s *Session) takeSteers(only string) (Steer, bool) {
 	var taken []*Steer
 	kept := s.steers[:0:0]
 	for _, st := range s.steers {
-		if only == "" || st.ID == only {
+		if !st.Editing() && (only == "" || st.ID == only) {
 			taken = append(taken, st)
 		} else {
 			kept = append(kept, st)
