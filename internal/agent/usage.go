@@ -9,13 +9,12 @@ import (
 )
 
 // turnStart is the index of the message this turn answers: the newest user
-// entry that is neither a message picked up off the queue part way through a
-// turn nor the harness's own nudge to carry on with a plan. Everything after it
+// entry that is not a queued, joined or continue message. Everything after it
 // was written by the turn.
 func turnStart(entries []store.Entry) int {
 	for i := len(entries) - 1; i >= 0; i-- {
 		e := entries[i]
-		if e.Kind != "user" || e.Meta["steer"] == true || e.Meta["continue"] == true {
+		if e.Kind != "user" || e.Meta["steer"] == true || e.Meta["joined"] == true || e.Meta["continue"] == true {
 			continue
 		}
 		return i
