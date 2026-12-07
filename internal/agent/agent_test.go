@@ -280,8 +280,14 @@ func TestPlainReply(t *testing.T) {
 	if len(h.rec.ofType("delta")) != 2 {
 		t.Errorf("delta events = %d", len(h.rec.ofType("delta")))
 	}
-	if len(h.rec.ofType("usage")) != 1 {
-		t.Errorf("usage events = %d", len(h.rec.ofType("usage")))
+	// The meter learns the window when the model is read, before any reply
+	// has reported tokens, and again when the reply does.
+	usage := h.rec.ofType("usage")
+	if len(usage) != 2 {
+		t.Fatalf("usage events = %d", len(usage))
+	}
+	if usage[0].Fields["n_ctx"] != 131072 || usage[0].Fields["prompt_tokens"] != 0 {
+		t.Errorf("usage after the model was read = %v", usage[0].Fields)
 	}
 	if len(h.rec.ofType("done")) != 1 {
 		t.Errorf("done events = %d", len(h.rec.ofType("done")))
@@ -1643,6 +1649,11 @@ func TestSetAgentRepointsAndResets(t *testing.T) {
 
 	if doc, _, _, _ := s.Snapshot(); doc.Agent != other.ID {
 		t.Errorf("session agent = %q, want %q", doc.Agent, other.ID)
+	}
+	// The meter drops the old model's window at once rather than at the next
+	// reply.
+	if usage := h.rec.ofType("usage"); len(usage) == 0 || usage[len(usage)-1].Fields["n_ctx"] != 0 {
+		t.Errorf("usage after the switch = %v", usage)
 	}
 
 	doc, state, _, caps := s.Snapshot()

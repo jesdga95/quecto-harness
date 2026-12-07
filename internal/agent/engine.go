@@ -1000,6 +1000,7 @@ func (e *Engine) Forget(agentID string) {
 		s.mu.Unlock()
 		if hit {
 			e.save(s)
+			e.publishUsage(s)
 		}
 	}
 }
@@ -1025,6 +1026,7 @@ func (e *Engine) pointTo(s *Session, agentID, model string) {
 	s.mu.Unlock()
 	if changed {
 		e.save(s)
+		e.publishUsage(s)
 	}
 }
 
@@ -2040,7 +2042,8 @@ func (e *Engine) forward(s *Session, event llm.Event) {
 }
 
 // publishUsage sends the context meter what it needs: the last report the
-// server made, the fill built from it, and the breakdown that reads it.
+// server made, the fill built from it, and the breakdown that reads it. With
+// no report since the model changed, the fill is the estimate compaction uses.
 func (e *Engine) publishUsage(s *Session) {
 	s.mu.Lock()
 	_, u := s.lastMeasured()
@@ -2051,7 +2054,7 @@ func (e *Engine) publishUsage(s *Session) {
 	parts := s.breakdown()
 	s.mu.Unlock()
 	if u == nil {
-		return
+		u = &store.CallUsage{}
 	}
 	// The window comes from the agent as it stands now, so an override typed
 	// into the dialog moves the meter on the next turn without a reload.
