@@ -41,7 +41,11 @@ func (e *Engine) SetRoutineMode(id string, mode config.Mode) error {
 	if mode != config.ModeAsk && mode != config.ModeAllowlist && mode != config.ModeFull {
 		return errors.New("Permissions must be ask, allowlist or full")
 	}
-	s.mu.Lock()
+	// A session a delete has reserved takes no change that the delete would
+	// then throw away.
+	if err := e.lockForWork(s); err != nil {
+		return err
+	}
 	if s.RoutineMode == "" {
 		s.mu.Unlock()
 		return errors.New("This conversation follows the global permissions")
