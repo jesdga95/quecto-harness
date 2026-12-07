@@ -1282,3 +1282,44 @@ func TestALimitRaisedMidTurnWaitsForTheNextTurn(t *testing.T) {
 		t.Error("a slot added mid-turn was used")
 	}
 }
+
+// planNudges counts the times a session was sent back to its plan.
+func planNudges(s *Session) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for _, e := range s.Entries {
+		if e.Kind == "user" && e.Meta["continue"] == true {
+			n++
+		}
+	}
+	return n
+}
+
+// A turn that ends with plan steps left while its subagents run is left to
+// end, since each answer starts a turn. The turn an answer starts is sent back
+// to the plan.
+func TestThePlanWaitsForRunningSubagents(t *testing.T) {
+	h, _ := launcher(t)
+	release := h.replay.hold("Beta-30B")
+	h.replay.forModel("Alpha-12B", "stream_write_plan.txt", "stream_exit_plan_mode.txt",
+		"stream_subagent.txt", "stream_plain.txt", "stream_plain.txt", "stream_plain.txt", "stream_plain.txt")
+	h.replay.forModel("Beta-30B", "stream_plain.txt")
+
+	s := h.session(t)
+	approvePlan(t, h, s)
+	child := childOf(t, h, s)
+	if child.State() == StateIdle {
+		t.Fatal("the subagent finished before the launcher, so nothing was proved")
+	}
+	if n := planNudges(s); n != 0 {
+		t.Errorf("sent back to the plan %d times while the subagent ran, want none", n)
+	}
+
+	release()
+	waitForEntryFrom(t, s, "Reviewer")
+	waitIdle(t, s)
+	if n := planNudges(s); n == 0 {
+		t.Error("the turn the answer started was not sent back to the plan")
+	}
+}

@@ -31,9 +31,10 @@ func newCarry() carry {
 // carryOn sends a turn that ended short of its approved plan back to the next
 // step, and reports whether it did. A reply cut off at the token limit, a
 // subagent, a session with no plan and a turn answering a later request are
-// left to end.
+// left to end. So is a turn whose subagents are still running, since each
+// answer starts a turn of its own.
 func (e *Engine) carryOn(s *Session, res llm.Result, mode config.WorkMode, c *carry) bool {
-	if mode != config.WorkExecute || llm.CutOff(res.FinishReason) {
+	if mode != config.WorkExecute || llm.CutOff(res.FinishReason) || e.childrenRunning(s.ID) {
 		return false
 	}
 	s.mu.Lock()
@@ -71,10 +72,17 @@ func (e *Engine) carryOn(s *Session, res llm.Result, mode config.WorkMode, c *ca
 
 // onKickoff reports whether the request the turn answers is the one an
 // approved plan started. A message sent since asks for something else, and the
-// plan is not pushed on top of it. The caller holds the lock.
+// plan is not pushed on top of it. A notice of a finished background process
+// or subagent is not a request. The caller holds the lock.
 func (s *Session) onKickoff() bool {
-	i := s.lastUserEntry()
-	return i >= 0 && s.Entries[i].Meta["kickoff"] == true
+	for i := len(s.Entries) - 1; i >= 0; i-- {
+		e := s.Entries[i]
+		if e.Kind != "user" || e.Meta["continue"] == true || isNotice(e) {
+			continue
+		}
+		return e.Meta["kickoff"] == true
+	}
+	return false
 }
 
 // nextTodo is the step to take next: the one in progress, else the first not

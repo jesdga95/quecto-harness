@@ -453,6 +453,16 @@ func (s *Session) takeSteers(only string) (Steer, bool) {
 // background processes and the answers of background subagents.
 var noticeKeys = []string{"procs", "reports"}
 
+// isNotice reports whether an entry is a notice rather than a message.
+func isNotice(e store.Entry) bool {
+	for _, key := range noticeKeys {
+		if _, ok := e.Meta[key]; ok {
+			return true
+		}
+	}
+	return false
+}
+
 // joinSteers puts the messages on lines of their own. Attachments follow in
 // order, and the sender is kept only when every message has the same one.
 // Notice records are kept only when every message is a notice, so a message

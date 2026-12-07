@@ -248,6 +248,20 @@ func (e *Engine) rootOf(s *Session) string {
 // busy counts the sessions running one agent that have a turn under way,
 // whoever started them. A model pinned to one slot answers one request at a
 // time, so a conversation and a subagent on the same agent are one queue.
+// childrenRunning reports whether a subagent this session launched is still
+// working.
+func (e *Engine) childrenRunning(parent string) bool {
+	for _, c := range e.liveSessions() {
+		c.mu.Lock()
+		running := c.Parent == parent && c.state != StateIdle
+		c.mu.Unlock()
+		if running {
+			return true
+		}
+	}
+	return false
+}
+
 func (e *Engine) busy(agentID string) int {
 	n := 0
 	for _, s := range e.liveSessions() {
