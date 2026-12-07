@@ -77,10 +77,10 @@ type Registry struct {
 	order   []string
 	next    int
 	publish func(session string, ev Event)
-	notify  func(session, text string)
+	notify  func(session, text string, proc Process)
 }
 
-func NewRegistry(publish func(session string, ev Event), notify func(session, text string)) *Registry {
+func NewRegistry(publish func(session string, ev Event), notify func(session, text string, proc Process)) *Registry {
 	return &Registry{procs: map[string]*running{}, publish: publish, notify: notify}
 }
 
@@ -283,7 +283,7 @@ func (r *Registry) finish(pr *running, code int) {
 	silent := pr.silent
 	r.mu.Unlock()
 	if !silent {
-		r.notify(pr.view.Session, exitNotice(pr.view))
+		r.notify(pr.view.Session, exitNotice(pr.view), pr.view)
 	}
 }
 

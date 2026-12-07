@@ -388,6 +388,9 @@ type Steer struct {
 	Attachments []store.Attachment
 	// From is the agent that sent it, empty for the person.
 	From sender
+	// Meta is stored on the entry the message becomes. Only a background
+	// process notice has one, holding its process records under "procs".
+	Meta map[string]any
 }
 
 // Steers are the messages waiting for the running turn, oldest first.
@@ -411,7 +414,7 @@ func (s *Session) steersLocked() []Steer {
 // queue adds a message behind the ones waiting. A set of attachments that
 // would take the queue over the cap is refused whole, so the queue is never
 // left holding half of what was typed. The caller holds the lock.
-func (s *Session) queue(from sender, text string, attachments []store.Attachment) error {
+func (s *Session) queue(from sender, text string, attachments []store.Attachment, meta map[string]any) error {
 	total := len(attachments)
 	for _, st := range s.steers {
 		total += len(st.Attachments)
@@ -421,7 +424,7 @@ func (s *Session) queue(from sender, text string, attachments []store.Attachment
 	}
 	s.steerSeq++
 	s.steers = append(s.steers, &Steer{ID: fmt.Sprintf("q%d", s.steerSeq),
-		Text: text, Attachments: attachments, From: from})
+		Text: text, Attachments: attachments, From: from, Meta: meta})
 	return nil
 }
 
@@ -447,14 +450,24 @@ func (s *Session) takeSteers(only string) (Steer, bool) {
 
 // joinSteers puts the messages on lines of their own. Attachments follow in
 // order, and the sender is kept only when every message has the same one.
+// Process records are kept only when every message is a notice, so a message
+// the person typed is never drawn as a process row.
 func joinSteers(list []*Steer) Steer {
 	out := Steer{From: list[0].From}
+	var procs []any
+	notices := true
 	for _, st := range list {
 		out.Text = joinMessages(out.Text, st.Text)
 		out.Attachments = append(out.Attachments, st.Attachments...)
+		p, ok := st.Meta["procs"].([]any)
+		notices = notices && ok
+		procs = append(procs, p...)
 		if st.From != out.From {
 			out.From = sender{}
 		}
+	}
+	if notices {
+		out.Meta = map[string]any{"procs": procs}
 	}
 	return out
 }

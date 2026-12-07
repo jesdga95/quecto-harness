@@ -46,7 +46,7 @@ import type {
   Usage,
   WorkMode,
 } from "../api";
-import { applyEvent, nextId, outcomeLabel, pushUser } from "../transcript";
+import { applyEvent, nextId, outcomeLabel, pushProcs, pushUser } from "../transcript";
 import { asked } from "../question";
 import {
   fileArtifactId,
@@ -1401,7 +1401,9 @@ function onRunEvent(event: HarnessEvent): void {
     return;
   }
   if (event.type === "message") {
-    if (!app.runItems.some((i) => i.kind === "user" && i.seq === event.seq)) {
+    if (event.procs?.length) {
+      pushProcs(app.runItems, event.procs, event.seq);
+    } else if (!app.runItems.some((i) => i.kind === "user" && i.seq === event.seq)) {
       pushUser(app.runItems, event.text, event.files, event.seq, false, event.from);
     }
     return;
@@ -1465,9 +1467,12 @@ function onEvent(event: HarnessEvent): void {
     return;
   }
 
-  // The turn picked the queued message up, so it becomes an ordinary bubble.
+  // The turn picked the queued message up, so it becomes an ordinary bubble,
+  // or a row of the log when the message is a process notice.
   if (event.type === "message") {
-    if (!app.items.some((i) => i.kind === "user" && i.seq === event.seq)) {
+    if (event.procs?.length) {
+      pushProcs(app.items, event.procs, event.seq);
+    } else if (!app.items.some((i) => i.kind === "user" && i.seq === event.seq)) {
       pushUser(app.items, event.text, event.files, event.seq, false, event.from, event.steer);
     }
     return;

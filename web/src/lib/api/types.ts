@@ -385,7 +385,7 @@ export type HarnessEvent =
   | { type: "queued"; steers: Steer[] }
   /** The harness appended a user message, which is a queued one being picked
       up by the turn it was typed against. */
-  | { type: "message"; seq: number; text: string; files: Attached[]; from: string; steer?: boolean }
+  | { type: "message"; seq: number; text: string; files: Attached[]; from: string; steer?: boolean; procs?: ProcNotice[] }
   /** The files this session is answerable for moved for a reason its own
       stream does not carry, such as a subagent writing one. */
   | { type: "changed" }
@@ -435,6 +435,20 @@ export type TranscriptItem =
       at?: number;
       /** Taken into a turn already running rather than starting one. */
       steer?: boolean;
+    }
+  /** A background process that ended, as a row of the log it ran in. */
+  | {
+      kind: "proc";
+      id: string;
+      /** The entry of the notice that reported it. */
+      seq: number;
+      /** The process the row is about, such as p-2. */
+      proc: string;
+      status: "done" | "stopped";
+      exitCode: number | null;
+      /** What it printed last, the tail its notice carries. */
+      tail: string[];
+      at?: number;
     }
   /** at is when the block was stored, which for the one that ends a turn is
       when the turn ended. */
@@ -671,6 +685,15 @@ export interface GitActionResult {
   hash?: string;
   /** The commit stood but the push after it failed. */
   push_error?: string;
+}
+
+/** A finished background process as its notice records it: which one, how it
+    ended and the last lines of output the model was given. */
+export interface ProcNotice {
+  id: string;
+  status: "done" | "stopped";
+  exit_code: number | null;
+  tail: string[];
 }
 
 /** One command the harness started in the background. tail is the last lines

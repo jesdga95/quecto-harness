@@ -99,8 +99,18 @@
     return item.askId !== undefined;
   }
   function isProcess(item: TranscriptItem): boolean {
-    return item.kind === "tool" || item.kind === "reasoning" || item.kind === "permission";
+    return item.kind === "tool" || item.kind === "reasoning" || item.kind === "permission" || item.kind === "proc";
   }
+  // Process notices the model has not answered yet sit open.
+  const unanswered = $derived.by(() => {
+    const ids = new Set<string>();
+    for (let i = app.items.length - 1; i >= 0; i--) {
+      const item = app.items[i]!;
+      if (item.kind === "assistant") break;
+      if (item.kind === "proc") ids.add(item.id);
+    }
+    return ids;
+  });
   function lastIndex(items: TranscriptItem[], test: (item: TranscriptItem) => boolean): number {
     for (let i = items.length - 1; i >= 0; i--) if (test(items[i]!)) return i;
     return -1;
@@ -152,6 +162,9 @@
       if (!turn.live) {
         const answer = lastIndex(turn.body, (item) => item.kind === "assistant");
         if (answer > lastProcess) cut = answer;
+        // A notice nothing has answered yet sits open under the fold instead
+        // of folded away with the steps that led to it.
+        if (answer < lastProcess && turn.body[lastProcess]?.kind === "proc") cut = lastProcess;
         // Planning ends in the plan being approved rather than in a reply, and
         // the approval line under it says so, so all of it folds.
         const next = out[i + 1]?.head;
@@ -469,7 +482,7 @@
       <PlanCard {item} />
     </div>
   {:else}
-    <StepRow {item} live={item === app.items.at(-1) && app.status !== "idle"} />
+    <StepRow {item} live={item === app.items.at(-1) && app.status !== "idle"} opened={unanswered.has(item.id)} />
   {/if}
 {/snippet}
 

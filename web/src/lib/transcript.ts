@@ -1,4 +1,4 @@
-import type { Attached, HarnessEvent, PermissionDecision, Steer, TranscriptItem } from "./api/types";
+import type { Attached, HarnessEvent, PermissionDecision, ProcNotice, Steer, TranscriptItem } from "./api/types";
 
 let seq = 0;
 
@@ -255,6 +255,16 @@ export function pushUser(
   steer = false,
 ): void {
   items.push({ kind: "user", id: nextId("u"), seq, text, files, edited, from, at: Date.now(), steer });
+}
+
+/** The rows of a process notice, unless the entry is already drawn. A notice
+    is a row of the log rather than a message, so a resend never attaches to it. */
+export function pushProcs(items: TranscriptItem[], procs: ProcNotice[], seq: number): void {
+  if (items.some((i) => i.kind === "proc" && i.seq === seq)) return;
+  for (const p of procs) {
+    items.push({ kind: "proc", id: nextId("p"), seq, proc: p.id, status: p.status,
+      exitCode: p.exit_code, tail: p.tail, at: Date.now() });
+  }
 }
 
 /** The messages a turn picks up together, as the one it carries on with: a

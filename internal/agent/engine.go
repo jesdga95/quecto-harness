@@ -94,12 +94,12 @@ func NewEngine(ctx context.Context, cfg *config.Store, st *store.Sessions, files
 	}
 	e.procs = NewRegistry(
 		func(session string, event Event) { e.publish(session, event) },
-		func(session string, text string) {
+		func(session string, text string, proc Process) {
 			s, err := e.Get(session)
 			if err != nil {
 				return
 			}
-			if _, err := e.deliverFrom(s, sender{Name: "Background process"}, text, nil); err != nil {
+			if _, err := e.deliverFromMeta(s, sender{Name: "Background process"}, text, nil, procMeta(proc)); err != nil {
 				e.publish(session, ev("error", map[string]any{"kind": "internal", "message": err.Error()}))
 			}
 		},
@@ -499,16 +499,34 @@ func (e *Engine) deliver(s *Session, text string, attachments []store.Attachment
 // written; the sender is put in front of it where the prompt is built, since
 // that is the only place it means anything.
 func (e *Engine) deliverFrom(s *Session, from sender, text string, attachments []store.Attachment) (Sent, error) {
+	return e.deliverFromMeta(s, from, text, attachments, nil)
+}
+
+// deliverFromMeta is deliverFrom with fields the transcript draws the message
+// with, kept beside its text so a page loaded later still draws them.
+func (e *Engine) deliverFromMeta(s *Session, from sender, text string, attachments []store.Attachment, extra map[string]any) (Sent, error) {
 	s.mu.Lock()
-	return e.deliverLocked(s, from, text, attachments)
+	return e.deliverLocked(s, from, text, attachments, extra)
+}
+
+// procMeta records a finished background process on its notice: which one,
+// how it ended and the lines of output the notice gave the model. It is a list
+// so that notices queued together keep a record each.
+func procMeta(pr Process) map[string]any {
+	tail, _ := lastLines(pr.Tail)
+	rec := map[string]any{"id": pr.ID, "status": pr.Status, "tail": tail}
+	if pr.ExitCode != nil {
+		rec["exit_code"] = *pr.ExitCode
+	}
+	return map[string]any{"procs": []any{rec}}
 }
 
 // deliverLocked is deliverFrom with the session already locked. It releases
 // the lock. The queue is published under it, so its snapshots reach a browser
 // in the order the queue changed.
-func (e *Engine) deliverLocked(s *Session, from sender, text string, attachments []store.Attachment) (Sent, error) {
+func (e *Engine) deliverLocked(s *Session, from sender, text string, attachments []store.Attachment, extra map[string]any) (Sent, error) {
 	if s.state != StateIdle {
-		if err := s.queue(from, text, attachments); err != nil {
+		if err := s.queue(from, text, attachments, extra); err != nil {
 			s.mu.Unlock()
 			return Sent{}, err
 		}
@@ -523,10 +541,14 @@ func (e *Engine) deliverLocked(s *Session, from sender, text string, attachments
 	s.state = StatePreflight
 	ctx, cancel := context.WithCancel(e.ctx)
 	s.cancel = cancel
+	meta := map[string]any{"mode": string(s.Mode)}
+	for k, v := range extra {
+		meta[k] = v
+	}
 	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user", Content: text,
 		From: from.Name, FromSession: from.Session,
 		Attachments: attachments, InContext: true, Visible: true,
-		Meta: map[string]any{"mode": string(s.Mode)}})
+		Meta: meta})
 	if s.Title == "" {
 		s.Title = store.Title(text)
 	}
@@ -558,10 +580,14 @@ func (e *Engine) absorb(s *Session, only string) bool {
 		s.mu.Unlock()
 		return false
 	}
+	meta := map[string]any{"mode": string(s.Mode), "steer": true}
+	for k, v := range held.Meta {
+		meta[k] = v
+	}
 	entry := s.appendEntry(store.Entry{Kind: "user", Role: "user", Content: held.Text,
 		From: held.From.Name, FromSession: held.From.Session,
 		Attachments: held.Attachments, InContext: true, Visible: true,
-		Meta: map[string]any{"mode": string(s.Mode), "steer": true}})
+		Meta: meta})
 	// The queue is redrawn without the message taken, which is now in the
 	// transcript, before another message can join it.
 	e.publish(s.ID, ev("queued", steerFields(s.steersLocked())))
@@ -676,8 +702,13 @@ func (e *Engine) SendNow(id, steerID string) (bool, error) {
 // off the queue is not. The stream numbers its events as seq, so the entry's
 // number is entry.
 func (e *Engine) publishMessage(s *Session, entry store.Entry) {
-	e.publish(s.ID, ev("message", map[string]any{"entry": entry.Seq, "text": entry.Content,
-		"from": entry.From, "attachments": AttachmentFields(entry.Attachments), "steer": entry.Meta["steer"] == true}))
+	fields := map[string]any{"entry": entry.Seq, "text": entry.Content,
+		"from": entry.From, "attachments": AttachmentFields(entry.Attachments), "steer": entry.Meta["steer"] == true}
+	// A notice is drawn as a row for each process it reports on.
+	if procs, ok := entry.Meta["procs"]; ok {
+		fields["procs"] = procs
+	}
+	e.publish(s.ID, ev("message", fields))
 }
 
 // flushSteer sends a message the turn ended without picking up. A stop leaves
@@ -697,12 +728,15 @@ func (e *Engine) flushSteer(s *Session) {
 	}
 	e.publish(s.ID, ev("queued", steerFields(nil)))
 	held := &taken
-	sent, err := e.deliverLocked(s, held.From, held.Text, held.Attachments)
+	sent, err := e.deliverLocked(s, held.From, held.Text, held.Attachments, held.Meta)
 	if err != nil {
 		e.publish(s.ID, ev("error", map[string]any{"kind": "internal", "message": err.Error()}))
 		return
 	}
-	if !sent.Queued {
+	// deliverLocked publishes a message from an agent itself. A message from
+	// the person is already on the page as a queue entry, so this draws its
+	// bubble now that the queue has let go of it.
+	if !sent.Queued && held.From.Name == "" {
 		e.publishMessage(s, store.Entry{Seq: sent.Seq, Content: held.Text, From: held.From.Name,
 			Attachments: held.Attachments})
 	}

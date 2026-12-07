@@ -84,6 +84,28 @@ func TestBackgroundProcessRunsAndPingsBack(t *testing.T) {
 	if !strings.Contains(notice.Content, "1") {
 		t.Errorf("the notice carries no tail: %q", notice.Content)
 	}
+	// The notice records the process for the transcript row, with the tail
+	// the model was given.
+	rec := noticeProc(t, notice.Meta)
+	if rec["id"] != procs[0].ID || rec["status"] != "done" || rec["exit_code"] != 0 {
+		t.Errorf("notice record = %v, want %s done with code 0", rec, procs[0].ID)
+	}
+	if tail, ok := rec["tail"].([]string); !ok || len(tail) != 3 {
+		t.Errorf("notice tail = %v, want the three lines it printed", rec["tail"])
+	}
+	var noticeEv bool
+	for _, ev := range h.rec.ofType("message") {
+		if ev.Fields["from"] != "Background process" {
+			continue
+		}
+		noticeEv = true
+		if p, ok := ev.Fields["procs"].([]any); !ok || len(p) != 1 {
+			t.Errorf("the message event carries no process record: %v", ev.Fields)
+		}
+	}
+	if !noticeEv {
+		t.Error("no message event for the notice")
+	}
 	if len(h.rec.ofType("proc_output")) == 0 {
 		t.Error("no proc_output event reached the browser")
 	}
@@ -119,6 +141,9 @@ func TestStoppingABackgroundProcess(t *testing.T) {
 	notice := waitForEntryFrom(t, s, "Background process")
 	if !strings.Contains(notice.Content, "was stopped") {
 		t.Errorf("the notice = %q", notice.Content)
+	}
+	if rec := noticeProc(t, notice.Meta); rec["status"] != "stopped" {
+		t.Errorf("notice status = %v, want stopped", rec["status"])
 	}
 	// The notice starts a turn of its own, which writes the session until it
 	// ends, so the test waits for it rather than removing the folder under it.
@@ -358,7 +383,7 @@ func TestShortenedProcessTailKeepsTheFullLogAvailable(t *testing.T) {
 		if e.Type == "proc_output" {
 			output <- e
 		}
-	}, func(string, string) { close(ended) })
+	}, func(string, string, Process) { close(ended) })
 	pr, err := registry.Start(t.Context(), runner, "s1", "c1", tools.RunShellArgs{Command: "cat progress"})
 	if err != nil {
 		t.Fatal(err)
@@ -382,5 +407,34 @@ func TestShortenedProcessTailKeepsTheFullLogAvailable(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("Missing output event")
+	}
+}
+
+// noticeProc is the one process record a notice entry carries.
+func noticeProc(t *testing.T, meta map[string]any) map[string]any {
+	t.Helper()
+	procs, ok := meta["procs"].([]any)
+	if !ok || len(procs) != 1 {
+		t.Fatalf("notice procs = %v, want one record", meta["procs"])
+	}
+	rec, ok := procs[0].(map[string]any)
+	if !ok {
+		t.Fatalf("notice record = %v", procs[0])
+	}
+	return rec
+}
+
+func TestJoinedNoticesKeepARecordEach(t *testing.T) {
+	notice := func(id string) *Steer {
+		return &Steer{Text: id, From: sender{Name: "Background process"},
+			Meta: procMeta(Process{ID: id, Status: "stopped"})}
+	}
+	both := joinSteers([]*Steer{notice("p-1"), notice("p-2")})
+	if procs, _ := both.Meta["procs"].([]any); len(procs) != 2 {
+		t.Errorf("two notices joined carry %v, want two records", both.Meta["procs"])
+	}
+	mixed := joinSteers([]*Steer{notice("p-1"), {Text: "And this"}})
+	if mixed.Meta != nil {
+		t.Errorf("a notice joined with a typed message carries %v, want nothing", mixed.Meta)
 	}
 }

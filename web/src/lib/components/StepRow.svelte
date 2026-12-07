@@ -31,9 +31,11 @@
   import { mcpParts, stepDesc, stepFailed, stepName, stringArg, todosOf } from "../steps";
   import { app, shellAction, showProcesses } from "../state/app.svelte";
 
-  // live marks the row the model is still writing into.
-  let { item, live = false }: { item: TranscriptItem; live?: boolean } = $props();
-  let open = $state(false);
+  // live marks the row the model is still writing into. opened holds the row
+  // open until the reader opens or closes it.
+  let { item, live = false, opened = false }: { item: TranscriptItem; live?: boolean; opened?: boolean } = $props();
+  let toggled = $state<boolean | null>(null);
+  const open = $derived(toggled ?? opened);
 
   // A subagent row names the agent it started and follows it, since what that
   // agent is doing is in a transcript of its own.
@@ -171,13 +173,16 @@
   const waiting = $derived(
     item.kind === "tool" && item.name === "bash" && item.running && item.args.background !== true,
   );
-  // A compaction with no summary is a divider and nothing more.
-  const expandable = $derived(item.kind !== "compaction" || item.summary !== "");
+  // A compaction with no summary is a divider and nothing more, and so is a
+  // process that printed nothing.
+  const expandable = $derived(
+    (item.kind !== "compaction" || item.summary !== "") && (item.kind !== "proc" || item.tail.length > 0),
+  );
 </script>
 
 <div>
   <div class="step-line">
-  <button class="step" class:has-acts={waiting} disabled={!expandable} onclick={() => (open = !open)}>
+  <button class="step" class:has-acts={waiting} disabled={!expandable} onclick={() => (toggled = !open)}>
     {#if item.kind === "reasoning"}
       <Brain />
     {:else if item.kind === "permission"}
@@ -186,6 +191,8 @@
       <ArrowsIn />
     {:else if item.kind === "error"}
       <WarningCircle class="text-crit" />
+    {:else if item.kind === "proc"}
+      <Terminal />
     {:else if item.kind === "tool" && item.name === "read"}
       <FileText />
     {:else if item.kind === "tool" && item.name === "read_image"}
@@ -273,6 +280,8 @@
         <p class="step-text">{item.summary}</p>
       {:else if item.kind === "error"}
         <p class="step-text">{item.message}</p>
+      {:else if item.kind === "proc"}
+        <pre class="mono-block">{item.tail.join("\n")}</pre>
       {:else if item.kind === "permission"}
         <pre class="mono-block">{item.command}</pre>
       {:else if mcp && item.kind === "tool"}

@@ -28,6 +28,7 @@ import type {
   Probe,
   Process,
   Project,
+  ProcNotice,
   Sent,
   Protocol,
   SearchConfig,
@@ -326,6 +327,7 @@ interface WireEvent {
   after?: number;
   entry?: number;
   steer?: boolean;
+  procs?: unknown;
   summary?: string;
   title?: string;
   todos?: { text?: string; status?: string }[] | null;
@@ -584,6 +586,24 @@ function toPermission(p: WirePermission, outcome: string | null, fallback = ""):
   };
 }
 
+/** The process records a notice carries. A record without an id is dropped. */
+function toProcNotices(raw: unknown): ProcNotice[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProcNotice[] = [];
+  for (const r of raw) {
+    if (typeof r !== "object" || r === null) continue;
+    const p = r as Record<string, unknown>;
+    if (typeof p.id !== "string" || p.id === "") continue;
+    out.push({
+      id: p.id,
+      status: p.status === "stopped" ? "stopped" : "done",
+      exit_code: typeof p.exit_code === "number" ? p.exit_code : null,
+      tail: Array.isArray(p.tail) ? p.tail.filter((l): l is string => typeof l === "string") : [],
+    });
+  }
+  return out;
+}
+
 /** Four characters to a token, the same estimate the thinking block shows. */
 function thoughtTokens(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
@@ -651,6 +671,15 @@ function addEntry(items: TranscriptItem[], e: WireEntry): void {
   const seq = e.seq ?? items.length;
 
   if (e.kind === "user") {
+    // A process notice is drawn as a row for each process it reports on.
+    const procs = toProcNotices(e.meta?.procs);
+    if (procs.length > 0) {
+      procs.forEach((p, i) => {
+        items.push({ kind: "proc", id: `p${seq}-${i}`, seq, proc: p.id, status: p.status,
+          exitCode: p.exit_code, tail: p.tail, at: toTime(e.at) });
+      });
+      return;
+    }
     const files: Attached[] = (e.attachments ?? []).map((a) => ({
       path: a.path ?? "",
       kind: attachedKind(a.kind),
@@ -1458,6 +1487,7 @@ function mapEvent(ev: WireEvent, calls: Map<number, OpenCall>): HarnessEvent[] {
           from: ev.from ?? "",
           files: toAttached(ev.attachments),
           steer: ev.steer === true,
+          procs: toProcNotices(ev.procs),
         },
       ];
 
