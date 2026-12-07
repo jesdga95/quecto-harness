@@ -83,7 +83,7 @@
     </button>
   </div>
   {#if bad}
-    <span class="text-[11.5px] text-crit">Give a time such as 9:15 PM or 21:15</span>
+    <span class="text-[12px] text-crit">Give a time such as 9:15 PM or 21:15</span>
   {/if}
 </div>
 
