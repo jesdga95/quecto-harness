@@ -7,11 +7,14 @@ import (
 	"github.com/jesdga95/quecto-harness/internal/prompts"
 )
 
-// repeats counts the identical tool calls a turn has made in a row. Two calls
-// are identical when the name and the arguments match, key order aside.
+// repeats counts the identical tool calls a turn has made in a row, and the
+// reads of one file in a row whatever their ranges. Two calls are identical
+// when the name and the arguments match, key order aside.
 type repeats struct {
-	key string
-	n   int
+	key   string
+	n     int
+	path  string
+	reads int
 }
 
 // untracked calls change only the session's own records, and are made again
@@ -31,19 +34,41 @@ func (r *repeats) see(call llm.ToolCall) string {
 	} else {
 		r.key, r.n = key, 1
 	}
+	path := readPath(call)
+	if path != "" && path == r.path {
+		r.reads++
+	} else {
+		r.path, r.reads = path, 1
+	}
 	switch {
 	case r.n == 3:
 		return prompts.Repeat(name, r.n, false)
 	case r.n == 5 || r.n >= 8:
 		return prompts.Repeat(name, r.n, true)
+	case path != "" && (r.reads == 4 || r.reads == 6 || r.reads >= 8):
+		return prompts.Reread(path, r.reads)
 	}
 	return ""
+}
+
+// readPath is the file a read call names, empty for any other call.
+func readPath(call llm.ToolCall) string {
+	if call.Function.Name != "read" {
+		return ""
+	}
+	var args struct {
+		Path string `json:"path"`
+	}
+	if json.Unmarshal([]byte(call.Function.Arguments), &args) != nil {
+		return ""
+	}
+	return args.Path
 }
 
 // reset starts counting again, for when a message from outside the turn
 // arrives and may have changed what a call would find.
 func (r *repeats) reset() {
-	r.key, r.n = "", 0
+	r.key, r.n, r.path, r.reads = "", 0, "", 0
 }
 
 // canonical renders arguments with their keys sorted, which is what

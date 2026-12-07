@@ -2388,12 +2388,8 @@ func (e *Engine) runBash(ctx context.Context, s *Session, runner *tools.Runner, 
 	if err != nil {
 		return tools.Result{}, err
 	}
-	out := fmt.Sprintf("Running in the background as %s (pid %d). The tail is in the Processes panel.", pr.ID, pr.PID)
-	if pr.Spill != "" {
-		out += " The whole output is at " + pr.Spill + "."
-	}
 	return tools.Result{
-		Output: out,
+		Output: prompts.BashStarted(pr.ID, pr.PID, pr.Spill),
 		Meta:   map[string]any{"command": args.Command, "process": pr.ID, "background": true, "spill": pr.Spill},
 	}, nil
 }

@@ -1,0 +1,1 @@
+That is {{.Count}} reads of {{.Path}} in a row. To see more of the file, ask for more lines in one read. Anything you are waiting on arrives as a message.

@@ -447,3 +447,25 @@ func TestJoinedNoticesKeepARecordEach(t *testing.T) {
 		t.Errorf("a notice joined with a report carries reports %v, want one", kinds.Meta["reports"])
 	}
 }
+
+// Reading one file in a row, whatever the ranges, earns a note on the fourth
+// read, and another call starts the count again.
+func TestRereadingAFileIsNoted(t *testing.T) {
+	read := func(offset int) llm.ToolCall {
+		return llm.ToolCall{Function: llm.FunctionCall{Name: "read",
+			Arguments: fmt.Sprintf(`{"path":"src/main.js","offset":%d,"limit":6}`, offset)}}
+	}
+	var r repeats
+	for i := 1; i <= 3; i++ {
+		if note := r.see(read(i * 6)); note != "" {
+			t.Fatalf("read %d noted %q", i, note)
+		}
+	}
+	if note := r.see(read(24)); !strings.Contains(note, "4 reads of src/main.js") {
+		t.Errorf("the fourth read noted %q", note)
+	}
+	r.see(llm.ToolCall{Function: llm.FunctionCall{Name: "bash", Arguments: `{"command":"ls"}`}})
+	if note := r.see(read(30)); note != "" {
+		t.Errorf("a read after another call noted %q", note)
+	}
+}

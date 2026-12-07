@@ -9,7 +9,7 @@ import (
 	"text/template"
 )
 
-//go:embed system.md system_execute.md mode_plan.md mode_execute.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md tool_remember.md tool_schedule.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md
+//go:embed system.md system_execute.md mode_plan.md mode_execute.md plan.md plan_approved.md plan_carried.md tool_write_plan.md tool_exit_plan_mode.md tool_read.md tool_read_image.md tool_grep.md tool_web_search.md tool_write.md tool_edit.md tool_bash.md tool_processes.md bash_moved.md bash_started.md reread.md tool_remember.md tool_schedule.md tool_todo_write.md tool_ask_user_question.md tool_subagent.md tool_send_message.md message.md compact.md compaction.md title.md attachment.md not_sent.md denial.md budget_spent.md repeat.md todo_note.md not_run.md outcome_unknown.md plan_continue.md subagent_result.md commit_message.md
 var files embed.FS
 
 // hasTool is the has the prompt templates take: whether the tools a turn sends
@@ -44,6 +44,8 @@ var (
 	repeatTmpl     = template.Must(template.New("repeat").Parse(mustRead("repeat.md")))
 	noteTmpl       = template.Must(template.New("note").Parse(mustRead("todo_note.md")))
 	movedTmpl      = template.Must(template.New("moved").Parse(mustRead("bash_moved.md")))
+	startedTmpl    = template.Must(template.New("started").Parse(mustRead("bash_started.md")))
+	rereadTmpl     = template.Must(template.New("reread").Parse(mustRead("reread.md")))
 )
 
 func mustRead(name string) string {
@@ -297,6 +299,20 @@ func Repeat(tool string, count int, firm bool) string {
 	return strings.TrimRight(b.String(), " \t\r\n")
 }
 
+// Reread is the note added to a read of a file the model has read count times
+// in a row, whatever the ranges.
+func Reread(path string, count int) string {
+	var b strings.Builder
+	v := struct {
+		Path  string
+		Count int
+	}{path, count}
+	if err := rereadTmpl.Execute(&b, v); err != nil {
+		panic("prompts: render reread.md: " + err.Error())
+	}
+	return strings.TrimRight(b.String(), " \t\r\n")
+}
+
 // SubagentResult is what a subagent call waited for, as its tool result.
 func SubagentResult(agent, text string) string {
 	var b strings.Builder
@@ -358,6 +374,21 @@ func BashMoved(why, id string, pid int, output string) string {
 	}
 	return b.String()
 }
+
+// BashStarted is the result of a bash call started in the background. Spill is
+// the file holding its whole output, empty when there is none.
+func BashStarted(id string, pid int, spill string) string {
+	var b strings.Builder
+	v := struct {
+		ID, Spill string
+		PID       int
+	}{id, spill, pid}
+	if err := startedTmpl.Execute(&b, v); err != nil {
+		panic("prompts: render bash_started.md: " + err.Error())
+	}
+	return strings.TrimRight(b.String(), " \t\r\n")
+}
+
 func OutcomeUnknown() string { return mustRead("outcome_unknown.md") }
 
 // CommitMessage asks for a commit message for a diff. Recent is the newest
