@@ -116,9 +116,9 @@
     live: boolean;
   };
 
-  // A closed fold still shows the text the model wrote between its steps, each
-  // block with the steps that followed it. Steps before the first block go with
-  // that block, and a block with no text is not one.
+  // The notes group a fold: each block of text the model wrote between its
+  // steps, with the steps that followed it. Steps before the first block go
+  // with that block, and a block with no text is not one.
   function notesOf(items: TranscriptItem[]): Note[] {
     const out: Note[] = [];
     const lead: TranscriptItem[] = [];
@@ -172,10 +172,11 @@
     return last && last.fold.length > 0 ? last.key : undefined;
   });
 
-  // Which folded turns, and which notes in them, the reader has opened. Each
-  // sticks until closed.
+  // Which folded turns, which notes in them, and which turns the reader has
+  // opened flat. Each sticks until closed.
   const openTurns = $state<Record<string, boolean>>({});
   const openNotes = $state<Record<string, boolean>>({});
+  const flatTurns = $state<Record<string, boolean>>({});
 
   function foldLabel(items: TranscriptItem[]): string {
     const tools = items.filter((i) => i.kind === "tool").length;
@@ -184,6 +185,12 @@
     if (thoughts > 0) return `${thoughts} ${thoughts === 1 ? "thought" : "thoughts"}`;
     const steps = items.filter((i) => i.kind !== "assistant").length;
     return `${steps} ${steps === 1 ? "step" : "steps"}`;
+  }
+
+  // The steps a fold holds, which is every folded item but the notes: what
+  // the flat view lists and what the count on the control names.
+  function stepCount(turn: Turn): number {
+    return turn.fold.filter((item) => item.kind !== "assistant").length;
   }
 
   // The count on the right of a note, of the steps that followed it.
@@ -479,7 +486,7 @@
           <div class="fold" class:is-open={openTurns[turn.key]}>
             <button
               class="fold-head"
-              class:no-rule={turn.rest.length === 0 && turn.notes.length === 0 && !openTurns[turn.key]}
+              class:no-rule={turn.rest.length === 0 && !openTurns[turn.key]}
               aria-expanded={openTurns[turn.key] === true}
               onclick={() => (openTurns[turn.key] = !openTurns[turn.key])}
             >
@@ -503,38 +510,51 @@
               <span class="caret" class:is-open={openTurns[turn.key]}><CaretRight /></span>
             </button>
             {#if openTurns[turn.key]}
-              <div class="fold-list" class:is-live={turn.live} use:followList={turn.live}>
-                {#each turn.fold as item (item.id)}
-                  {@render renderItem(item)}
-                {/each}
-              </div>
-            {:else if turn.notes.length > 0}
-              <div class="fold-notes">
-                {#each turn.notes as note (note.item.id)}
-                  {@const label = tally(note.steps)}
-                  {@const id = note.item.id}
-                  <div class="fold-note">
-                    <ChatText />
-                    <div class="fold-note-text"><Prose text={note.item.text} streaming={note.item.streaming} /></div>
-                    {#if label}
-                      <button
-                        class="fold-tally"
-                        aria-expanded={openNotes[id] === true}
-                        onclick={() => (openNotes[id] = !openNotes[id])}
-                      >
-                        {label}
-                        <span class="caret" class:is-open={openNotes[id]}><CaretRight /></span>
-                      </button>
-                    {/if}
+              <div class="fold-body" class:is-live={turn.live} use:followList={turn.live}>
+                {#if turn.notes.length > 0 && flatTurns[turn.key] !== true}
+                  <div class="fold-groups">
+                    {#each turn.notes as note (note.item.id)}
+                      {@const label = tally(note.steps)}
+                      {@const id = note.item.id}
+                      <div class="fold-note">
+                        <ChatText />
+                        <div class="fold-note-text"><Prose text={note.item.text} streaming={note.item.streaming} /></div>
+                        {#if label}
+                          <button
+                            class="fold-tally"
+                            aria-expanded={openNotes[id] === true}
+                            onclick={() => (openNotes[id] = !openNotes[id])}
+                          >
+                            {label}
+                            <span class="caret" class:is-open={openNotes[id]}><CaretRight /></span>
+                          </button>
+                        {/if}
+                      </div>
+                      {#if openNotes[id] && label}
+                        <div class="fold-note-steps">
+                          {#each note.steps as item (item.id)}
+                            {@render renderItem(item)}
+                          {/each}
+                        </div>
+                      {/if}
+                    {/each}
                   </div>
-                  {#if openNotes[id] && label}
-                    <div class="fold-note-steps">
-                      {#each note.steps as item (item.id)}
-                        {@render renderItem(item)}
-                      {/each}
-                    </div>
-                  {/if}
-                {/each}
+                {:else}
+                  <div class="fold-list">
+                    {#each turn.fold as item (item.id)}
+                      {@render renderItem(item)}
+                    {/each}
+                  </div>
+                {/if}
+                {#if turn.notes.length > 0 && stepCount(turn) > 0}
+                  <button
+                    class="fold-more"
+                    aria-pressed={flatTurns[turn.key] === true}
+                    onclick={() => (flatTurns[turn.key] = flatTurns[turn.key] !== true)}
+                  >
+                    {flatTurns[turn.key] === true ? "Group the steps" : `Show all ${stepCount(turn)} steps`}
+                  </button>
+                {/if}
               </div>
             {/if}
           </div>
