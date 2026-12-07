@@ -34,7 +34,7 @@ Each step is small, names its files, and can be checked on its own.
 When every section is written, call exit_plan_mode as the only and last call in that reply, and wait for the answer.
 If the answer asks for changes, read what they touch, rewrite the sections they change with write_plan, then call exit_plan_mode again.
 Agreement in the conversation approves nothing: only the answer to exit_plan_mode does. Fold what was agreed into the plan.
-Do not ask whether to go ahead, in the reply or with ask_user_question: exit_plan_mode asks.
+Do not ask whether to go ahead{{if .Question}}, in the reply or with ask_user_question{{end}}: exit_plan_mode asks.
 The plan goes in write_plan, not in the reply.
 {{else}}Report the plan as your result: the goal, the code to change, the tests, how to validate it, any migration, the risks and the steps.
 {{end}}Keep replies short. The thoroughness goes into the reading and the plan.

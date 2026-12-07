@@ -373,11 +373,15 @@ func (s *Session) Compactable() bool {
 }
 
 // sender is who a message is from: the name a person reads, and the session a
-// reply is addressed to. Both empty is a person.
+// reply is addressed to. Both empty is a person, unless Automatic marks a
+// message no person sent, such as a routine's prompt.
 type sender struct {
-	Name    string
-	Session string
+	Name      string
+	Session   string
+	Automatic bool
 }
+
+func (f sender) person() bool { return f.Name == "" && !f.Automatic }
 
 // Steer is a message typed while a turn was running. The turn picks up the
 // ones waiting together, so the model reads them as one message.
@@ -447,14 +451,18 @@ func (s *Session) takeSteers(only string) (Steer, bool) {
 
 // joinSteers puts the messages on lines of their own. Attachments follow in
 // order, and the sender is kept only when every message has the same one.
+// Messages from several senders, none of them a person, stay automatic.
 func joinSteers(list []*Steer) Steer {
 	out := Steer{From: list[0].From}
+	same, automatic := true, true
 	for _, st := range list {
 		out.Text = joinMessages(out.Text, st.Text)
 		out.Attachments = append(out.Attachments, st.Attachments...)
-		if st.From != out.From {
-			out.From = sender{}
-		}
+		same = same && st.From == out.From
+		automatic = automatic && !st.From.person()
+	}
+	if !same {
+		out.From = sender{Automatic: automatic}
 	}
 	return out
 }

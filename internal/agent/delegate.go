@@ -102,6 +102,16 @@ func readRules(project string) (content, name, note string) {
 	return string(raw), name, ""
 }
 
+// fromPerson reports whether the message this turn answers was sent by a
+// person, rather than by a routine, an agent or a background process.
+func fromPerson(entries []store.Entry) bool {
+	if len(entries) == 0 {
+		return false
+	}
+	e := entries[turnStart(entries)]
+	return e.Kind == "user" && e.From == "" && e.Meta["automatic"] != true
+}
+
 // briefFor reads what a session may do this turn. A subagent hands work to
 // nobody and asks nobody, so it is offered neither subagent nor ask_user_question;
 // what it has instead is the launcher waiting on it. The rules file is read
@@ -110,6 +120,7 @@ func (e *Engine) briefFor(ctx context.Context, s *Session, cfg config.Config) br
 	s.mu.Lock()
 	parent, mine, mode, project, set, custom := s.Parent, s.AgentID, s.Mode, s.Project, s.Toolset, s.Tools
 	routine := s.RoutineMode != ""
+	unattended := routine && !fromPerson(s.Entries)
 	s.mu.Unlock()
 	rules, rulesName, note := readRules(project)
 	e.showRulesNote(s, note)
@@ -122,8 +133,10 @@ func (e *Engine) briefFor(ctx context.Context, s *Session, cfg config.Config) br
 		b.launcher = parent
 		return b
 	}
-	// A routine's own run does not schedule more.
-	b.offer = tools.Offer{Set: set, Custom: custom, Mode: mode, Ask: true, Message: true, Search: cfg.Search.Enabled(), Schedule: !routine}
+	// A routine's conversation does not schedule more. A turn there that no
+	// person started asks nobody, since nobody may be there to answer.
+	b.offer = tools.Offer{Set: set, Custom: custom, Mode: mode, Ask: true, Message: true, Search: cfg.Search.Enabled(),
+		Schedule: !routine, Routine: unattended}
 	b.offer.MCP = e.mcpTools(ctx, s, project, set)
 	me, _ := cfg.AgentByID(mine)
 	b.caller = me
