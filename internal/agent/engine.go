@@ -704,9 +704,11 @@ func (e *Engine) SendNow(id, steerID string) (bool, error) {
 func (e *Engine) publishMessage(s *Session, entry store.Entry) {
 	fields := map[string]any{"entry": entry.Seq, "text": entry.Content,
 		"from": entry.From, "attachments": AttachmentFields(entry.Attachments), "steer": entry.Meta["steer"] == true}
-	// A notice is drawn as a row for each process it reports on.
-	if procs, ok := entry.Meta["procs"]; ok {
-		fields["procs"] = procs
+	// A notice is drawn as a row for each process or subagent it reports on.
+	for _, key := range noticeKeys {
+		if recs, ok := entry.Meta[key]; ok {
+			fields[key] = recs
+		}
 	}
 	e.publish(s.ID, ev("message", fields))
 }

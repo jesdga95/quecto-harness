@@ -437,4 +437,13 @@ func TestJoinedNoticesKeepARecordEach(t *testing.T) {
 	if mixed.Meta != nil {
 		t.Errorf("a notice joined with a typed message carries %v, want nothing", mixed.Meta)
 	}
+	report := &Steer{Text: "Done", From: sender{Name: "Reviewer", Session: "s2"},
+		Meta: reportMeta("s2", "Reviewer", "Review", "Done")}
+	kinds := joinSteers([]*Steer{notice("p-1"), report})
+	if p, _ := kinds.Meta["procs"].([]any); len(p) != 1 {
+		t.Errorf("a notice joined with a report carries procs %v, want one", kinds.Meta["procs"])
+	}
+	if r, _ := kinds.Meta["reports"].([]any); len(r) != 1 {
+		t.Errorf("a notice joined with a report carries reports %v, want one", kinds.Meta["reports"])
+	}
 }

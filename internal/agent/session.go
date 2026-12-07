@@ -388,8 +388,9 @@ type Steer struct {
 	Attachments []store.Attachment
 	// From is the agent that sent it, empty for the person.
 	From sender
-	// Meta is stored on the entry the message becomes. Only a background
-	// process notice has one, holding its process records under "procs".
+	// Meta is stored on the entry the message becomes. Only a notice has one:
+	// a finished background process or subagent, its records under a key of
+	// noticeKeys.
 	Meta map[string]any
 }
 
@@ -448,26 +449,38 @@ func (s *Session) takeSteers(only string) (Steer, bool) {
 	return joinSteers(taken), true
 }
 
+// noticeKeys are the meta keys that hold a notice's records: finished
+// background processes and the answers of background subagents.
+var noticeKeys = []string{"procs", "reports"}
+
 // joinSteers puts the messages on lines of their own. Attachments follow in
 // order, and the sender is kept only when every message has the same one.
-// Process records are kept only when every message is a notice, so a message
-// the person typed is never drawn as a process row.
+// Notice records are kept only when every message is a notice, so a message
+// typed by the person or sent by an agent is never drawn as a row.
 func joinSteers(list []*Steer) Steer {
 	out := Steer{From: list[0].From}
-	var procs []any
+	recs := map[string][]any{}
 	notices := true
 	for _, st := range list {
 		out.Text = joinMessages(out.Text, st.Text)
 		out.Attachments = append(out.Attachments, st.Attachments...)
-		p, ok := st.Meta["procs"].([]any)
-		notices = notices && ok
-		procs = append(procs, p...)
+		notice := false
+		for _, key := range noticeKeys {
+			if r, ok := st.Meta[key].([]any); ok {
+				recs[key] = append(recs[key], r...)
+				notice = true
+			}
+		}
+		notices = notices && notice
 		if st.From != out.From {
 			out.From = sender{}
 		}
 	}
 	if notices {
-		out.Meta = map[string]any{"procs": procs}
+		out.Meta = map[string]any{}
+		for key, r := range recs {
+			out.Meta[key] = r
+		}
 	}
 	return out
 }

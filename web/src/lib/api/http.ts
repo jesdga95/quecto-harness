@@ -29,6 +29,7 @@ import type {
   Process,
   Project,
   ProcNotice,
+  ReportNotice,
   Sent,
   Protocol,
   SearchConfig,
@@ -328,6 +329,7 @@ interface WireEvent {
   entry?: number;
   steer?: boolean;
   procs?: unknown;
+  reports?: unknown;
   summary?: string;
   title?: string;
   todos?: { text?: string; status?: string }[] | null;
@@ -604,6 +606,24 @@ function toProcNotices(raw: unknown): ProcNotice[] {
   return out;
 }
 
+/** The subagent answers a message carries. A record without a session is dropped. */
+function toReportNotices(raw: unknown): ReportNotice[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ReportNotice[] = [];
+  for (const r of raw) {
+    if (typeof r !== "object" || r === null) continue;
+    const p = r as Record<string, unknown>;
+    if (typeof p.session !== "string" || p.session === "") continue;
+    out.push({
+      session: p.session,
+      agent: typeof p.agent === "string" ? p.agent : "",
+      title: typeof p.title === "string" ? p.title : "",
+      text: typeof p.text === "string" ? p.text : "",
+    });
+  }
+  return out;
+}
+
 /** Four characters to a token, the same estimate the thinking block shows. */
 function thoughtTokens(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
@@ -671,12 +691,17 @@ function addEntry(items: TranscriptItem[], e: WireEntry): void {
   const seq = e.seq ?? items.length;
 
   if (e.kind === "user") {
-    // A process notice is drawn as a row for each process it reports on.
+    // A notice is drawn as a row for each process or subagent it reports on.
     const procs = toProcNotices(e.meta?.procs);
-    if (procs.length > 0) {
+    const reports = toReportNotices(e.meta?.reports);
+    if (procs.length > 0 || reports.length > 0) {
+      const at = toTime(e.at);
       procs.forEach((p, i) => {
         items.push({ kind: "proc", id: `p${seq}-${i}`, seq, proc: p.id, status: p.status,
-          exitCode: p.exit_code, tail: p.tail, at: toTime(e.at) });
+          exitCode: p.exit_code, tail: p.tail, at });
+      });
+      reports.forEach((r, i) => {
+        items.push({ kind: "report", id: `r${seq}-${i}`, seq, ...r, at });
       });
       return;
     }
@@ -1488,6 +1513,7 @@ function mapEvent(ev: WireEvent, calls: Map<number, OpenCall>): HarnessEvent[] {
           files: toAttached(ev.attachments),
           steer: ev.steer === true,
           procs: toProcNotices(ev.procs),
+          reports: toReportNotices(ev.reports),
         },
       ];
 

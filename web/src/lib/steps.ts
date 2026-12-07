@@ -75,6 +75,7 @@ export function stepName(item: TranscriptItem): string {
   if (item.kind === "compaction") return "Compacted";
   if (item.kind === "error") return "Error";
   if (item.kind === "proc") return "Process";
+  if (item.kind === "report") return "Answer";
   if (item.kind !== "tool") return "Step";
   const mcp = mcpParts(item);
   if (mcp) return mcp.server;
@@ -120,6 +121,7 @@ export function stepDesc(item: TranscriptItem, live: boolean, planTitle: string)
   if (item.kind === "permission") return item.command;
   if (item.kind === "compaction") return `${k(item.before)} to ${k(item.after)}`;
   if (item.kind === "error") return firstSentence(item.message);
+  if (item.kind === "report") return item.agent === "" ? item.title : `${item.agent}: ${item.title}`;
   if (item.kind === "proc") {
     if (item.status === "stopped") return `${item.proc} was stopped`;
     return item.exitCode === null ? `${item.proc} ended` : `${item.proc} exited with code ${item.exitCode}`;

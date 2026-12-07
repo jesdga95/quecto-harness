@@ -385,7 +385,7 @@ export type HarnessEvent =
   | { type: "queued"; steers: Steer[] }
   /** The harness appended a user message, which is a queued one being picked
       up by the turn it was typed against. */
-  | { type: "message"; seq: number; text: string; files: Attached[]; from: string; steer?: boolean; procs?: ProcNotice[] }
+  | { type: "message"; seq: number; text: string; files: Attached[]; from: string; steer?: boolean; procs?: ProcNotice[]; reports?: ReportNotice[] }
   /** The files this session is answerable for moved for a reason its own
       stream does not carry, such as a subagent writing one. */
   | { type: "changed" }
@@ -448,6 +448,19 @@ export type TranscriptItem =
       exitCode: number | null;
       /** What it printed last, the tail its notice carries. */
       tail: string[];
+      at?: number;
+    }
+  /** A background subagent's answer, as a row of the log it arrived in. */
+  | {
+      kind: "report";
+      id: string;
+      /** The entry of the message that carried it. */
+      seq: number;
+      /** The subagent's session. */
+      session: string;
+      agent: string;
+      title: string;
+      text: string;
       at?: number;
     }
   /** at is when the block was stored, which for the one that ends a turn is
@@ -694,6 +707,15 @@ export interface ProcNotice {
   status: "done" | "stopped";
   exit_code: number | null;
   tail: string[];
+}
+
+/** A background subagent's answer as its message records it: the run it came
+    from and what it finished with. */
+export interface ReportNotice {
+  session: string;
+  agent: string;
+  title: string;
+  text: string;
 }
 
 /** One command the harness started in the background. tail is the last lines

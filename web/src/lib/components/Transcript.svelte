@@ -99,15 +99,15 @@
     return item.askId !== undefined;
   }
   function isProcess(item: TranscriptItem): boolean {
-    return item.kind === "tool" || item.kind === "reasoning" || item.kind === "permission" || item.kind === "proc";
+    return item.kind === "tool" || item.kind === "reasoning" || item.kind === "permission" || item.kind === "proc" || item.kind === "report";
   }
-  // Process notices the model has not answered yet sit open.
+  // Notices the model has not answered yet sit open.
   const unanswered = $derived.by(() => {
     const ids = new Set<string>();
     for (let i = app.items.length - 1; i >= 0; i--) {
       const item = app.items[i]!;
       if (item.kind === "assistant") break;
-      if (item.kind === "proc") ids.add(item.id);
+      if (item.kind === "proc" || item.kind === "report") ids.add(item.id);
     }
     return ids;
   });
@@ -164,7 +164,8 @@
         if (answer > lastProcess) cut = answer;
         // A notice nothing has answered yet sits open under the fold instead
         // of folded away with the steps that led to it.
-        if (answer < lastProcess && turn.body[lastProcess]?.kind === "proc") cut = lastProcess;
+        const last = turn.body[lastProcess]?.kind;
+        if (answer < lastProcess && (last === "proc" || last === "report")) cut = lastProcess;
         // Planning ends in the plan being approved rather than in a reply, and
         // the approval line under it says so, so all of it folds.
         const next = out[i + 1]?.head;

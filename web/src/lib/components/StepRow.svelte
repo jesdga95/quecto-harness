@@ -174,9 +174,11 @@
     item.kind === "tool" && item.name === "bash" && item.running && item.args.background !== true,
   );
   // A compaction with no summary is a divider and nothing more, and so is a
-  // process that printed nothing.
+  // process that printed nothing or an empty answer.
   const expandable = $derived(
-    (item.kind !== "compaction" || item.summary !== "") && (item.kind !== "proc" || item.tail.length > 0),
+    (item.kind !== "compaction" || item.summary !== "") &&
+      (item.kind !== "proc" || item.tail.length > 0) &&
+      (item.kind !== "report" || item.text !== ""),
   );
 </script>
 
@@ -193,6 +195,8 @@
       <WarningCircle class="text-crit" />
     {:else if item.kind === "proc"}
       <Terminal />
+    {:else if item.kind === "report"}
+      <Ghost />
     {:else if item.kind === "tool" && item.name === "read"}
       <FileText />
     {:else if item.kind === "tool" && item.name === "read_image"}
@@ -280,6 +284,8 @@
         <p class="step-text">{item.summary}</p>
       {:else if item.kind === "error"}
         <p class="step-text">{item.message}</p>
+      {:else if item.kind === "report"}
+        <p class="step-text">{item.text}</p>
       {:else if item.kind === "proc"}
         <pre class="mono-block">{item.tail.join("\n")}</pre>
       {:else if item.kind === "permission"}

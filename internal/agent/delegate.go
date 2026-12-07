@@ -555,7 +555,7 @@ func (e *Engine) unreachable(s *Session, to string) error {
 // a turn that used it reports its answer too.
 func (e *Engine) report(child *Session) {
 	child.mu.Lock()
-	parentID, agentID := child.Parent, child.AgentID
+	parentID, agentID, title := child.Parent, child.AgentID, child.Title
 	child.mu.Unlock()
 	parent, err := e.Get(parentID)
 	if err != nil {
@@ -579,9 +579,18 @@ func (e *Engine) report(child *Session) {
 		waiter <- text
 		return
 	}
-	if _, err := e.deliverFrom(parent, sender{Name: from.Name, Session: child.ID}, text, nil); err != nil {
+	meta := reportMeta(child.ID, from.Name, title, text)
+	if _, err := e.deliverFromMeta(parent, sender{Name: from.Name, Session: child.ID}, text, nil, meta); err != nil {
 		e.publish(parent.ID, ev("error", map[string]any{"kind": "internal", "message": err.Error()}))
 	}
+}
+
+// reportMeta records a background subagent's answer on the message that
+// carries it, for the transcript to draw as a row. It is a list so that
+// answers queued together keep a record each.
+func reportMeta(session, agent, title, text string) map[string]any {
+	rec := map[string]any{"session": session, "agent": agent, "title": title, "text": text}
+	return map[string]any{"reports": []any{rec}}
 }
 
 // answerOf is what a subagent finished with: its last reply, or the sentence

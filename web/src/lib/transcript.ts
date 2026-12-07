@@ -1,4 +1,4 @@
-import type { Attached, HarnessEvent, PermissionDecision, ProcNotice, Steer, TranscriptItem } from "./api/types";
+import type { Attached, HarnessEvent, PermissionDecision, ProcNotice, ReportNotice, Steer, TranscriptItem } from "./api/types";
 
 let seq = 0;
 
@@ -257,13 +257,22 @@ export function pushUser(
   items.push({ kind: "user", id: nextId("u"), seq, text, files, edited, from, at: Date.now(), steer });
 }
 
-/** The rows of a process notice, unless the entry is already drawn. A notice
-    is a row of the log rather than a message, so a resend never attaches to it. */
-export function pushProcs(items: TranscriptItem[], procs: ProcNotice[], seq: number): void {
-  if (items.some((i) => i.kind === "proc" && i.seq === seq)) return;
+/** The rows of a notice, unless the entry is already drawn. A notice is a row
+    of the log rather than a message, so a resend never attaches to it. */
+export function pushNotices(
+  items: TranscriptItem[],
+  procs: ProcNotice[],
+  reports: ReportNotice[],
+  seq: number,
+): void {
+  if (items.some((i) => (i.kind === "proc" || i.kind === "report") && i.seq === seq)) return;
+  const at = Date.now();
   for (const p of procs) {
     items.push({ kind: "proc", id: nextId("p"), seq, proc: p.id, status: p.status,
-      exitCode: p.exit_code, tail: p.tail, at: Date.now() });
+      exitCode: p.exit_code, tail: p.tail, at });
+  }
+  for (const r of reports) {
+    items.push({ kind: "report", id: nextId("r"), seq, ...r, at });
   }
 }
 

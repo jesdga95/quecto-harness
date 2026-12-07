@@ -128,6 +128,14 @@ func TestRunAgentDoesNotWaitAndReportsBack(t *testing.T) {
 	if got.Content != "The repository has cmd, internal and web." {
 		t.Errorf("the entry = %q, want the answer as it was written", got.Content)
 	}
+	// The answer records the run it came from, for the transcript row.
+	recs, _ := got.Meta["reports"].([]any)
+	if len(recs) != 1 {
+		t.Fatalf("the answer carries reports %v, want one record", got.Meta["reports"])
+	}
+	if rec, _ := recs[0].(map[string]any); rec["session"] != child.ID || rec["agent"] != "Reviewer" || rec["text"] != got.Content {
+		t.Errorf("the record = %v, want the run, its agent and the answer", rec)
+	}
 	waitIdle(t, s)
 
 	// The sender is named where the prompt is built, since that is the only
@@ -273,6 +281,13 @@ func TestASubagentThatSpokeStillReportsItsAnswer(t *testing.T) {
 	}
 	if !strings.Contains(said[0].Content, "which package did you mean") {
 		t.Errorf("the first = %q, want what the subagent chose to send", said[0].Content)
+	}
+	// A message the subagent chose to send stays a message.
+	if said[0].Meta["reports"] != nil {
+		t.Errorf("the message carries reports %v, want none", said[0].Meta["reports"])
+	}
+	if said[1].Meta["reports"] == nil {
+		t.Error("the answer carries no report record")
 	}
 	if !strings.Contains(said[1].Content, "has cmd, internal and web") {
 		t.Errorf("the second = %q, want the answer the turn ended on", said[1].Content)
