@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tool } from "../tools";
   import Clock from "phosphor-svelte/lib/ClockIcon";
   import NotePencil from "phosphor-svelte/lib/NotePencilIcon";
   import ArrowSquareOut from "phosphor-svelte/lib/ArrowSquareOutIcon";
@@ -46,7 +47,7 @@
   // the setting when it does not say. The icon follows how the run was
   // launched, so it does not change as the run ends.
   const background = $derived.by(() => {
-    if (item.kind !== "tool" || item.name !== "subagent") return false;
+    if (item.kind !== "tool" || item.name !== Tool.Subagent) return false;
     if (!item.running) return item.meta?.background === true;
     const wait = item.args.wait;
     return wait === false || (wait === undefined && !app.config?.subagent_wait);
@@ -55,7 +56,7 @@
   // What a send_message call was given, so expanding the row shows the message
   // rather than the word the model got back for sending it.
   const message = $derived(
-    item.kind === "tool" && item.name === "send_message" ? stringArg(item, "text") : "",
+    item.kind === "tool" && item.name === Tool.SendMessage ? stringArg(item, "text") : "",
   );
 
   // read_image keeps its own copy of the picture, which the row shows rather
@@ -92,7 +93,7 @@
   // The questions are in the call's own arguments and the answer is the result,
   // so the row draws each choice as it was put and what came back.
   const questions = $derived(
-    item.kind === "tool" && item.name === "ask_user_question" ? asked(item.args) : [],
+    item.kind === "tool" && item.name === Tool.AskUserQuestion ? asked(item.args) : [],
   );
 
   // The result is the labels that were chosen, or words nobody offered, so a
@@ -110,7 +111,7 @@
   });
 
   const clock = $derived.by(() => {
-    if (item.kind !== "tool" || item.name !== "bash") return "";
+    if (item.kind !== "tool" || item.name !== Tool.Bash) return "";
     if (!item.running) {
       return item.ranMs !== undefined && item.ranMs >= 5000 ? clockLabel(item.ranMs / 1000) : "";
     }
@@ -123,7 +124,7 @@
   // it counted. The harness counts against the file as it was; a call still
   // running, or one stored before counts were kept, counts its own arguments.
   const edit = $derived.by(() => {
-    if (item.kind !== "tool" || (item.name !== "write" && item.name !== "edit")) return null;
+    if (item.kind !== "tool" || (item.name !== Tool.Write && item.name !== Tool.Edit)) return null;
     const text = (key: string) => (typeof item.args[key] === "string" ? (item.args[key] as string) : "");
     // An edit carries a list of replacements; one stored before it did names
     // a single one at the top level.
@@ -134,8 +135,8 @@
       list
         ? list.map((e) => field(e, key)).join("\n")
         : text(key);
-    const added = item.name === "write" ? text("content") : side("new_string");
-    const removed = item.name === "write" ? "" : side("old_string");
+    const added = item.name === Tool.Write ? text("content") : side("new_string");
+    const removed = item.name === Tool.Write ? "" : side("old_string");
     const count = (s: string) => (s === "" ? 0 : s.replace(/\n$/, "").split("\n").length);
     const meta = item.meta;
     const counts =
@@ -161,17 +162,17 @@
       (item.running || /^(wrote|replaced|edited) /.test(item.output)),
   );
 
-  const isPath = $derived(item.kind === "tool" && item.name !== "grep" && path !== "");
+  const isPath = $derived(item.kind === "tool" && item.name !== Tool.Grep && path !== "");
   // A background bash call has no output to show, only the process it started.
   const proc = $derived(
-    item.kind === "tool" && item.name === "bash" && typeof item.meta?.process === "string"
+    item.kind === "tool" && item.name === Tool.Bash && typeof item.meta?.process === "string"
       ? item.meta.process
       : "",
   );
   // A foreground bash call the turn is waiting on can be moved to the
   // background or stopped without stopping the turn.
   const waiting = $derived(
-    item.kind === "tool" && item.name === "bash" && item.running && item.args.background !== true,
+    item.kind === "tool" && item.name === Tool.Bash && item.running && item.args.background !== true,
   );
   // A compaction with no summary is a divider and nothing more, and so is a
   // process that printed nothing or an empty answer.
@@ -197,27 +198,27 @@
       <Terminal />
     {:else if item.kind === "report"}
       <Ghost />
-    {:else if item.kind === "tool" && item.name === "read"}
+    {:else if item.kind === "tool" && item.name === Tool.Read}
       <FileText />
-    {:else if item.kind === "tool" && item.name === "read_image"}
+    {:else if item.kind === "tool" && item.name === Tool.ReadImage}
       <ImageSquare />
-    {:else if item.kind === "tool" && item.name === "grep"}
+    {:else if item.kind === "tool" && item.name === Tool.Grep}
       <MagnifyingGlass />
-    {:else if item.kind === "tool" && item.name === "web_search"}
+    {:else if item.kind === "tool" && item.name === Tool.WebSearch}
       <MagnifyingGlass />
-    {:else if item.kind === "tool" && (item.name === "write" || item.name === "edit")}
+    {:else if item.kind === "tool" && (item.name === Tool.Write || item.name === Tool.Edit)}
       <PencilSimple />
-    {:else if item.kind === "tool" && (item.name === "todo_write" || item.name === "exit_plan_mode" || item.name === "write_plan")}
+    {:else if item.kind === "tool" && (item.name === Tool.TodoWrite || item.name === Tool.ExitPlanMode || item.name === Tool.WritePlan)}
       <ListChecks />
-    {:else if item.kind === "tool" && item.name === "ask_user_question"}
+    {:else if item.kind === "tool" && item.name === Tool.AskUserQuestion}
       <Question />
-    {:else if item.kind === "tool" && item.name === "subagent"}
+    {:else if item.kind === "tool" && item.name === Tool.Subagent}
       {#if background}<Ghost />{:else}<Robot />{/if}
-    {:else if item.kind === "tool" && item.name === "schedule"}
+    {:else if item.kind === "tool" && item.name === Tool.Schedule}
       <Clock />
-    {:else if item.kind === "tool" && item.name === "remember"}
+    {:else if item.kind === "tool" && item.name === Tool.Remember}
       <NotePencil />
-    {:else if item.kind === "tool" && item.name === "send_message"}
+    {:else if item.kind === "tool" && item.name === Tool.SendMessage}
       <PaperPlaneTilt />
     {:else if mcp}
       <Plug />
@@ -242,7 +243,7 @@
     {#if item.kind === "permission" && item.outcome}
       <span class="text-[12px] text-muted">{item.outcome}</span>
     {/if}
-    {#if item.kind === "tool" && item.name === "exit_plan_mode" && !item.running}
+    {#if item.kind === "tool" && item.name === Tool.ExitPlanMode && !item.running}
       <span class="text-[12px] text-muted">
         {item.output === "approved" ? "Approved" : item.output.startsWith("not approved") ? "Revised" : ""}
       </span>
@@ -311,9 +312,9 @@
         {/if}
       {:else if failed && item.kind === "tool"}
         <pre class="mono-block">{item.output}</pre>
-      {:else if item.kind === "tool" && item.name === "todo_write"}
+      {:else if item.kind === "tool" && item.name === Tool.TodoWrite}
         <TodoList {todos} />
-      {:else if item.kind === "tool" && item.name === "ask_user_question"}
+      {:else if item.kind === "tool" && item.name === Tool.AskUserQuestion}
         {#if questions.length > 1}
           {#if item.output}
             <div class="text-[13px] text-ink-2 whitespace-pre-wrap">{item.output}</div>
@@ -330,13 +331,13 @@
             <p class="text-[13px] text-ink-2">Answered {item.output}</p>
           {/if}
         {/if}
-      {:else if item.kind === "tool" && item.name === "exit_plan_mode"}
+      {:else if item.kind === "tool" && item.name === Tool.ExitPlanMode}
         {#if item.output.startsWith("not approved: ")}
           <p class="text-[13px] text-ink-2">Asked for: {item.output.slice(14)}</p>
         {:else if item.output}
           <p class="step-text">{item.output}</p>
         {/if}
-      {:else if item.kind === "tool" && item.name === "bash"}
+      {:else if item.kind === "tool" && item.name === Tool.Bash}
         {#if proc}
           <p class="step-text">
             Running in the background.
@@ -350,27 +351,27 @@
             truncated={item.truncated}
           />
         {/if}
-      {:else if item.kind === "tool" && item.name === "subagent"}
+      {:else if item.kind === "tool" && item.name === Tool.Subagent}
         {#if task}
           <p class="step-text">{task}</p>
         {/if}
         {#if item.output}
           <p class="step-text">{item.output}</p>
         {/if}
-      {:else if item.kind === "tool" && item.name === "send_message"}
+      {:else if item.kind === "tool" && item.name === Tool.SendMessage}
         {#if message}
           <p class="step-text">{message}</p>
         {/if}
         {#if item.output}
           <span class="text-[11.5px] text-muted">{item.output}</span>
         {/if}
-      {:else if item.kind === "tool" && item.name === "read_image" && image}
+      {:else if item.kind === "tool" && item.name === Tool.ReadImage && image}
         <a class="step-shot" href="/api/files/{image}" target="_blank" rel="noopener noreferrer" title={path}>
           <img src="/api/files/{image}" alt={path} />
         </a>
-      {:else if item.kind === "tool" && item.name === "read" && item.output}
+      {:else if item.kind === "tool" && item.name === Tool.Read && item.output}
         <FileBlock {path} output={item.output} />
-      {:else if item.kind === "tool" && item.name === "web_search"}
+      {:else if item.kind === "tool" && item.name === Tool.WebSearch}
         <SearchResults item={item} />
       {:else if edit && wrote && path}
         {#each edit.parts as part, i (i)}

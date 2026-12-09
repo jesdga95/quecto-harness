@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tool } from "../tools";
   import { untrack } from "svelte";
   import { COMPOSE_EVENT } from "../keys";
   import AddMenu from "./AddMenu.svelte";
@@ -199,7 +200,7 @@
   const asking = $derived(pendingQuestion() !== undefined);
   const question = $derived.by(() => {
     const item = pendingQuestion();
-    return item?.kind === "tool" && item.name === "ask_user_question" ? item : undefined;
+    return item?.kind === "tool" && item.name === Tool.AskUserQuestion ? item : undefined;
   });
   const blocked = $derived(asking || blockingPermission() !== undefined);
   // A compaction holds the session but is not offered a stop: it draws nothing

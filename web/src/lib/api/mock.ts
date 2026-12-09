@@ -51,6 +51,7 @@ import type {
 } from "./types";
 import { applyEvent, joinSteers, nextId, outcomeLabel, pushUser } from "../transcript";
 import { answerText, type Asked } from "../question";
+import { Tool } from "../tools";
 
 // What a measurement of the fixed parts comes back with. The harness measures
 // them after the first turn, so a session with no turn behind it has no split.
@@ -64,7 +65,7 @@ const MOCK_COMPACT_FLOOR = 1000;
 // sees the tools. Enough to draw the harness pane without a backend.
 const MOCK_TOOL_SPECS: ToolSpec[] = [
   {
-    name: "read",
+    name: Tool.Read,
     tokens: 200,
     description: "Read a text file in the project; returns numbered lines.",
     params: [
@@ -74,7 +75,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
     ],
   },
   {
-    name: "grep",
+    name: Tool.Grep,
     tokens: 200,
     description: "Find files by name and lines by content.",
     params: [
@@ -85,7 +86,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
     ],
   },
   {
-    name: "web_search",
+    name: Tool.WebSearch,
     tokens: 200,
     description: "Search the web; each result carries the part of its page that answers the query.",
     params: [
@@ -94,7 +95,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
     ],
   },
   {
-    name: "write",
+    name: Tool.Write,
     tokens: 200,
     description: "Write content to a file, creating or replacing it.",
     params: [
@@ -103,7 +104,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
     ],
   },
   {
-    name: "edit",
+    name: Tool.Edit,
     tokens: 200,
     description: "Replace one exact run of text in a file.",
     params: [
@@ -113,13 +114,13 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
     ],
   },
   {
-    name: "todo_write",
+    name: Tool.TodoWrite,
     tokens: 200,
     description: "Keep a short plan for the work in hand.",
     params: [{ name: "todos", type: "array", description: "The whole plan, in order.", required: true }],
   },
   {
-    name: "ask_user_question",
+    name: Tool.AskUserQuestion,
     tokens: 200,
     description: "Ask the user one or more questions and wait for the answers.",
     params: [
@@ -127,7 +128,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
     ],
   },
   {
-    name: "write_plan",
+    name: Tool.WritePlan,
     tokens: 200,
     description: "Write sections of a plan draft.",
     params: [
@@ -135,9 +136,9 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
       { name: "steps", type: "array", description: "The work in order.", required: false },
     ],
   },
-  { name: "exit_plan_mode", tokens: 200, description: "Put the plan draft to the user for approval.", params: [] },
+  { name: Tool.ExitPlanMode, tokens: 200, description: "Put the plan draft to the user for approval.", params: [] },
   {
-    name: "subagent",
+    name: Tool.Subagent,
     tokens: 200,
     description: "Delegate a task to an agent and wait for its result.",
     params: [
@@ -147,7 +148,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
     ],
   },
   {
-    name: "send_message",
+    name: Tool.SendMessage,
     tokens: 200,
     description: "Send one message to the agent at the other end of a call.",
     params: [
@@ -156,7 +157,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
     ],
   },
   {
-    name: "bash",
+    name: Tool.Bash,
     tokens: 200,
     description: "Run a shell command in the project root.",
     params: [
@@ -166,7 +167,7 @@ const MOCK_TOOL_SPECS: ToolSpec[] = [
     ],
   },
   {
-    name: "processes",
+    name: Tool.Processes,
     tokens: 200,
     description: "List the commands running in the background for this session.",
     params: [],
@@ -177,10 +178,10 @@ const MOCK_TOOLSET_DEBUG: ToolsetDebug = {
   tools: MOCK_TOOL_SPECS,
   sent: {
     full: MOCK_TOOL_SPECS.map((t) => t.name),
-    minimal: ["read", "write", "edit", "bash", "processes"],
-    readonly: ["read", "read_image", "grep", "web_search", "ask_user_question"],
+    minimal: [Tool.Read, Tool.Write, Tool.Edit, Tool.Bash, Tool.Processes],
+    readonly: [Tool.Read, Tool.ReadImage, Tool.Grep, Tool.WebSearch, Tool.AskUserQuestion],
   },
-  linked: [["bash", "processes"], ["write_plan", "exit_plan_mode"], ["subagent", "send_message"]],
+  linked: [[Tool.Bash, Tool.Processes], [Tool.WritePlan, Tool.ExitPlanMode], [Tool.Subagent, Tool.SendMessage]],
   prompts: {
     readonly: "",
     full:
@@ -506,7 +507,7 @@ const SCRIPT: ScriptedTurn[] = [
       "List the top level first, then decide what to read. ls is cheap and " +
       "tells me whether this is a Go module or something else.",
     preface: "Let me look at the project root first.\n\n",
-    tool: "bash",
+    tool: Tool.Bash,
     args: { command: "ls -la", timeout_s: 120 },
     command: "ls -la",
     output: [
@@ -545,7 +546,7 @@ const SCRIPT: ScriptedTurn[] = [
       "Before changing the loop I need to know it builds. go build is the " +
       "shortest check and its errors name the file and line.",
     preface: "Checking that it builds before I change anything.\n\n",
-    tool: "bash",
+    tool: Tool.Bash,
     args: { command: "go build ./...", timeout_s: 120 },
     command: "go build ./...",
     output: LONG_OUTPUT,
@@ -595,7 +596,7 @@ const SCRIPT: ScriptedTurn[] = [
         multi: false,
       },
     ],
-    tool: "bash",
+    tool: Tool.Bash,
     args: { command: "go test ./internal/llm", timeout_s: 120 },
     command: "go test ./internal/llm",
     output: ["ok  \tquecto-harness/internal/llm\t0.412s"].join("\n"),
@@ -612,7 +613,7 @@ const SCRIPT: ScriptedTurn[] = [
       "The user wants to see the hub rather than read about it. A drawing for " +
       "the fan out, then a page they can click.",
     preface: "Checking the hub file is where I think it is.\n\n",
-    tool: "bash",
+    tool: Tool.Bash,
     args: { command: "ls internal/server", timeout_s: 120 },
     command: "ls internal/server",
     output: ["events.go", "hub.go", "routes.go", "server.go"].join("\n"),
@@ -1660,7 +1661,7 @@ export class MockApi implements HarnessApi {
         this.send(session, t, {
           type: "tool_call",
           id: askCall,
-          name: "ask_user_question",
+          name: Tool.AskUserQuestion,
           args: {
             questions: qs.map((q) => ({
               question: q.question,
@@ -1691,9 +1692,9 @@ export class MockApi implements HarnessApi {
 
       for (const path of script.reads ?? []) {
         const id = nextId("t");
-        this.send(session, t, { type: "tool_call", id, name: "read", args: { path } });
+        this.send(session, t, { type: "tool_call", id, name: Tool.Read, args: { path } });
         this.emit(session, { type: "status", status: "running" });
-        this.send(session, t, { type: "tool_start", id, name: "read", timeout_s: null });
+        this.send(session, t, { type: "tool_start", id, name: Tool.Read, timeout_s: null });
         await this.sleep(700, turn);
         this.send(session, t, {
           type: "tool_output",
@@ -1745,7 +1746,7 @@ export class MockApi implements HarnessApi {
           type: "tool_start",
           id: callId,
           name: script.tool,
-          timeout_s: script.tool === "bash" ? 600 : null,
+          timeout_s: script.tool === Tool.Bash ? 600 : null,
         });
         await this.sleep(900, turn);
         this.send(session, t, {
@@ -1769,9 +1770,9 @@ export class MockApi implements HarnessApi {
         for (const write of script.writes ?? []) {
           const id = nextId("t");
           const fresh = !this.files.has(write.path);
-          this.send(session, t, { type: "tool_call", id, name: "write", args: write });
+          this.send(session, t, { type: "tool_call", id, name: Tool.Write, args: write });
           await this.sleep(200, turn);
-          this.send(session, t, { type: "tool_start", id, name: "write", timeout_s: null });
+          this.send(session, t, { type: "tool_start", id, name: Tool.Write, timeout_s: null });
           this.files.set(write.path, write.content);
           const lines = write.content.replace(/\n$/, "").split("\n").length;
           this.send(session, t, {
@@ -2275,7 +2276,7 @@ function delegationEvents(child: string): HarnessEvent[] {
     {
       type: "tool_call",
       id: call,
-      name: "subagent",
+      name: Tool.Subagent,
       args: {
         agent: "Studio box",
         title: "Audit hub.go for races",
@@ -2284,7 +2285,7 @@ function delegationEvents(child: string): HarnessEvent[] {
     },
     { type: "tool_output", id: call, output: `started Studio box (${child})`, exit_code: null, truncated: false },
     { type: "child", session: child, status: "idle", callId: call, agent: "Studio box", title: "Audit hub.go for races" },
-    { type: "tool_call", id: note, name: "send_message", args: { to: child, text: sent } },
+    { type: "tool_call", id: note, name: Tool.SendMessage, args: { to: child, text: sent } },
     { type: "tool_output", id: note, output: "sent, and it joins the turn already running", exit_code: null, truncated: false },
   ];
 }
@@ -2337,7 +2338,7 @@ function auditorEvents(): HarnessEvent[] {
   const done = nextId("t");
   const call = nextId("t");
   return [
-    { type: "tool_call", id: done, name: "grep", args: { text: "func (s *Server)", name: "*.go" } },
+    { type: "tool_call", id: done, name: Tool.Grep, args: { text: "func (s *Server)", name: "*.go" } },
     {
       type: "tool_output",
       id: done,
@@ -2345,7 +2346,7 @@ function auditorEvents(): HarnessEvent[] {
       exit_code: null,
       truncated: false,
     },
-    { type: "tool_call", id: call, name: "read", args: { path: "internal/server/routes.go" } },
+    { type: "tool_call", id: call, name: Tool.Read, args: { path: "internal/server/routes.go" } },
   ];
 }
 
@@ -2353,7 +2354,7 @@ function auditorEvents(): HarnessEvent[] {
 function workerEvents(): HarnessEvent[] {
   const call = nextId("t");
   return [
-    { type: "tool_call", id: call, name: "bash", args: { command: "go test -race ./internal/server/" } },
+    { type: "tool_call", id: call, name: Tool.Bash, args: { command: "go test -race ./internal/server/" } },
     {
       type: "tool_output",
       id: call,
@@ -2410,7 +2411,7 @@ function seededEvents(): HarnessEvent[] {
     {
       type: "tool_call",
       id: search,
-      name: "web_search",
+      name: Tool.WebSearch,
       args: { query: "server sent events fan out one channel per client go" },
     },
     {
@@ -2451,7 +2452,7 @@ function seededEvents(): HarnessEvent[] {
     {
       type: "tool_call",
       id: call,
-      name: "read",
+      name: Tool.Read,
       args: { path: "internal/server/sse.go", limit: 60 },
     },
     {
@@ -2482,7 +2483,7 @@ function seededEvents(): HarnessEvent[] {
     {
       type: "tool_call",
       id: bg,
-      name: "bash",
+      name: Tool.Bash,
       args: { command: "go test -race ./...", background: true },
     },
     {
@@ -2511,7 +2512,7 @@ function seededEvents(): HarnessEvent[] {
     {
       type: "tool_call",
       id: `${call}_edit`,
-      name: "edit",
+      name: Tool.Edit,
       args: {
         path: "internal/server/hub.go",
         old_string: "\tch := h.subs[session]\n\th.mu.RUnlock()\n\tch <- ev",
@@ -2528,7 +2529,7 @@ function seededEvents(): HarnessEvent[] {
     {
       type: "tool_call",
       id: `${call}_ask`,
-      name: "ask_user_question",
+      name: Tool.AskUserQuestion,
       args: {
         questions: [
           {

@@ -57,6 +57,7 @@ import {
 import { inProject, type FileRef } from "../files";
 import type { Plan } from "../plan";
 import { confirm } from "./confirm.svelte";
+import { Tool } from "../tools";
 
 // The panel holds the same window of a command's output the harness sends.
 const TAIL_LINES = 200;
@@ -1038,7 +1039,7 @@ export function toolset(): Toolset {
 export function offersPlan(): boolean {
   if (toolset() !== "custom") return toolset() === "full";
   const picked = app.sessionToolset ? app.sessionTools : (app.config?.tools ?? []);
-  return picked.includes("write_plan");
+  return picked.includes(Tool.WritePlan);
 }
 
 /** What the harness pane's debug view draws: every tool, the tools each
@@ -1592,10 +1593,10 @@ function onEvent(event: HarnessEvent): void {
   if (event.type === "tool_output") {
     const card = app.items.find((i) => i.id === event.id);
     const touched =
-      card?.kind === "tool" && (card.name === "write" || card.name === "edit" || card.name === "bash");
+      card?.kind === "tool" && (card.name === Tool.Write || card.name === Tool.Edit || card.name === Tool.Bash);
     if (touched) void loadGit();
     // A file the panel holds is read again once a write to it lands.
-    if (card?.kind === "tool" && (card.name === "write" || card.name === "edit")) {
+    if (card?.kind === "tool" && (card.name === Tool.Write || card.name === Tool.Edit)) {
       const path = typeof card.args.path === "string" ? inProject(card.args.path, app.projectPath) : "";
       if (path && (app.files[path] || written.has(path))) void loadFile(path);
       announceArtifacts();
@@ -1677,10 +1678,10 @@ export function blockingPermission(): TranscriptItem | undefined {
 export function pendingQuestion(): TranscriptItem | undefined {
   return app.items.find((i) => {
     if (i.kind !== "tool" || !i.running) return false;
-    if (i.name !== "ask_user_question" && i.name !== "exit_plan_mode") return false;
+    if (i.name !== Tool.AskUserQuestion && i.name !== Tool.ExitPlanMode) return false;
     // A multi-question call holds the composer for the whole batch, so it is
     // pending while running even between the sub-questions.
-    if (i.name === "ask_user_question" && asked(i.args).length > 1) return true;
+    if (i.name === Tool.AskUserQuestion && asked(i.args).length > 1) return true;
     return i.askId !== undefined;
   });
 }

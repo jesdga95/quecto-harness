@@ -62,6 +62,7 @@ import type {
 } from "./types";
 import { toPlan } from "../plan";
 import { applyEvent } from "../transcript";
+import { Tool } from "../tools";
 
 const BASE = "/api";
 
@@ -1115,7 +1116,7 @@ function toTranscript(snap: WireSnapshot): Transcript {
       .reverse()
       .find(
         (i) =>
-          i.kind === "tool" && (i.name === "ask_user_question" || i.name === "exit_plan_mode") && i.running,
+          i.kind === "tool" && (i.name === Tool.AskUserQuestion || i.name === Tool.ExitPlanMode) && i.running,
       );
     if (row?.kind === "tool") {
       row.askId = asked.id;
@@ -1293,11 +1294,11 @@ function partialEdit(raw: string): Record<string, unknown> | null {
     draws them as they come, or null. */
 function partialArgs(name: string, raw: string): Record<string, unknown> | null {
   switch (name) {
-    case "write":
+    case Tool.Write:
       return partialWrite(raw);
-    case "edit":
+    case Tool.Edit:
       return partialEdit(raw);
-    case "bash": {
+    case Tool.Bash: {
       const command = stringField(raw, "command");
       return command ? { command: command.text } : null;
     }

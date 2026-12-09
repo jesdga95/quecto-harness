@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tool } from "../tools";
   import { untrack } from "svelte";
   import ShieldCheck from "phosphor-svelte/lib/ShieldCheckIcon";
   import type { PermissionDecision, TranscriptItem } from "../api";
@@ -50,16 +51,16 @@
       const action = `use ${parts.tool} on ${parts.server}`;
       return agent ? `${agent} wants to ${action}` : `Wants to ${action}`;
     }
-    if (tool === "remember") return forgets ? "Remove this note from memory?" : "Save this note to memory?";
-    if (tool === "schedule") return "Create this routine?";
+    if (tool === Tool.Remember) return forgets ? "Remove this note from memory?" : "Save this note to memory?";
+    if (tool === Tool.Schedule) return "Create this routine?";
     const action =
-      tool === "web_search"
+      tool === Tool.WebSearch
         ? "search the web"
-        : tool === "write" || tool === "edit"
+        : tool === Tool.Write || tool === Tool.Edit
           ? "change a file"
-          : tool === "read" || tool === "read_image"
+          : tool === Tool.Read || tool === Tool.ReadImage
             ? "read a file outside the project"
-            : tool === "grep"
+            : tool === Tool.Grep
               ? "search outside the project"
               : "run a command";
     return agent ? `${agent} wants to ${action}` : `Wants to ${action}`;
@@ -85,9 +86,9 @@
 
   <div class="field-row flex-wrap px-4 py-3">
     <button class="chip chip-brand chip-tall" disabled={sent} onclick={() => send({ decision: "once" })}>
-      {item.tool === "remember" ? (forgets ? "Remove note" : "Save note") : item.tool === "schedule" ? "Create routine" : "Allow once"}
+      {item.tool === Tool.Remember ? (forgets ? "Remove note" : "Save note") : item.tool === Tool.Schedule ? "Create routine" : "Allow once"}
     </button>
-    {#if item.tool === "bash"}
+    {#if item.tool === Tool.Bash}
       <button
         class="chip chip-tall"
         disabled={sent}
@@ -128,9 +129,9 @@
     </div>
   {/if}
 
-  {#if item.tool === "bash" || mcp || keys}
+  {#if item.tool === Tool.Bash || mcp || keys}
     <p class="flex flex-wrap gap-x-3 px-4 pb-3 text-[11.5px] text-muted">
-      {#if item.tool === "bash"}
+      {#if item.tool === Tool.Bash}
         <span>Always adds the prefix to the allowlist for this project</span>
       {:else if mcp}
         <span>Always lets this tool run without asking in allowlist mode, in every project</span>

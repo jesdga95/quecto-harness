@@ -4,6 +4,7 @@
 
 import type { ProjectFile, TranscriptItem } from "./api";
 import { inProject, previewOf } from "./files";
+import { Tool } from "./tools";
 
 export interface Artifact {
   id: string;
@@ -38,7 +39,7 @@ export interface Write {
 export function writtenPreviews(items: TranscriptItem[], root: string): Map<string, Write> {
   const out = new Map<string, Write>();
   for (const item of items) {
-    if (item.kind !== "tool" || item.name !== "write") continue;
+    if (item.kind !== "tool" || item.name !== Tool.Write) continue;
     if (typeof item.args.path !== "string" || typeof item.args.content !== "string") continue;
     // A write that failed carries the error as its output.
     if (!item.running && !/^(wrote|replaced) /.test(item.output)) continue;

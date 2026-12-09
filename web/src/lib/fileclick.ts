@@ -1,12 +1,13 @@
 import { inProject, writtenMatch } from "./files";
 import { app, openFile } from "./state/app.svelte";
+import { Tool } from "./tools";
 
 /** The project paths the session wrote or edited. A call that changed a file
     reports the lines it added; one that failed reports nothing. */
 function written(): string[] {
   const out = new Set<string>();
   for (const item of app.items) {
-    if (item.kind !== "tool" || (item.name !== "write" && item.name !== "edit")) continue;
+    if (item.kind !== "tool" || (item.name !== Tool.Write && item.name !== Tool.Edit)) continue;
     if (typeof item.args.path !== "string" || typeof item.meta?.added !== "number") continue;
     out.add(inProject(item.args.path, app.projectPath));
   }

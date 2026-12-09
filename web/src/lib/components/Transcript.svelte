@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tool } from "../tools";
   import { fileLinks } from "../fileclick";
   import { fileLinkHtml, mentions } from "../files";
   import ArrowClockwise from "phosphor-svelte/lib/ArrowClockwiseIcon";
@@ -98,7 +99,7 @@
     if (item.kind !== "tool" || !item.running) return false;
     // A multi-question call holds its card for the whole batch, so it is pending
     // for as long as it runs, even between the sub-questions.
-    if (item.name === "ask_user_question" && asked(item.args).length > 1) return true;
+    if (item.name === Tool.AskUserQuestion && asked(item.args).length > 1) return true;
     return item.askId !== undefined;
   }
   function isProcess(item: TranscriptItem): boolean {
@@ -561,7 +562,7 @@
     <!-- An open permission card is docked above the composer, and an open
          question takes the composer's place, where either stays in reach
          however far up the reader has scrolled. -->
-  {:else if item.kind === "tool" && item.name === "exit_plan_mode" && item.running && item.askId}
+  {:else if item.kind === "tool" && item.name === Tool.ExitPlanMode && item.running && item.askId}
     <div class="my-2">
       <PlanCard {item} />
     </div>

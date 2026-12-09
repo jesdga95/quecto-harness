@@ -6,6 +6,7 @@ import type { Todo, TranscriptItem } from "./api";
 import { describeCommand, firstLine, firstSentence, k, latestSentence } from "./format";
 import { asked } from "./question";
 import { sectionsOf } from "./plan";
+import { Tool } from "./tools";
 
 /** A string argument of a tool call, or empty when it has none. */
 export function stringArg(item: TranscriptItem, key: string): string {
@@ -19,8 +20,8 @@ export function stringArg(item: TranscriptItem, key: string): string {
     only there read differently. */
 export function searchQuery(item: TranscriptItem): string {
   if (item.kind !== "tool") return "";
-  if (item.name === "web_search") return stringArg(item, "query");
-  if (item.name !== "grep") return "";
+  if (item.name === Tool.WebSearch) return stringArg(item, "query");
+  if (item.name !== Tool.Grep) return "";
   const text = stringArg(item, "text");
   const name = stringArg(item, "name");
   const path = stringArg(item, "path").trim();
@@ -38,7 +39,7 @@ export function stepFailed(item: TranscriptItem): boolean {
 /** The plan a todo_write call wrote, from its own arguments rather than the
     result the model was handed back. */
 export function todosOf(item: TranscriptItem): Todo[] {
-  if (item.kind !== "tool" || item.name !== "todo_write") return [];
+  if (item.kind !== "tool" || item.name !== Tool.TodoWrite) return [];
   const raw = item.args.todos;
   if (!Array.isArray(raw)) return [];
   return raw
@@ -80,33 +81,33 @@ export function stepName(item: TranscriptItem): string {
   const mcp = mcpParts(item);
   if (mcp) return mcp.server;
   switch (item.name) {
-    case "read":
+    case Tool.Read:
       return "Read";
-    case "read_image":
+    case Tool.ReadImage:
       return "View";
-    case "grep":
+    case Tool.Grep:
       return "Find";
-    case "web_search":
+    case Tool.WebSearch:
       return "Search";
-    case "write":
+    case Tool.Write:
       return "Write";
-    case "edit":
+    case Tool.Edit:
       return "Edit";
-    case "remember":
+    case Tool.Remember:
       return "Memory";
-    case "schedule":
+    case Tool.Schedule:
       return "Routine";
-    case "todo_write":
+    case Tool.TodoWrite:
       return "Plan";
-    case "ask_user_question":
+    case Tool.AskUserQuestion:
       return "Question";
-    case "exit_plan_mode":
+    case Tool.ExitPlanMode:
       return "Plan";
-    case "write_plan":
+    case Tool.WritePlan:
       return "Draft";
-    case "subagent":
+    case Tool.Subagent:
       return "Agent";
-    case "send_message":
+    case Tool.SendMessage:
       return "Message";
     default:
       return "Shell";
@@ -131,32 +132,32 @@ export function stepDesc(item: TranscriptItem, live: boolean, planTitle: string)
   const mcp = mcpParts(item);
   if (mcp) return mcp.tool;
   switch (item.name) {
-    case "todo_write": {
+    case Tool.TodoWrite: {
       const todos = todosOf(item);
       const done = todos.filter((t) => t.status === "completed").length;
       return `${done} of ${todos.length} done`;
     }
-    case "grep":
-    case "web_search":
+    case Tool.Grep:
+    case Tool.WebSearch:
       return searchQuery(item);
-    case "ask_user_question": {
+    case Tool.AskUserQuestion: {
       const qs = asked(item.args);
       return qs.length > 1 ? `${qs.length} questions` : (qs[0]?.question ?? "");
     }
-    case "exit_plan_mode":
+    case Tool.ExitPlanMode:
       return planTitle;
-    case "write_plan":
+    case Tool.WritePlan:
       return sectionsOf(item.args).join(", ");
-    case "subagent": {
+    case Tool.Subagent: {
       const to = stringArg(item, "agent");
       const title = stringArg(item, "title");
       return to === "" ? title : `${to}: ${title}`;
     }
-    case "send_message":
+    case Tool.SendMessage:
       return stringArg(item, "text");
-    case "remember":
+    case Tool.Remember:
       return (item.args.forget === true ? "Forget: " : "") + stringArg(item, "note");
-    case "schedule":
+    case Tool.Schedule:
       return stringArg(item, "name");
     default:
       return stringArg(item, "path") || describeCommand(stringArg(item, "command"));
