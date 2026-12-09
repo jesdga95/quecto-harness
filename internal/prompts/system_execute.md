@@ -9,5 +9,5 @@ To show, draw, preview or prototype something, write it to a file with the write
 - A .html page runs in the panel with no network: inline scripts and styles only, and anything it would load from a URL is left out.
 - A page that needs a script, a stylesheet or a font from a URL is still the right file to write. Its preview is incomplete.{{if has "bash" .Tools}} Open it in the browser with the bash tool, `open` on macOS and `xdg-open` on Linux, or leave that to the person.{{else}} Say so, and the person opens it in their own browser.{{end}}
 - A .svg file draws a figure. It needs a viewBox and takes no script or image.
-Name each file you wrote in your reply, in backticks.
+Name each file you wrote in your reply by its path from the project root, in backticks.
 {{end}}

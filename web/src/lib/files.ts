@@ -101,7 +101,8 @@ const ICONS: Record<Glyph, string> = {
 /** A file link as markup, for a renderer that emits strings. label is shown
     as it was written, the ref is what a click opens. */
 export function fileLinkHtml(ref: FileRef, label: string, code: boolean): string {
-  const name = escapeHtml(label);
+  // Named in code, the label is the path, and the file name is what reads.
+  const name = escapeHtml(code ? (label.replace(/:\d+(:\d+)?$/, "").split("/").pop() ?? label) : label);
   const text = code ? `<code>${name}</code>` : `<span>${name}</span>`;
   const line = ref.line > 0 ? ` data-line="${ref.line}"` : "";
   const title = escapeHtml(ref.line > 0 ? `${ref.path}:${ref.line}` : ref.path);
