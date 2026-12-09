@@ -42,6 +42,9 @@ type frame struct {
 
 // Hub fans one session's events out to every attached browser and keeps a
 // short replay buffer so a reconnect does not lose the middle of a turn.
+// mu guards the maps; each channel has a lock of its own, so sessions that
+// stream at once do not wait on each other. A channel's lock is taken before
+// mu, never after.
 type Hub struct {
 	mu       sync.Mutex
 	sessions map[string]*channel
@@ -52,12 +55,14 @@ type Hub struct {
 }
 
 type channel struct {
-	seq    int64
-	ring   []frame
-	base   int64
-	subs   map[int64]*subscriber
-	nextID int64
-	run    *textRun
+	mu      sync.Mutex
+	dropped bool
+	seq     int64
+	ring    []frame
+	base    int64
+	subs    map[int64]*subscriber
+	nextID  int64
+	run     *textRun
 }
 
 // textRun is streamed text waiting to go out, with the timer that sends it
@@ -81,24 +86,64 @@ func NewHub() *Hub {
 // window later; anything else sends the run waiting before it, so what reaches
 // a browser is in the order it was published.
 func (h *Hub) Publish(sessionID string, ev agent.Event) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	c := h.channelLocked(sessionID)
-	if ev.Type == deltaEvType || ev.Type == reasoningEvType {
-		h.holdLocked(sessionID, c, ev)
-		return
-	}
 	// A listed state and a process count reach the session list alone: they are
 	// what the sidebar shows for a session, not a change in its own turn.
 	if ev.Type == listedEvType || ev.Type == procsEvType {
+		h.mu.Lock()
 		h.tellWatchersLocked(sessionID, ev.Fields)
+		h.mu.Unlock()
+		return
+	}
+	c := h.lock(sessionID)
+	defer c.mu.Unlock()
+	if ev.Type == deltaEvType || ev.Type == reasoningEvType {
+		h.holdLocked(c, ev)
 		return
 	}
 	h.sendLocked(c)
 	h.emitLocked(c, ev.Type, ev.Fields)
 	if ev.Type == statusEvType {
+		h.mu.Lock()
 		h.tellWatchersLocked(sessionID, ev.Fields)
+		h.mu.Unlock()
 	}
+}
+
+// lock returns a session's channel with its lock held, making the channel
+// when there is none. A channel dropped while this waited for it is passed
+// over for the one that replaces it.
+func (h *Hub) lock(sessionID string) *channel {
+	for {
+		h.mu.Lock()
+		c, ok := h.sessions[sessionID]
+		if !ok {
+			c = &channel{subs: map[int64]*subscriber{}, base: 1}
+			h.sessions[sessionID] = c
+		}
+		h.mu.Unlock()
+		c.mu.Lock()
+		if !c.dropped {
+			return c
+		}
+		c.mu.Unlock()
+	}
+}
+
+// existing returns a session's channel with its lock held, or nil when the
+// session has none.
+func (h *Hub) existing(sessionID string) *channel {
+	h.mu.Lock()
+	c, ok := h.sessions[sessionID]
+	h.mu.Unlock()
+	if !ok {
+		return nil
+	}
+	c.mu.Lock()
+	if c.dropped {
+		c.mu.Unlock()
+		return nil
+	}
+	return c
 }
 
 // tellWatchersLocked sends one session's record to every watcher. A watcher
@@ -141,7 +186,7 @@ func (h *Hub) Watch() (<-chan []byte, func()) {
 // holdLocked adds text to the run a session is building, starting one when
 // there is none. Thinking and the reply are separate blocks on the page, so a
 // run holds one kind and a change of kind ends it.
-func (h *Hub) holdLocked(sessionID string, c *channel, ev agent.Event) {
+func (h *Hub) holdLocked(c *channel, ev agent.Event) {
 	if c.run != nil && c.run.kind != ev.Type {
 		h.sendLocked(c)
 	}
@@ -150,7 +195,7 @@ func (h *Hub) holdLocked(sessionID string, c *channel, ev agent.Event) {
 		c.run = run
 		// Timed from the first token rather than the last, so text keeps
 		// arriving while the model is still generating.
-		run.timer = time.AfterFunc(coalesceWindow, func() { h.expire(sessionID, run) })
+		run.timer = time.AfterFunc(coalesceWindow, func() { h.expire(c, run) })
 	}
 	text, _ := ev.Fields["text"].(string)
 	c.run.text.WriteString(text)
@@ -172,11 +217,10 @@ func (h *Hub) sendLocked(c *channel) {
 // expire sends a run the window ran out on, which is what ends the last line
 // of a turn when no event follows it. A run already sent is left alone, since
 // the timer can fire while another goroutine holds the lock.
-func (h *Hub) expire(sessionID string, run *textRun) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	c, ok := h.sessions[sessionID]
-	if !ok || c.run != run {
+func (h *Hub) expire(c *channel, run *textRun) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.dropped || c.run != run {
 		return
 	}
 	h.sendLocked(c)
@@ -209,9 +253,8 @@ func (h *Hub) emitLocked(c *channel, kind string, fields map[string]any) {
 // function that detaches it. A from the ring no longer covers yields one
 // resync frame instead.
 func (h *Hub) Subscribe(sessionID string, from int64) (<-chan frame, func(), []frame) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	c := h.channelLocked(sessionID)
+	c := h.lock(sessionID)
+	defer c.mu.Unlock()
 	s := &subscriber{ch: make(chan frame, subscriberQ)}
 	id := c.nextID
 	c.nextID++
@@ -237,11 +280,9 @@ func (h *Hub) Subscribe(sessionID string, from int64) (<-chan frame, func(), []f
 	}
 
 	cancel := func() {
-		h.mu.Lock()
-		defer h.mu.Unlock()
-		if cc, ok := h.sessions[sessionID]; ok {
-			delete(cc.subs, id)
-		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		delete(c.subs, id)
 	}
 	return s.ch, cancel, replay
 }
@@ -249,37 +290,34 @@ func (h *Hub) Subscribe(sessionID string, from int64) (<-chan frame, func(), []f
 // Seq reports the last sequence number for a session, which is what a
 // snapshot hands the client so nothing is missed between fetch and subscribe.
 func (h *Hub) Seq(sessionID string) int64 {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if c, ok := h.sessions[sessionID]; ok {
-		return c.seq
+	c := h.existing(sessionID)
+	if c == nil {
+		return 0
 	}
-	return 0
+	defer c.mu.Unlock()
+	return c.seq
 }
 
 // Mark sends any streamed text still held and reports the last sequence
 // number, so everything up to the mark is on the wire.
 func (h *Hub) Mark(sessionID string) int64 {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	c, ok := h.sessions[sessionID]
-	if !ok {
+	c := h.existing(sessionID)
+	if c == nil {
 		return 0
 	}
+	defer c.mu.Unlock()
 	h.sendLocked(c)
 	return c.seq
 }
 
 // Drop discards a session's channel, which ends every attached event source.
 func (h *Hub) Drop(sessionID string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	c, ok := h.sessions[sessionID]
-	if !ok {
+	c := h.existing(sessionID)
+	if c == nil {
 		return
 	}
-	// Text still waiting has nowhere to go, and its timer would rebuild the
-	// channel this is removing.
+	defer c.mu.Unlock()
+	// Text still waiting has nowhere to go.
 	if c.run != nil {
 		c.run.timer.Stop()
 		c.run = nil
@@ -287,16 +325,11 @@ func (h *Hub) Drop(sessionID string) {
 	for _, s := range c.subs {
 		close(s.ch)
 	}
+	c.subs = map[int64]*subscriber{}
+	c.dropped = true
+	h.mu.Lock()
 	delete(h.sessions, sessionID)
-}
-
-func (h *Hub) channelLocked(sessionID string) *channel {
-	c, ok := h.sessions[sessionID]
-	if !ok {
-		c = &channel{subs: map[int64]*subscriber{}, base: 1}
-		h.sessions[sessionID] = c
-	}
-	return c
+	h.mu.Unlock()
 }
 
 // drain empties a subscriber's queue without blocking.

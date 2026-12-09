@@ -124,7 +124,7 @@ type Session struct {
 	// live is the reply the request under way has streamed so far. It is nil
 	// outside a request and cleared in the same hold that appends the entry
 	// the reply becomes.
-	live *Reply
+	live *liveReply
 	// answer is where an answer-now for the request under way goes, nil
 	// outside a request or where the server takes none.
 	answer *answerTarget
@@ -311,32 +311,65 @@ type ReplyCall struct {
 	Arguments string `json:"arguments"`
 }
 
+// liveReply gathers a reply as it streams. Text goes into builders, since
+// appending to a string copies all of it on every token.
+type liveReply struct {
+	since     time.Time
+	content   strings.Builder
+	reasoning strings.Builder
+	calls     []*liveCall
+}
+
+type liveCall struct {
+	index     int
+	id        string
+	name      string
+	arguments strings.Builder
+}
+
+func newLiveReply() *liveReply { return &liveReply{since: time.Now()} }
+
 // add folds one streamed event into the reply.
-func (r *Reply) add(event llm.Event) {
+func (r *liveReply) add(event llm.Event) {
 	switch event.Kind {
 	case llm.EventContent:
-		r.Content += event.Text
+		r.content.WriteString(event.Text)
 	case llm.EventReasoning:
-		r.Reasoning += event.Text
+		r.reasoning.WriteString(event.Text)
 	case llm.EventToolCall:
-		var call *ReplyCall
-		for i := range r.ToolCalls {
-			if r.ToolCalls[i].Index == event.Index {
-				call = &r.ToolCalls[i]
+		var call *liveCall
+		for _, c := range r.calls {
+			if c.index == event.Index {
+				call = c
 			}
 		}
 		if call == nil {
-			r.ToolCalls = append(r.ToolCalls, ReplyCall{Index: event.Index})
-			call = &r.ToolCalls[len(r.ToolCalls)-1]
+			call = &liveCall{index: event.Index}
+			r.calls = append(r.calls, call)
 		}
-		if call.ID == "" {
-			call.ID = event.ID
+		if call.id == "" {
+			call.id = event.ID
 		}
 		if event.Name != "" {
-			call.Name = event.Name
+			call.name = event.Name
 		}
-		call.Arguments += event.Arguments
+		call.arguments.WriteString(event.Arguments)
 	}
+}
+
+// empty reports whether the reply has streamed anything yet.
+func (r *liveReply) empty() bool {
+	return r.content.Len() == 0 && r.reasoning.Len() == 0 && len(r.calls) == 0
+}
+
+// snapshot copies the reply as far as it has arrived.
+func (r *liveReply) snapshot() Reply {
+	out := Reply{Content: r.content.String(), Reasoning: r.reasoning.String(), Since: r.since}
+	for _, c := range r.calls {
+		out.ToolCalls = append(out.ToolCalls, ReplyCall{Index: c.index, ID: c.id, Name: c.name,
+			Arguments: c.arguments.String()})
+	}
+	return out
 }
 
 // View is a session as a browser opening it needs it: the document, the reply
@@ -357,8 +390,7 @@ func (s *Session) View(mark func() int64) View {
 	defer s.mu.Unlock()
 	v := View{Doc: s.doc(), State: s.state, Fill: s.computeFill(), Seq: mark()}
 	if s.live != nil {
-		held := *s.live
-		held.ToolCalls = append([]ReplyCall(nil), s.live.ToolCalls...)
+		held := s.live.snapshot()
 		held.AnswerNow = s.answer != nil
 		v.Reply = &held
 	}

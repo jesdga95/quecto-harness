@@ -1522,7 +1522,7 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 			req.MaxTokens = *a.MaxTokens
 		}
 		req.Tools = tools.Schemas(b.offer)
-		s.live = &Reply{Since: time.Now()}
+		s.live = newLiveReply()
 		s.mu.Unlock()
 		// The schemas' estimated cost rides on the record, so the breakdown of
 		// a context reads the figure that stood when the report was made.
@@ -1815,8 +1815,8 @@ func (e *Engine) noteRetry(s *Session, err error, wait time.Duration, attempt in
 	text := fmt.Sprintf("%s. Trying again in %s, attempt %d of %d", strings.TrimRight(err.Error(), "."),
 		wait.Round(100*time.Millisecond), attempt+1, len(e.retry)+1)
 	s.mu.Lock()
-	drew := s.live != nil && (s.live.Content != "" || s.live.Reasoning != "" || len(s.live.ToolCalls) > 0)
-	s.live = &Reply{Since: time.Now()}
+	drew := s.live != nil && !s.live.empty()
+	s.live = newLiveReply()
 	entry := s.appendEntry(store.Entry{Kind: "status", Content: text, InContext: false, Visible: true, Usage: rec})
 	s.mu.Unlock()
 	e.save(s)
@@ -1842,9 +1842,14 @@ func (e *Engine) dropLive(s *Session) {
 // found no entry to go on, which the caller offers to the stop marker.
 func (e *Engine) keepPartial(s *Session, rec *store.CallUsage) *store.CallUsage {
 	s.mu.Lock()
-	live := s.live
+	held := s.live
 	s.live = nil
-	if live == nil || (strings.TrimSpace(live.Content) == "" && strings.TrimSpace(live.Reasoning) == "") {
+	if held == nil {
+		s.mu.Unlock()
+		return rec
+	}
+	live := held.snapshot()
+	if strings.TrimSpace(live.Content) == "" && strings.TrimSpace(live.Reasoning) == "" {
 		s.mu.Unlock()
 		return rec
 	}

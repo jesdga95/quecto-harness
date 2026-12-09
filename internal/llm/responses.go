@@ -203,11 +203,13 @@ func userContent(m Message) any {
 // byItem carrying the first to the second, so a stream and its summary
 // describing the same call produce one call rather than two.
 type responsesState struct {
-	res    Result
-	acc    map[string]*partial
-	byItem map[string]string
-	order  []string
-	fail   *Error
+	res       Result
+	content   strings.Builder
+	reasoning strings.Builder
+	acc       map[string]*partial
+	byItem    map[string]string
+	order     []string
+	fail      *Error
 }
 
 func newResponsesState() *responsesState {
@@ -320,7 +322,7 @@ func (s *responsesState) apply(e *responseEvent, on func(Event) error) (bool, er
 		if t == "" {
 			return false, nil
 		}
-		s.res.Content += t
+		s.content.WriteString(t)
 		return false, emit(on, Event{Kind: EventContent, Text: t})
 
 	// Thinking arrives only as a summary, and only when the account may see
@@ -330,7 +332,7 @@ func (s *responsesState) apply(e *responseEvent, on func(Event) error) (bool, er
 		if t == "" {
 			return false, nil
 		}
-		s.res.Reasoning += t
+		s.reasoning.WriteString(t)
 		return false, emit(on, Event{Kind: EventReasoning, Text: t})
 
 	case "response.output_item.added", "response.output_item.done":
@@ -418,7 +420,7 @@ func (s *responsesState) whole(raw []byte, on func(Event) error) error {
 	for _, o := range r.Output {
 		for _, c := range o.Content {
 			if deref(c.Type) == "output_text" && deref(c.Text) != "" {
-				s.res.Content += deref(c.Text)
+				s.content.WriteString(deref(c.Text))
 				if err := emit(on, Event{Kind: EventContent, Text: deref(c.Text)}); err != nil {
 					return err
 				}
@@ -480,6 +482,7 @@ func (s *responsesState) indexOf(itemID string) int {
 
 func (s *responsesState) result() Result {
 	res := s.res
+	res.Content, res.Reasoning = s.content.String(), s.reasoning.String()
 	res.ToolCalls = nil
 	for i, key := range s.order {
 		p := s.acc[key]

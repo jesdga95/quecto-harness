@@ -254,13 +254,17 @@ func (c *Client) readWhole(body io.Reader, st sink, on func(Event) error) (Resul
 	return res, nil
 }
 
+// The text of a reply is gathered in builders and copied into the result once,
+// since appending to a string copies all of it on every token.
 type streamState struct {
-	res     Result
-	acc     map[int]*partial
-	order   []int
-	lastIdx int
-	fail    *Error
-	done    bool
+	res       Result
+	content   strings.Builder
+	reasoning strings.Builder
+	acc       map[int]*partial
+	order     []int
+	lastIdx   int
+	fail      *Error
+	done      bool
 }
 
 func newStreamState() *streamState {
@@ -435,13 +439,13 @@ func (s *streamState) apply(ch *chunk, on func(Event) error) error {
 				reasoning = deref(d.Reasoning)
 			}
 			if reasoning != "" {
-				s.res.Reasoning += reasoning
+				s.reasoning.WriteString(reasoning)
 				if err := emit(on, Event{Kind: EventReasoning, Text: reasoning}); err != nil {
 					return err
 				}
 			}
 			if content := deref(d.Content); content != "" {
-				s.res.Content += content
+				s.content.WriteString(content)
 				if err := emit(on, Event{Kind: EventContent, Text: content}); err != nil {
 					return err
 				}
@@ -517,6 +521,7 @@ func appendOnce(b *strings.Builder, s string) {
 
 func (s *streamState) result() Result {
 	res := s.res
+	res.Content, res.Reasoning = s.content.String(), s.reasoning.String()
 	res.ToolCalls = nil
 	for _, idx := range s.order {
 		p := s.acc[idx]

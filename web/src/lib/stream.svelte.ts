@@ -2,8 +2,6 @@
 // revealed at a steady pace instead, a whole word at a time and a moment behind
 // the source, and each word fades in as it appears.
 
-import { untrack } from "svelte";
-
 // How far behind the source the reveal may fall before it speeds up to catch
 // up, and the slowest it goes. Rates are characters a second.
 const CATCH_UP = 0.3;
@@ -12,6 +10,9 @@ const MIN_RATE = 90;
 const FADE = 420;
 // How long the source must be still before a word at its end counts as whole.
 const HOLD = 350;
+// The longest the drawn text waits behind the reveal. Each draw renders the
+// whole block again, so drawing every frame costs more than the eye gains.
+const PAINT = 66;
 
 const still = () =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -25,6 +26,9 @@ export class Streamed {
   #lastKey: unknown;
   /** How much of the source is on screen. */
   shown = $state(0);
+  // Where the reveal has reached, which is drawn at most once every PAINT.
+  #pos = 0;
+  #painted = 0;
   #settling = $state(false);
   // A source that was already whole when it was first seen is shown at once.
   #wasLive = false;
@@ -49,6 +53,7 @@ export class Streamed {
     // What is already there when a view opens is shown at once, and what
     // arrives after is paced.
     this.shown = source().length;
+    this.#pos = this.shown;
 
     $effect(() => {
       const len = this.#source().length;
@@ -58,13 +63,13 @@ export class Streamed {
         this.#lastKey = key;
         this.#wasLive = false;
         this.#opened = true;
-        this.shown = len;
+        this.#show(len);
       }
       if (live) this.#wasLive = true;
       this.#quiet = false;
-      const at = untrack(() => this.shown);
+      const at = this.#pos;
       if (still() || (!live && !this.#wasLive) || at > len) {
-        this.shown = len;
+        this.#show(len);
         return;
       }
       if (at >= len) {
@@ -78,7 +83,11 @@ export class Streamed {
         const dt = Math.min(now - last, 64) / 1000;
         last = now;
         const moved = this.#advance(dt);
-        const caught = this.shown >= this.#source().length;
+        const caught = this.#pos >= this.#source().length;
+        if (caught || !moved || now - this.#painted >= PAINT) {
+          this.shown = this.#pos;
+          this.#painted = now;
+        }
         if (caught && !this.#live()) this.#wasLive = false;
         frame = caught || !moved ? 0 : requestAnimationFrame(step);
         // A held word waits for the next change to the source, which runs this
@@ -111,7 +120,7 @@ export class Streamed {
   // Moves the reveal on by dt seconds. Returns false when it cannot move.
   #advance(dt: number): boolean {
     const src = this.#source();
-    const from = this.shown;
+    const from = this.#pos;
     const rate = Math.max(MIN_RATE, (src.length - from) / CATCH_UP);
     let next = Math.min(src.length, from + Math.max(1, Math.round(rate * dt)));
     // Whole words only, and a word still arriving waits for the rest of it
@@ -122,8 +131,13 @@ export class Streamed {
       if (gap + 1 <= from) return false;
       next = gap + 1;
     }
-    this.shown = next;
+    this.#pos = next;
     return true;
+  }
+
+  #show(len: number): void {
+    this.#pos = len;
+    this.shown = len;
   }
 
   /** The part of the source on screen. */
