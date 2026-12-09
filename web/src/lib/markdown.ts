@@ -266,13 +266,14 @@ const renderer: RendererObject = {
 
   // Inline code that names a file opens it in the panel.
   codespan({ text }) {
-    const ref = fileTarget(text);
+    const ref = plainFiles ? null : fileTarget(text);
     return ref ? fileLinkHtml(ref, text, true) : `<code>${escapeHtml(text)}</code>`;
   },
 
   link({ href, title, tokens }) {
     // A link to a file has no page to open; the file opens in the panel.
     const ref = /^[a-z][a-z0-9+.-]*:/i.test(href) && !href.startsWith("file://") ? null : fileTarget(href);
+    if (ref && plainFiles) return this.parser.parseInline(tokens);
     if (ref) return fileLinkHtml(ref, this.parser.parseInline(tokens, this.parser.textRenderer), false);
     const label = this.parser.parseInline(tokens);
     const url = safeUrl(href);
@@ -323,12 +324,19 @@ function fillMath(html: string, formulas: Formula[]): string {
   return unwrapped.replace(SLOT_RE, (_, index: string) => renderMath(formulas[Number(index)]));
 }
 
-export function render(source: string): string {
+// Set for the length of one render that draws file names as the text they
+// are rather than as links. Parsing is synchronous, so no other render sees it.
+let plainFiles = false;
+
+export function render(source: string, files = true): string {
   if (!source) return "";
+  plainFiles = !files;
   try {
     const { text, formulas } = extract(source);
     return fillMath(marked.parse(text, { async: false }), formulas);
   } catch {
     return `<p>${escapeHtml(source)}</p>`;
+  } finally {
+    plainFiles = false;
   }
 }

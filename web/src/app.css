@@ -1007,75 +1007,60 @@
     width: 13px;
     height: 13px;
   }
-  /* The opened fold of a turn: the notes as groups, or the whole run flat
-     behind the control under them. */
+  /* The opened fold of a turn: notes, steered messages and runs of steps in
+     the order they happened, each a row in the step's shape. */
   .fold-body,
-  .fold-groups,
-  .fold-list {
+  .fold-list,
+  .fold-run {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
-  /* The notes written between the steps of an opened fold, small, each with
-     a count of the steps after it that opens them in place. The mark sits on
-     the first line: the note's 20 px line height less the mark's 13 px. */
-  .fold-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
+  /* A run's steps, set in under its row as a step's body is. */
+  .fold-run {
+    margin-left: 23px;
   }
-  .fold-note > svg {
-    flex: none;
-    width: 13px;
-    height: 13px;
-    margin-top: 3.5px;
-    color: var(--mode);
+  .step.is-static {
+    cursor: default;
   }
-  .fold-note-text {
-    flex: 1;
-    min-width: 0;
-  }
-  .fold-tally {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 3px;
-    padding: 0 2px 0 6px;
-    border: 0;
-    border-radius: 6px;
+  .step.is-static:hover {
     background: none;
-    font-size: 11.5px;
-    line-height: 20px;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    cursor: pointer;
   }
-  .fold-tally:hover {
-    background: var(--surface-2);
+  /* A short note or message wraps in full, its mark on the first line. */
+  .step.is-wrap {
+    align-items: flex-start;
+  }
+  .step.is-wrap > svg {
+    margin-top: 2.5px;
+  }
+  .step.is-wrap .desc {
+    white-space: normal;
+    overflow: visible;
+  }
+  .fold-text .desc {
     color: var(--text);
   }
-  .fold-tally .caret {
-    display: inline-grid;
-    place-items: center;
-    transition: transform 120ms ease;
+  .fold-text.is-note .desc {
+    color: var(--text-2);
   }
-  .fold-tally .caret.is-open {
-    transform: rotate(90deg);
+  .step svg.fold-mark-note {
+    color: var(--mode);
   }
-  .fold-tally .caret svg {
-    width: 10px;
-    height: 10px;
+  .step svg.fold-mark-said {
+    color: var(--accent);
   }
-  /* The steps a note led to, set in under its text. */
-  .fold-note-steps {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-left: 21px;
+  .fold-text .bubble-text {
+    font-size: 13px;
+    line-height: 1.625;
   }
-  /* The control under the groups that shows the whole run flat, and the one
-     that groups it back. */
+  .fold-text-body .bubble-text {
+    color: var(--text-2);
+  }
+  .fold-text .quotes {
+    margin-bottom: 6px;
+  }
+  /* The control under the fold that shows every step, and the one that
+     collapses the runs back. */
   .fold-more {
     display: inline-flex;
     align-items: center;

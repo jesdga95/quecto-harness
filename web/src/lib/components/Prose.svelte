@@ -4,7 +4,7 @@
   import { fileLinks } from "../fileclick";
   import { Streamed } from "../stream.svelte";
 
-  let { text, streaming = false }: { text: string; streaming?: boolean } = $props();
+  let { text, streaming = false, files = true }: { text: string; streaming?: boolean; files?: boolean } = $props();
 
   const stream = new Streamed(
     () => text,
@@ -13,7 +13,7 @@
 
   // render escapes and allowlists everything it emits, which is what makes the
   // raw html below safe for output arriving from the model.
-  const html = $derived(render(stream.text));
+  const html = $derived(render(stream.text, files));
 
   // A redraw replaces every copy button, so none is drawn while one is pressed,
   // and the tick is kept by the block's position and put back after each draw.
@@ -31,7 +31,7 @@
   // drawn in full yet.
   function blockCode(index: number): string | null {
     const full = document.createElement("div");
-    full.innerHTML = render(text);
+    full.innerHTML = render(text, files);
     return full.querySelectorAll(".md-code pre code")[index]?.textContent ?? null;
   }
 

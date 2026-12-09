@@ -9,6 +9,8 @@
   import CheckCircle from "phosphor-svelte/lib/CheckCircleIcon";
   import PencilSimple from "phosphor-svelte/lib/PencilSimpleIcon";
   import Robot from "phosphor-svelte/lib/RobotIcon";
+  import Stack from "phosphor-svelte/lib/StackIcon";
+  import User from "phosphor-svelte/lib/UserIcon";
   import Warning from "phosphor-svelte/lib/WarningIcon";
   import CopyButton from "./CopyButton.svelte";
   import Prose from "./Prose.svelte";
@@ -86,10 +88,11 @@
   const tail = $derived(app.items.at(-1));
 
   // A turn is the message that started it and everything after it up to the
-  // next one. An approved plan and a compaction start one too: the work after
-  // either reads as its own, and a compaction stays in view. The steps fold
-  // under one line, and what a person reads or answers stays out: the reply,
-  // and a card waiting on them. A running turn folds up to its newest step.
+  // next one. A message steered into a running turn belongs to it. An
+  // approved plan and a compaction start one too: the work after either reads
+  // as its own, and a compaction stays in view. The steps fold under one line,
+  // and what a person reads or answers stays out: the reply, and a card
+  // waiting on them. A running turn folds up to its newest step.
   function pending(item: TranscriptItem): boolean {
     if (item.kind === "permission") return item.outcome === null;
     if (item.kind !== "tool" || !item.running) return false;
@@ -115,38 +118,51 @@
     for (let i = items.length - 1; i >= 0; i--) if (test(items[i]!)) return i;
     return -1;
   }
-  type Note = { item: Extract<TranscriptItem, { kind: "assistant" }>; steps: TranscriptItem[] };
+  type Steered = Extract<TranscriptItem, { kind: "user" }>;
+  type Entry =
+    | { kind: "note"; id: string; item: Extract<TranscriptItem, { kind: "assistant" }> }
+    | { kind: "steer"; id: string; item: Steered }
+    | { kind: "run"; id: string; steps: TranscriptItem[] };
   type Turn = {
     key: string;
     head: TranscriptItem | null;
     body: TranscriptItem[];
     fold: TranscriptItem[];
-    notes: Note[];
+    entries: Entry[];
     rest: TranscriptItem[];
     live: boolean;
   };
 
-  // The notes group a fold: each block of text the model wrote between its
-  // steps, with the steps that followed it. Steps before the first block go
-  // with that block, and a block with no text is not one.
-  function notesOf(items: TranscriptItem[]): Note[] {
-    const out: Note[] = [];
-    const lead: TranscriptItem[] = [];
+  // An opened fold reads in the order things happened: each block of text the
+  // model wrote, each message steered in, and between them the runs of steps,
+  // each drawn as one row that opens in place. A block with no text is not one.
+  function entriesOf(items: TranscriptItem[]): Entry[] {
+    const out: Entry[] = [];
     for (const item of items) {
       if (item.kind === "assistant") {
-        if (item.text.trim()) out.push({ item, steps: [] });
-      } else (out.at(-1)?.steps ?? lead).push(item);
+        if (item.text.trim()) out.push({ kind: "note", id: item.id, item });
+      } else if (item.kind === "user") {
+        out.push({ kind: "steer", id: item.id, item });
+      } else {
+        const last = out.at(-1);
+        if (last?.kind === "run") last.steps.push(item);
+        else out.push({ kind: "run", id: item.id, steps: [item] });
+      }
     }
-    out[0]?.steps.unshift(...lead);
     return out;
+  }
+  // A fold of nothing but steps lists them, since one run row under the fold's
+  // own line would say the same thing twice.
+  function grouped(turn: Turn): boolean {
+    return turn.entries.some((e) => e.kind !== "run");
   }
   const turns = $derived.by(() => {
     const out: Turn[] = [];
     let cur: Turn | null = null;
     for (const item of app.items) {
-      const starts = item.kind === "user" || item.kind === "mode" || item.kind === "compaction";
+      const starts = (item.kind === "user" && !item.steer) || item.kind === "mode" || item.kind === "compaction";
       if (starts || !cur) {
-        cur = { key: item.id, head: null, body: [], fold: [], notes: [], rest: [], live: false };
+        cur = { key: item.id, head: null, body: [], fold: [], entries: [], rest: [], live: false };
         out.push(cur);
         if (starts) {
           cur.head = item;
@@ -173,7 +189,7 @@
       }
       const folded = turn.body.slice(0, cut);
       turn.fold = folded.filter((item) => !pending(item));
-      turn.notes = notesOf(turn.fold);
+      turn.entries = entriesOf(turn.fold);
       turn.rest = [...folded.filter(pending), ...turn.body.slice(cut)];
     });
     return out;
@@ -186,33 +202,58 @@
     return last && last.fold.length > 0 ? last.key : undefined;
   });
 
-  // Which folded turns, which notes in them, and which turns the reader has
-  // opened flat. Each sticks until closed.
+  // Which folded turns, which runs and long texts in them, and which turns the
+  // reader has opened flat. Each sticks until closed.
   const openTurns = $state<Record<string, boolean>>({});
-  const openNotes = $state<Record<string, boolean>>({});
+  const openRuns = $state<Record<string, boolean>>({});
+  const openText = $state<Record<string, boolean>>({});
   const flatTurns = $state<Record<string, boolean>>({});
 
+  // A text longer than its row shows its first line there and opens below.
+  function isLong(text: string): boolean {
+    const t = text.trim();
+    return t.includes("\n") || t.length > 160;
+  }
+  function firstLine(text: string): string {
+    const line = text.trim().split("\n")[0] ?? "";
+    return line.replace(/^#+\s+|^[-*]\s+/, "").replace(/\*\*|`/g, "");
+  }
+  // The newest run of a running turn stays open, so its steps can be watched.
+  function runOpen(turn: Turn, id: string): boolean {
+    return openRuns[id] ?? (turn.live && turn.entries.at(-1)?.id === id);
+  }
+
   function foldLabel(items: TranscriptItem[]): string {
+    const said = items.filter((i) => i.kind === "user").length;
+    const tail = said > 0 ? ` · ${said} ${said === 1 ? "message" : "messages"}` : "";
     const tools = items.filter((i) => i.kind === "tool").length;
-    if (tools > 0) return `Used ${tools} ${tools === 1 ? "tool" : "tools"}`;
+    if (tools > 0) return `Used ${tools} ${tools === 1 ? "tool" : "tools"}${tail}`;
     const thoughts = items.filter((i) => i.kind === "reasoning").length;
-    if (thoughts > 0) return `${thoughts} ${thoughts === 1 ? "thought" : "thoughts"}`;
-    const steps = items.filter((i) => i.kind !== "assistant").length;
-    return `${steps} ${steps === 1 ? "step" : "steps"}`;
+    if (thoughts > 0) return `${thoughts} ${thoughts === 1 ? "thought" : "thoughts"}${tail}`;
+    const steps = items.filter((i) => i.kind !== "assistant" && i.kind !== "user").length;
+    if (steps === 0 && said > 0) return `${said} ${said === 1 ? "message" : "messages"}`;
+    return `${steps} ${steps === 1 ? "step" : "steps"}${tail}`;
   }
 
-  // The steps a fold holds, which is every folded item but the notes: what
-  // the flat view lists and what the count on the control names.
+  // The steps a fold holds, which is every folded item but the notes and the
+  // steered messages: what the count on the control names.
   function stepCount(turn: Turn): number {
-    return turn.fold.filter((item) => item.kind !== "assistant").length;
+    return turn.fold.filter((item) => item.kind !== "assistant" && item.kind !== "user").length;
   }
 
-  // The count on the right of a note, of the steps that followed it.
-  function tally(steps: TranscriptItem[]): string {
+  // What a collapsed run did: its count, and the names of its tools.
+  function runLabel(steps: TranscriptItem[]): string {
     const tools = steps.filter((i) => i.kind === "tool").length;
-    if (tools > 0) return `${tools} ${tools === 1 ? "tool" : "tools"}`;
-    if (steps.some((i) => i.kind === "reasoning")) return "Thought";
-    return steps.length > 0 ? `${steps.length} ${steps.length === 1 ? "step" : "steps"}` : "";
+    const thoughts = steps.filter((i) => i.kind === "reasoning").length;
+    const parts: string[] = [];
+    if (tools > 0) parts.push(`${tools} ${tools === 1 ? "tool" : "tools"}`);
+    if (thoughts > 0) parts.push(`${thoughts} ${thoughts === 1 ? "thought" : "thoughts"}`);
+    if (parts.length === 0) parts.push(`${steps.length} steps`);
+    return parts.join(", ");
+  }
+  function runNames(steps: TranscriptItem[]): string {
+    const names = steps.filter((i) => i.kind !== "reasoning").map(stepName);
+    return [...new Set(names)].join(", ") || "Think";
   }
 
   // What a running turn is doing now: the newest call still running, or else
@@ -361,6 +402,48 @@
     <!-- A file quoted with @ opens in the panel, as a file named in a reply does. -->
     <p class="bubble-text" use:fileLinks>{#each mentions(split.body) as part, i (i)}{#if "ref" in part}{@html fileLinkHtml(part.ref, part.label, true)}{:else}{part.text}{/if}{/each}</p>
   {/if}
+{/snippet}
+
+<!-- A note or a steered message in an opened fold: a row in the step's shape.
+     A long one shows its first line and opens below the way a thought does. -->
+{#snippet textRow(id: string, kind: "note" | "steer", text: string, item: TranscriptItem)}
+  {@const long = isLong(text)}
+  {@const open = long && openText[id] === true}
+  {#snippet mark()}
+    {#if kind === "note"}<ChatText class="fold-mark-note" />{:else if item.kind === "user" && item.from}<Robot class="fold-mark-said" />{:else}<User class="fold-mark-said" />{/if}
+    {#if item.kind === "user"}
+      <span class="name">{item.from || "You"}</span>
+      <span class="sep">&middot;</span>
+    {/if}
+  {/snippet}
+  <div class="fold-text" class:is-note={kind === "note"}>
+    {#if long}
+      <button class="step" onclick={() => (openText[id] = !open)}>
+        {@render mark()}
+        <span class="desc">{firstLine(text)}</span>
+        <span class="caret" class:is-open={open}><CaretRight /></span>
+      </button>
+    {:else}
+      <div class="step is-static is-wrap">
+        {@render mark()}
+        <div class="desc">
+          {#if item.kind === "assistant"}<Prose text={item.text} streaming={item.streaming} files={false} />{:else}{@render message(text)}{/if}
+        </div>
+      </div>
+    {/if}
+    {#if item.kind === "user" && item.files.length > 0}
+      <div class="step-body">{@render attachments(item.files, item.id)}</div>
+    {/if}
+    {#if open}
+      <div class="step-body">
+        {#if item.kind === "assistant"}
+          <div class="fold-text-body"><Prose text={item.text} streaming={item.streaming} files={false} /></div>
+        {:else}
+          <div class="fold-text-body">{@render message(text)}</div>
+        {/if}
+      </div>
+    {/if}
+  </div>
 {/snippet}
 
 <!-- The clock is aria-hidden: a reader does not need it announced every
@@ -524,43 +607,38 @@
               <span class="caret" class:is-open={openTurns[turn.key]}><CaretRight /></span>
             </button>
             {#if openTurns[turn.key]}
+              {@const flat = flatTurns[turn.key] === true || !grouped(turn)}
               <div class="fold-body" class:is-live={turn.live} use:followList={turn.live}>
-                {#if turn.notes.length > 0 && flatTurns[turn.key] !== true}
-                  <div class="fold-groups">
-                    {#each turn.notes as note (note.item.id)}
-                      {@const label = tally(note.steps)}
-                      {@const id = note.item.id}
-                      <div class="fold-note">
-                        <ChatText />
-                        <div class="fold-note-text"><Prose text={note.item.text} streaming={note.item.streaming} /></div>
-                        {#if label}
-                          <button
-                            class="fold-tally"
-                            aria-expanded={openNotes[id] === true}
-                            onclick={() => (openNotes[id] = !openNotes[id])}
-                          >
-                            {label}
-                            <span class="caret" class:is-open={openNotes[id]}><CaretRight /></span>
-                          </button>
-                        {/if}
-                      </div>
-                      {#if openNotes[id] && label}
-                        <div class="fold-note-steps">
-                          {#each note.steps as item (item.id)}
+                <div class="fold-list">
+                  {#each turn.entries as entry (entry.id)}
+                    {#if entry.kind === "note"}
+                      {@render textRow(entry.id, "note", entry.item.text, entry.item)}
+                    {:else if entry.kind === "steer"}
+                      {@render textRow(entry.id, "steer", entry.item.text, entry.item)}
+                    {:else if flat || entry.steps.length === 1}
+                      {#each entry.steps as item (item.id)}
+                        {@render renderItem(item)}
+                      {/each}
+                    {:else}
+                      {@const open = runOpen(turn, entry.id)}
+                      <button class="step" aria-expanded={open} onclick={() => (openRuns[entry.id] = !open)}>
+                        <Stack />
+                        <span class="name">{runLabel(entry.steps)}</span>
+                        <span class="sep">&middot;</span>
+                        <span class="desc">{runNames(entry.steps)}</span>
+                        <span class="caret" class:is-open={open}><CaretRight /></span>
+                      </button>
+                      {#if open}
+                        <div class="fold-run">
+                          {#each entry.steps as item (item.id)}
                             {@render renderItem(item)}
                           {/each}
                         </div>
                       {/if}
-                    {/each}
-                  </div>
-                {:else}
-                  <div class="fold-list">
-                    {#each turn.fold as item (item.id)}
-                      {@render renderItem(item)}
-                    {/each}
-                  </div>
-                {/if}
-                {#if turn.notes.length > 0 && stepCount(turn) > 0}
+                    {/if}
+                  {/each}
+                </div>
+                {#if grouped(turn) && turn.entries.some((e) => e.kind === "run" && e.steps.length > 1)}
                   <button
                     class="fold-more"
                     aria-pressed={flatTurns[turn.key] === true}
