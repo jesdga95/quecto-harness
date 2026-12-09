@@ -138,6 +138,15 @@ export function mentions(text: string): Part[] {
 
 /** A path as the project names it: relative to its root, which is how the
     harness answers for a file and so how two spellings of one are matched. */
+/** The file a link names, given the paths the session wrote. A written path
+    is taken as it is; otherwise the one written path that ends in it. With
+    none or more than one, the link keeps the path it was given. */
+export function writtenMatch(path: string, written: string[]): string {
+  if (written.includes(path)) return path;
+  const ends = written.filter((w) => w.endsWith("/" + path));
+  return ends.length === 1 ? ends[0]! : path;
+}
+
 export function inProject(raw: string, root: string): string {
   let p = raw.trim();
   if (root && p.startsWith(root.replace(/\/$/, "") + "/")) p = p.slice(root.replace(/\/$/, "").length + 1);
