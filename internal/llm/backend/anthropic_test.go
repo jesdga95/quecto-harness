@@ -1,6 +1,7 @@
 package backend
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -8,28 +9,36 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	. "github.com/jesdga95/quecto-harness/internal/llm"
 )
 
-// anthropicServer serves a two-page model list and one model entry, and
-// answers a turn with frames. It records the last chat request.
-func anthropicServer(t *testing.T, frames []string, got *http.Header, sent *[]byte) *httptest.Server {
+// anthropicServer answers from captures of the real API: a model list in two
+// pages, one model entry, a 404 for any other, and the given reply to a turn.
+// It records the last chat request.
+func anthropicServer(t *testing.T, stream []byte, got *http.Header, sent *[]byte) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("anthropic-version") == "" {
 			http.Error(w, `{"type":"error","error":{"type":"invalid_request_error","message":"anthropic-version: header is required"}}`, 400)
 			return
 		}
-		switch {
-		case r.URL.Path == "/v1/models" && r.URL.Query().Get("after_id") == "":
-			fmt.Fprint(w, `{"data":[{"id":"claude-opus-5-5","max_input_tokens":1000000,"max_tokens":128000,"capabilities":{"image_input":{"supported":true}}}],"has_more":true,"last_id":"claude-opus-5-5"}`)
+		switch after := r.URL.Query().Get("after_id"); {
+		case r.URL.Path == "/v1/models" && after == "":
+			writeFixture(t, w, "anthropic-models-1.json")
+		case r.URL.Path == "/v1/models" && after == "claude-sonnet-5-5":
+			writeFixture(t, w, "anthropic-models-2.json")
 		case r.URL.Path == "/v1/models":
-			fmt.Fprint(w, `{"data":[{"id":"claude-haiku-5-5","max_input_tokens":200000,"max_tokens":64000}],"has_more":false,"last_id":"claude-haiku-5-5"}`)
-		case r.URL.Path == "/v1/models/claude-opus-5-5":
-			fmt.Fprint(w, `{"id":"claude-opus-5-5","max_input_tokens":1000000,"max_tokens":128000}`)
+			fmt.Fprint(w, `{"data":[],"has_more":false,"first_id":null,"last_id":null}`)
+		case r.URL.Path == "/v1/models/claude-haiku-5-5":
+			writeFixture(t, w, "anthropic-model.json")
+		case strings.HasPrefix(r.URL.Path, "/v1/models/"):
+			w.WriteHeader(http.StatusNotFound)
+			w.Write(readFixture(t, "anthropic-notfound.json"))
 		case r.URL.Path == "/v1/messages":
 			if got != nil {
 				*got = r.Header.Clone()
@@ -38,13 +47,16 @@ func anthropicServer(t *testing.T, frames []string, got *http.Header, sent *[]by
 				*sent, _ = io.ReadAll(r.Body)
 			}
 			w.Header().Set("Content-Type", "text/event-stream")
-			for _, f := range frames {
-				fmt.Fprint(w, f+"\n\n")
-			}
+			w.Write(stream)
 		default:
 			http.NotFound(w, r)
 		}
 	}))
+}
+
+// framesOf writes frames as a stream, for the cases no capture covers.
+func framesOf(frames ...string) []byte {
+	return []byte(strings.Join(frames, "\n\n") + "\n\n")
 }
 
 func TestAnthropicModelsFollowThePages(t *testing.T) {
@@ -54,69 +66,70 @@ func TestAnthropicModelsFollowThePages(t *testing.T) {
 	if err != nil {
 		t.Fatalf("models: %v", err)
 	}
-	if len(models) != 2 || models[0].ID != "claude-opus-5-5" || models[1].ID != "claude-haiku-5-5" {
-		t.Fatalf("models = %+v, want both pages", models)
+	var ids []string
+	for _, m := range models {
+		ids = append(ids, m.ID)
 	}
-	if models[0].CtxHint != 1000000 || models[0].Status != StatusLoaded {
-		t.Errorf("first = %+v", models[0])
+	if strings.Join(ids, " ") != "claude-fable-5-2 claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5 claude-fable-5-1 claude-opus-5" {
+		t.Fatalf("models = %v, want both pages in order", ids)
 	}
-	if strings.Join(models[0].Modalities, ",") != "text,image" || strings.Join(models[1].Modalities, ",") != "text" {
-		t.Errorf("modalities = %v and %v", models[0].Modalities, models[1].Modalities)
+	haiku := models[1]
+	if haiku.CtxHint != 1000000 || haiku.Status != StatusLoaded || strings.Join(haiku.Modalities, ",") != "text,image" {
+		t.Errorf("haiku = %+v", haiku)
 	}
 }
 
-var anthropicTurn = []string{
-	`event: message_start` + "\n" + `data: {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","content":[],"usage":{"input_tokens":10,"cache_read_input_tokens":90,"cache_creation_input_tokens":0,"output_tokens":1}}}`,
-	`event: content_block_start` + "\n" + `data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}`,
-	`event: content_block_delta` + "\n" + `data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Read it."}}`,
-	`event: content_block_delta` + "\n" + `data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"sig"}}`,
-	`event: content_block_stop` + "\n" + `data: {"type":"content_block_stop","index":0}`,
-	`event: ping` + "\n" + `data: {"type":"ping"}`,
-	`event: content_block_start` + "\n" + `data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}}`,
-	`event: content_block_delta` + "\n" + `data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Reading."}}`,
-	`event: content_block_stop` + "\n" + `data: {"type":"content_block_stop","index":1}`,
-	`event: content_block_start` + "\n" + `data: {"type":"content_block_start","index":2,"content_block":{"type":"tool_use","id":"toolu_1","name":"read","input":{}}}`,
-	`event: content_block_delta` + "\n" + `data: {"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"{\"path\":"}}`,
-	`event: content_block_delta` + "\n" + `data: {"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"\"/etc/hosts\"}"}}`,
-	`event: content_block_stop` + "\n" + `data: {"type":"content_block_stop","index":2}`,
-	`event: message_delta` + "\n" + `data: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":42}}`,
-	`event: message_stop` + "\n" + `data: {"type":"message_stop"}`,
+func TestAnthropicUnknownModel(t *testing.T) {
+	srv := anthropicServer(t, nil, nil, nil)
+	defer srv.Close()
+	_, err := New(srv.URL, "k", protocolAnthropic).Prepare(context.Background(), "claude-nope")
+	if Kind(err) != KindNotFound {
+		t.Fatalf("kind = %q, err = %v", Kind(err), err)
+	}
 }
 
+// The capture is a turn that thought, then called a tool.
 func TestAnthropicChatDecodesATurn(t *testing.T) {
 	var header http.Header
 	var sent []byte
-	srv := anthropicServer(t, anthropicTurn, &header, &sent)
+	srv := anthropicServer(t, readFixture(t, "anthropic-stream.txt"), &header, &sent)
 	defer srv.Close()
 
-	var calls []Event
+	var args strings.Builder
 	res, err := New(srv.URL, "sk-ant-test", protocolAnthropic).Chat(context.Background(),
-		ChatRequest{Model: "claude-opus-5-5", Messages: []Message{{Role: "user", Content: "hi"}}, Effort: EffortHigh},
+		ChatRequest{Model: "claude-haiku-5-5", Messages: []Message{{Role: "user", Content: "hi"}}, Effort: EffortHigh},
 		func(e Event) error {
 			if e.Kind == EventToolCall {
-				calls = append(calls, e)
+				if e.Index != 0 {
+					t.Errorf("call event index = %d", e.Index)
+				}
+				args.WriteString(e.Arguments)
 			}
 			return nil
 		})
 	if err != nil {
 		t.Fatalf("chat: %v", err)
 	}
-	if res.Reasoning != "Read it." || res.Content != "Reading." {
-		t.Errorf("reasoning = %q, content = %q", res.Reasoning, res.Content)
+	if !strings.Contains(res.Reasoning, "1591") {
+		t.Errorf("reasoning = %q", res.Reasoning)
 	}
 	if res.FinishReason != FinishToolCalls {
 		t.Errorf("finish = %q, want %q", res.FinishReason, FinishToolCalls)
 	}
-	if len(res.ToolCalls) != 1 || res.ToolCalls[0].ID != "toolu_1" || res.ToolCalls[0].Function.Name != "read" ||
-		res.ToolCalls[0].Function.Arguments != `{"path":"/etc/hosts"}` {
+	if len(res.ToolCalls) != 1 || res.ToolCalls[0].Function.Name != "read" ||
+		!strings.Contains(res.ToolCalls[0].Function.Arguments, "/tmp/1591.txt") ||
+		!strings.HasPrefix(res.ToolCalls[0].ID, "toolu_") {
 		t.Errorf("calls = %+v", res.ToolCalls)
 	}
-	if len(calls) != 3 || calls[0].Index != 0 || calls[2].Arguments != `"/etc/hosts"}` {
-		t.Errorf("call events = %+v", calls)
+	if res.ToolCalls[0].Function.Arguments != args.String() {
+		t.Errorf("fragments %q do not add up to %q", args.String(), res.ToolCalls[0].Function.Arguments)
 	}
 	u := res.Usage
-	if u == nil || u.PromptTokens != 100 || u.CompletionTokens != 42 || u.CachedTokens == nil || *u.CachedTokens != 90 {
+	if u == nil || u.PromptTokens != 398 || u.CompletionTokens != 233 || u.CachedTokens == nil || *u.CachedTokens != 0 {
 		t.Errorf("usage = %+v", u)
+	}
+	if res.Dropped != 0 {
+		t.Errorf("dropped = %d", res.Dropped)
 	}
 
 	if header.Get("x-api-key") != "sk-ant-test" || header.Get("Authorization") != "" {
@@ -139,12 +152,12 @@ func TestAnthropicChatDecodesATurn(t *testing.T) {
 
 func TestAnthropicFinishReasons(t *testing.T) {
 	for reason, want := range map[string]string{"end_turn": FinishStop, "max_tokens": FinishLength, "refusal": "refusal"} {
-		srv := anthropicServer(t, []string{
+		srv := anthropicServer(t, framesOf(
 			`data: {"type":"message_start","message":{"usage":{"input_tokens":1}}}`,
 			`data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":"x"}}`,
-			`data: {"type":"message_delta","delta":{"stop_reason":"` + reason + `"},"usage":{"output_tokens":1}}`,
+			`data: {"type":"message_delta","delta":{"stop_reason":"`+reason+`"},"usage":{"output_tokens":1}}`,
 			`data: {"type":"message_stop"}`,
-		}, nil, nil)
+		), nil, nil)
 		res, err := New(srv.URL, "", protocolAnthropic).Chat(context.Background(),
 			ChatRequest{Model: "m", MaxTokens: 10}, nil)
 		srv.Close()
@@ -227,8 +240,9 @@ func TestAnthropicRecognisesOverflow(t *testing.T) {
 	}
 }
 
-// TestLiveAnthropic runs a turn with a tool call and its result against the
-// real API. It is skipped unless QH_ANTHROPIC_KEY is set.
+// TestLiveAnthropic runs a turn that thinks and calls a tool, then sends the
+// call, its record and its result back, against the real API. It is skipped
+// unless QH_ANTHROPIC_KEY is set; QH_CAPTURE_DIR keeps every response body.
 func TestLiveAnthropic(t *testing.T) {
 	key := os.Getenv("QH_ANTHROPIC_KEY")
 	if key == "" {
@@ -236,6 +250,9 @@ func TestLiveAnthropic(t *testing.T) {
 	}
 	model := fallback(os.Getenv("QH_ANTHROPIC_MODEL"), "claude-haiku-5-5")
 	c := New("https://api.anthropic.com", key, protocolAnthropic)
+	if dir := os.Getenv("QH_CAPTURE_DIR"); dir != "" {
+		c.HTTP = &http.Client{Transport: capture{dir: dir, next: http.DefaultTransport}}
+	}
 	ctx := context.Background()
 
 	if _, err := c.Prepare(ctx, model); err != nil {
@@ -247,20 +264,21 @@ func TestLiveAnthropic(t *testing.T) {
 	}}}
 	msgs := []Message{
 		{Role: "system", Content: "You are a terse coding agent."},
-		{Role: "user", Content: "Read /etc/hosts with your tool."},
+		{Role: "user", Content: "Work out 37*43 step by step, then read /tmp/<result>.txt with your tool."},
 	}
-	res, err := c.Chat(ctx, ChatRequest{Model: model, Messages: msgs, Tools: tools, Effort: EffortLow}, nil)
+	res, err := c.Chat(ctx, ChatRequest{Model: model, Messages: msgs, Tools: tools, Effort: EffortHigh}, nil)
 	if err != nil {
 		t.Fatalf("turn 1: %v", err)
 	}
-	t.Logf("turn 1: finish=%q calls=%+v usage=%+v", res.FinishReason, res.ToolCalls, res.Usage)
+	t.Logf("turn 1: finish=%q calls=%+v usage=%+v thought=%d bytes, recorded=%d bytes",
+		res.FinishReason, res.ToolCalls, res.Usage, len(res.Reasoning), len(res.Replay))
 	if len(res.ToolCalls) != 1 {
 		t.Fatalf("turn 1 tool calls = %d", len(res.ToolCalls))
 	}
 	msgs = append(msgs,
-		Message{Role: "assistant", Content: res.Content, ToolCalls: res.ToolCalls},
-		Message{Role: "tool", ToolCallID: res.ToolCalls[0].ID, Content: "127.0.0.1 localhost"})
-	res2, err := c.Chat(ctx, ChatRequest{Model: model, Messages: msgs, Tools: tools, Effort: EffortLow}, nil)
+		Message{Role: "assistant", Content: res.Content, ToolCalls: res.ToolCalls, Replay: res.Replay},
+		Message{Role: "tool", ToolCallID: res.ToolCalls[0].ID, Content: "The answer checks out."})
+	res2, err := c.Chat(ctx, ChatRequest{Model: model, Messages: msgs, Tools: tools, Effort: EffortHigh}, nil)
 	if err != nil {
 		t.Fatalf("turn 2: %v", err)
 	}
@@ -273,7 +291,7 @@ func TestLiveAnthropic(t *testing.T) {
 // A reply that thought is recorded block for block, signature included, and
 // the record goes back as the assistant message in place of a rebuilt one.
 func TestAnthropicReplaysAReplyThatThought(t *testing.T) {
-	srv := anthropicServer(t, anthropicTurn, nil, nil)
+	srv := anthropicServer(t, readFixture(t, "anthropic-stream.txt"), nil, nil)
 	defer srv.Close()
 	res, err := New(srv.URL, "", protocolAnthropic).Chat(context.Background(),
 		ChatRequest{Model: "m", MaxTokens: 10}, nil)
@@ -287,39 +305,68 @@ func TestAnthropicReplaysAReplyThatThought(t *testing.T) {
 	if err := json.Unmarshal(res.Replay, &rec); err != nil {
 		t.Fatalf("replay %s: %v", res.Replay, err)
 	}
-	if rec.Protocol != "anthropic" || len(rec.Content) != 3 {
+	if rec.Protocol != "anthropic" || len(rec.Content) < 2 {
 		t.Fatalf("replay = %s", res.Replay)
 	}
-	if rec.Content[0]["type"] != "thinking" || rec.Content[0]["signature"] != "sig" || rec.Content[0]["thinking"] != "Read it." {
-		t.Errorf("thinking block = %v", rec.Content[0])
+	first, last := rec.Content[0], rec.Content[len(rec.Content)-1]
+	sig, _ := first["signature"].(string)
+	if first["type"] != "thinking" || sig == "" || first["thinking"] != res.Reasoning {
+		t.Errorf("thinking block = %v", first)
 	}
-	if in, _ := rec.Content[2]["input"].(map[string]any); in["path"] != "/etc/hosts" {
-		t.Errorf("tool block = %v", rec.Content[2])
+	if in, _ := last["input"].(map[string]any); last["type"] != "tool_use" || in["path"] != "/tmp/1591.txt" {
+		t.Errorf("tool block = %v", last)
 	}
 
 	raw, err := buildAnthropicBody(ChatRequest{Model: "m", Messages: []Message{
 		{Role: "user", Content: "hi"},
 		{Role: "assistant", Content: "rebuilt", ToolCalls: res.ToolCalls, Replay: res.Replay},
-		{Role: "tool", ToolCallID: "toolu_1", Content: "127.0.0.1 localhost"},
+		{Role: "tool", ToolCallID: res.ToolCalls[0].ID, Content: "The answer checks out."},
 	}}, 10)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(raw), `"signature":"sig"`) || strings.Contains(string(raw), "rebuilt") {
+	if !strings.Contains(string(raw), sig) || strings.Contains(string(raw), "rebuilt") {
 		t.Errorf("body = %s, want the recorded reply in place of the rebuilt one", raw)
 	}
 }
 
 // A reply that did not think needs no record, since it rebuilds the same.
 func TestAnthropicRecordsNothingWithoutThinking(t *testing.T) {
-	srv := anthropicServer(t, []string{
+	srv := anthropicServer(t, framesOf(
 		`data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":"x"}}`,
 		`data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}`,
 		`data: {"type":"message_stop"}`,
-	}, nil, nil)
+	), nil, nil)
 	defer srv.Close()
 	res, err := New(srv.URL, "", protocolAnthropic).Chat(context.Background(), ChatRequest{Model: "m", MaxTokens: 10}, nil)
 	if err != nil || res.Replay != nil {
 		t.Errorf("replay = %s, err = %v", res.Replay, err)
 	}
+}
+
+// capture writes every response body it carries to a numbered file in dir,
+// which is how the fixtures above are taken from the real API.
+type capture struct {
+	dir  string
+	next http.RoundTripper
+}
+
+var captured atomic.Int32
+
+func (c capture) RoundTrip(r *http.Request) (*http.Response, error) {
+	resp, err := c.next.RoundTrip(r)
+	if err != nil {
+		return resp, err
+	}
+	body, err := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if err != nil {
+		return nil, err
+	}
+	name := fmt.Sprintf("%02d-%s.txt", captured.Add(1), strings.ReplaceAll(strings.Trim(r.URL.Path, "/"), "/", "-"))
+	if err := os.WriteFile(filepath.Join(c.dir, name), body, 0o600); err != nil {
+		return nil, err
+	}
+	resp.Body = io.NopCloser(bytes.NewReader(body))
+	return resp, nil
 }
