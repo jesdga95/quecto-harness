@@ -559,12 +559,16 @@ func (s *anthropicState) apply(e *anthropicEvent, on func(llm.Event) error) (boo
 	case "message_stop":
 		return true, s.emitUsage(on)
 	case "error":
-		msg := ""
+		msg, kind := "", ""
 		if e.Error != nil {
-			msg = deref(e.Error.Message)
+			msg, kind = deref(e.Error.Message), deref(e.Error.Type)
 		}
 		s.fail = &llm.Error{Kind: llm.KindUpstream, Op: "chat",
 			Message: "The model server failed: " + fallback(msg, "no reason given")}
+		if kind == "overloaded_error" || kind == "rate_limit_error" {
+			s.fail.Kind = llm.KindBusy
+			s.fail.Message = "The model server is overloaded: send the message again in a moment (" + fallback(msg, "overloaded") + ")"
+		}
 		return true, nil
 	}
 	return false, nil

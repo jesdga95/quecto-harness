@@ -128,7 +128,7 @@ func (c *Client) GetJSON(ctx context.Context, op, model, u string, header http.H
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody))
-		return Classify(op, c.BaseURL, model, resp.StatusCode, string(body), nil)
+		return withRetryAfter(Classify(op, c.BaseURL, model, resp.StatusCode, string(body), nil), resp.Header)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 	if err != nil {

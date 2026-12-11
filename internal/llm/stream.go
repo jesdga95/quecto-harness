@@ -146,7 +146,7 @@ func (c *Client) Stream(ctx context.Context, path string, body []byte, header ht
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody))
-		return Result{}, Classify("chat", c.BaseURL, model, resp.StatusCode, string(raw), nil)
+		return Result{}, withRetryAfter(Classify("chat", c.BaseURL, model, resp.StatusCode, string(raw), nil), resp.Header)
 	}
 
 	idle := newIdleReader(resp.Body, orDefault(c.FirstEvent, streamFirstEvent), orDefault(c.Idle, streamIdle), cancel)

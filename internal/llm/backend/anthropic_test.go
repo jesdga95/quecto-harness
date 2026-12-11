@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	. "github.com/jesdga95/quecto-harness/internal/llm"
 )
@@ -392,5 +394,31 @@ func TestAnthropicModelsSayWhichEffortsTheyTake(t *testing.T) {
 	}
 	if got["claude-opus-5-5"] != "auto low medium high xhigh" {
 		t.Errorf("opus = %q", got["claude-opus-5-5"])
+	}
+}
+
+// A refusal that says when to come back carries the wait, and one that comes
+// mid-stream as overload reads the same as one that came as a status.
+func TestAnthropicBusy(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Retry-After", "12")
+		w.WriteHeader(http.StatusTooManyRequests)
+		fmt.Fprint(w, `{"type":"error","error":{"type":"rate_limit_error","message":"Number of request tokens has exceeded your rate limit"}}`)
+	}))
+	defer srv.Close()
+	_, err := New(srv.URL, "", protocolAnthropic).Chat(context.Background(), ChatRequest{Model: "m", MaxTokens: 10}, nil)
+	var le *Error
+	if Kind(err) != KindBusy || !errors.As(err, &le) || le.RetryAfter != 12*time.Second {
+		t.Fatalf("err = %#v", err)
+	}
+
+	mid := anthropicServer(t, framesOf(
+		`data: {"type":"message_start","message":{"usage":{"input_tokens":1}}}`,
+		`data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}`,
+	), nil, nil)
+	defer mid.Close()
+	_, err = New(mid.URL, "", protocolAnthropic).Chat(context.Background(), ChatRequest{Model: "m", MaxTokens: 10}, nil)
+	if Kind(err) != KindBusy {
+		t.Fatalf("mid-stream kind = %q, err = %v", Kind(err), err)
 	}
 }

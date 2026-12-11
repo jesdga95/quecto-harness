@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
@@ -27,6 +28,9 @@ const (
 	// KindOverflow is a request longer than the model's window. Each backend
 	// recognises its own server's way of saying so.
 	KindOverflow ErrKind = "context_overflow"
+	// KindBusy is a server turning requests away for now: rate limited or
+	// overloaded. The same request may succeed later.
+	KindBusy ErrKind = "busy"
 )
 
 // Error is every failure this package returns. Status is 0 when no response
@@ -37,7 +41,10 @@ type Error struct {
 	Message string
 	Body    string
 	Op      string
-	err     error
+	// RetryAfter is how long the server asked to be left alone, or zero when
+	// it did not say.
+	RetryAfter time.Duration
+	err        error
 }
 
 // Error is the message as a person reads it. Op names the request that failed
@@ -111,6 +118,12 @@ func Classify(op, baseURL, model string, status int, body string, err error) *Er
 	case status == 404 || (status == 400 && strings.Contains(strings.ToLower(msg), "model") && strings.Contains(strings.ToLower(msg), "not found")):
 		e.Kind = KindNotFound
 		e.Message = "Model " + strconv.Quote(model) + " is not on " + baseURL + ": pick another from the model list"
+	case status == 429:
+		e.Kind = KindBusy
+		e.Message = "The model server is limiting requests: send the message again in a moment (" + fallback(msg, "rate limited") + ")"
+	case status == 529:
+		e.Kind = KindBusy
+		e.Message = "The model server is overloaded: send the message again in a moment (" + fallback(msg, "overloaded") + ")"
 	case status == 503 && strings.Contains(strings.ToLower(msg), "loading"):
 		e.Kind = KindModelLoading
 		e.Message = "Model " + strconv.Quote(model) + " is loading: send the message again in a moment"
@@ -147,6 +160,15 @@ func MarkOverflow(err error, match func(body string) bool) error {
 func BuildError(err error) *Error {
 	return &Error{Kind: KindBadRequest, Op: "chat", err: err,
 		Message: "Build the request: " + err.Error()}
+}
+
+// withRetryAfter reads the Retry-After header of a refused request, given in
+// seconds, onto the error.
+func withRetryAfter(e *Error, h http.Header) *Error {
+	if n, err := strconv.Atoi(strings.TrimSpace(h.Get("Retry-After"))); err == nil && n > 0 {
+		e.RetryAfter = time.Duration(n) * time.Second
+	}
+	return e
 }
 
 func fallback(s, d string) string {

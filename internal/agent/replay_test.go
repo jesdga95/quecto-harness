@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -34,6 +35,9 @@ type replay struct {
 	// NoVision refuses a request carrying an image, the way a server with
 	// vision turned off does, without using up a script.
 	NoVision bool
+	// Busy lists the chat requests, counted from zero, answered 429 without
+	// using up a script.
+	Busy []int
 	// Basalt is the "basalt" key every /props answer carries, as raw JSON.
 	// Empty sends none, which is any other server.
 	Basalt string
@@ -202,6 +206,12 @@ func (r *replay) serveChat(w http.ResponseWriter, req *http.Request) {
 		r.mu.Unlock()
 		w.WriteHeader(400)
 		json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"message": msg}})
+		return
+	}
+	if slices.Contains(r.Busy, len(r.Requests)-1) {
+		r.mu.Unlock()
+		w.WriteHeader(http.StatusTooManyRequests)
+		fmt.Fprint(w, `{"error":{"message":"rate limited"}}`)
 		return
 	}
 	if r.NoVision && carriesImage(body) {

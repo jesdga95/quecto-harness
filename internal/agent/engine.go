@@ -1773,6 +1773,15 @@ func (e *Engine) request(ctx context.Context, s *Session, back Backend, req llm.
 			return res, rec, err
 		}
 		wait := e.retry[attempt]
+		var le *llm.Error
+		if errors.As(err, &le) && le.RetryAfter > wait {
+			// A server that asks for longer than a turn should hang is left
+			// to the reader, whose message says to send it again.
+			if le.RetryAfter > maxRetryAfter {
+				return res, rec, err
+			}
+			wait = le.RetryAfter
+		}
 		e.noteRetry(s, err, wait, attempt+1, rec)
 		select {
 		case <-ctx.Done():
@@ -1795,13 +1804,17 @@ func stopped(err error) bool {
 	return llm.Kind(err) == llm.KindCanceled || errors.Is(err, context.Canceled)
 }
 
+// maxRetryAfter is the longest wait a server can ask for and still have the
+// turn wait it out.
+const maxRetryAfter = time.Minute
+
 // retryable reports whether a failed request is worth sending again as it is.
 func retryable(err error) bool {
 	if errors.Is(err, errEmptyReply) {
 		return true
 	}
 	switch llm.Kind(err) {
-	case llm.KindUpstream, llm.KindModelLoading, llm.KindUnreachable:
+	case llm.KindUpstream, llm.KindModelLoading, llm.KindUnreachable, llm.KindBusy:
 		return true
 	}
 	return false

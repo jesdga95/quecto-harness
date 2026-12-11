@@ -891,6 +891,8 @@ func TestErrorTaxonomy(t *testing.T) {
 		{400, `{"error":{"message":"bad temperature"}}`, KindBadRequest, "bad temperature"},
 		{503, `{"error":{"message":"model is loading"}}`, KindModelLoading, "send the message again"},
 		{500, `{"error":{"message":"out of memory"}}`, KindUpstream, "out of memory"},
+		{429, `{"error":{"message":"slow down"}}`, KindBusy, "send the message again"},
+		{529, `{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}`, KindBusy, "overloaded"},
 	}
 	for _, tc := range cases {
 		t.Run(fmt.Sprintf("%d/%s", tc.status, tc.want), func(t *testing.T) {

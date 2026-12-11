@@ -2509,6 +2509,37 @@ func TestRefusedImageIsAToolError(t *testing.T) {
 	}
 }
 
+// A rate limit is not a refusal of what the request carried: the request goes
+// again as it was, picture included.
+func TestRateLimitRetriesTheSameRequest(t *testing.T) {
+	h := newHarness(t, "stream_read_image.txt", "stream_plain.txt")
+	h.replay.mu.Lock()
+	h.replay.Busy = []int{1}
+	h.replay.mu.Unlock()
+	s := h.session(t)
+	if err := os.WriteFile(filepath.Join(h.project, "shot.png"), onePixelPNG(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h.engine.Send(s.ID, "look at it", nil)
+	waitIdle(t, s)
+
+	doc, _, _, _ := s.Snapshot()
+	for _, e := range doc.Entries {
+		if e.Kind == "tool" && len(e.Attachments) != 1 {
+			t.Errorf("tool entry lost its picture: %+v", e)
+		}
+	}
+	if last := doc.Entries[len(doc.Entries)-1]; last.Kind != "assistant" {
+		t.Errorf("the turn ended on %s %q, want the model's reply", last.Kind, last.Content)
+	}
+	if n := h.replay.Count(); n != 3 {
+		t.Errorf("chat requests = %d, want the call, the limited one and the retry", n)
+	}
+	if !carriesImage(h.replay.Body(2)) {
+		t.Error("the retry dropped the picture")
+	}
+}
+
 // onePixelPNG is the smallest header that sniffs as a png.
 func onePixelPNG() []byte {
 	return []byte{
