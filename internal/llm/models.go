@@ -20,4 +20,7 @@ type Model struct {
 	Modalities []string
 	CtxHint    int
 	CtxSource  string
+	// Efforts are the levels the model takes, auto included. Nil when the
+	// server does not say, which offers every level.
+	Efforts []Effort
 }

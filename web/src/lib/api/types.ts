@@ -38,6 +38,8 @@ export interface Model {
   /** Per slot context window. A hint parsed from the launch args until loaded. */
   ctx: number;
   ctxIsHint: boolean;
+  /** The thinking levels the model takes. Null when the server does not say. */
+  efforts: Effort[] | null;
 }
 
 export interface Project {

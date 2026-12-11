@@ -2,7 +2,7 @@
   import OptionPicker from "./OptionPicker.svelte";
   import SamplingSlider from "./SamplingSlider.svelte";
   import AgentModelField from "./AgentModelField.svelte";
-  import type { Agent, AgentPatch, Effort, Probe, Protocol } from "../api";
+  import type { Agent, AgentPatch, Probe, Protocol } from "../api";
   import {
     MAX_CONCURRENCY,
     MAX_DESCRIPTION,
@@ -13,13 +13,7 @@
     app,
     probeAgent,
   } from "../state/app.svelte";
-  import { effortHint, effortLabel, k } from "../format";
-
-  const EFFORTS = (["auto", "off", "low", "medium", "high", "xhigh"] as Effort[]).map((value) => ({
-    value,
-    label: effortLabel(value),
-    hint: effortHint(value),
-  }));
+  import { effortChoices, effortLabel, effortNote, k } from "../format";
   const PROTOCOLS = $derived(app.protocols.map((p) => ({ value: p.name, label: p.label, hint: p.hint })));
 
   let {
@@ -102,6 +96,14 @@
   }
 
   const models = $derived(probe?.models ?? []);
+  const model = $derived(models.find((m) => m.id === agent.model));
+  const EFFORTS = $derived(
+    effortChoices(model, agent.effort).map((value) => ({
+      value,
+      label: effortLabel(value),
+      hint: effortNote(model, value),
+    })),
+  );
   // What the model server said the chosen model holds, which is what the
   // context field takes when the agent names no window of its own.
   const reported = $derived(models.find((m) => m.id === agent.model)?.ctx ?? 0);

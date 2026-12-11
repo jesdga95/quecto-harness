@@ -1,3 +1,6 @@
+import type { Effort, Model } from "./api";
+
+
 // Token counts read as thousands, and millions once they pass a thousand thousand.
 export function k(n: number): string {
   if (n < 1000) return String(n);
@@ -90,6 +93,22 @@ export function effortLabel(effort: string): string {
     default:
       return "Medium";
   }
+}
+
+/** Every thinking level, in the order they are offered. */
+export const EFFORTS: Effort[] = ["auto", "off", "low", "medium", "high", "xhigh"];
+
+/** The levels to offer for a model: those it takes, and the one already
+    chosen even when it does not take it, so the choice stays visible. */
+export function effortChoices(model: Model | undefined, chosen: string): Effort[] {
+  if (!model?.efforts) return EFFORTS;
+  return EFFORTS.filter((e) => model.efforts?.includes(e) || e === chosen);
+}
+
+/** The line under a level: what it asks for, or that the model refuses it. */
+export function effortNote(model: Model | undefined, effort: string): string {
+  if (model?.efforts && !model.efforts.includes(effort as Effort)) return "This model does not take this level";
+  return effortHint(effort);
 }
 
 /** How much thinking each level asks for, in one line. */

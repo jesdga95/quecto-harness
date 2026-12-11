@@ -16,9 +16,7 @@
     setActiveAgent,
     setSessionEffort,
   } from "../state/app.svelte";
-  import { effortHint, effortLabel, probeMessage } from "../format";
-
-  const EFFORTS: Effort[] = ["auto", "off", "low", "medium", "high", "xhigh"];
+  import { effortChoices, effortLabel, effortNote, probeMessage } from "../format";
 
   let open = $state(false);
   // The menu shows its two rows, or the list one of them opened in place.
@@ -27,6 +25,8 @@
   // Only an enabled agent can be picked, so the menu holds those.
   const choices = $derived(app.agents.filter((a) => a.enabled));
   const effort = $derived(effectiveEffort());
+  const model = $derived(app.models.find((m) => m.id === current?.model));
+  const efforts = $derived(effortChoices(model, effort));
   // The word on the chip. Auto shows none.
   const SHORT: Record<string, string> = { off: "Off", low: "Low", medium: "Med", high: "High", xhigh: "Max" };
   const short = $derived(effort ? (SHORT[effort] ?? "") : "");
@@ -141,7 +141,7 @@
             </button>
           {/each}
         {:else}
-          {#each EFFORTS as value (value)}
+          {#each efforts as value (value)}
             <button class="popover-item" onclick={() => pickEffort(value)}>
               <span class="min-w-0 flex-1">
                 <span class="block text-left">
@@ -150,7 +150,7 @@
                     <span class="ml-1 text-[11px] text-muted">Default</span>
                   {/if}
                 </span>
-                <span class="block text-left text-[12px] text-muted">{effortHint(value)}</span>
+                <span class="block text-left text-[12px] text-muted">{effortNote(model, value)}</span>
               </span>
               {#if value === effort}
                 <Check size={14} class="text-mode" />

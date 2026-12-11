@@ -337,12 +337,12 @@ const repo = {
 class Cancelled extends Error {}
 
 const MODELS: Model[] = [
-  { id: "Gemma4-12B", status: "loaded", vision: true, ctx: 131072, ctxIsHint: false },
-  { id: "Muse Glimmer 30B Q5", status: "unloaded", vision: false, ctx: 131072, ctxIsHint: true },
-  { id: "Qwen3.6-35B-A3B Q5", status: "unloaded", vision: true, ctx: 131072, ctxIsHint: true },
-  { id: "Qwen3.8-27B Q5", status: "unloaded", vision: true, ctx: 131072, ctxIsHint: true },
-  { id: "Qwen3.8-27B Q8", status: "unloaded", vision: true, ctx: 131072, ctxIsHint: true },
-  { id: "Qwen3.8-Flash-Next IQ4", status: "unloaded", vision: false, ctx: 65536, ctxIsHint: true },
+  { id: "Gemma4-12B", status: "loaded", vision: true, ctx: 131072, ctxIsHint: false, efforts: null },
+  { id: "Muse Glimmer 30B Q5", status: "unloaded", vision: false, ctx: 131072, ctxIsHint: true, efforts: null },
+  { id: "Qwen3.6-35B-A3B Q5", status: "unloaded", vision: true, ctx: 131072, ctxIsHint: true, efforts: null },
+  { id: "Qwen3.8-27B Q5", status: "unloaded", vision: true, ctx: 131072, ctxIsHint: true, efforts: null },
+  { id: "Qwen3.8-27B Q8", status: "unloaded", vision: true, ctx: 131072, ctxIsHint: true, efforts: null },
+  { id: "Qwen3.8-Flash-Next IQ4", status: "unloaded", vision: false, ctx: 65536, ctxIsHint: true, efforts: null },
 ];
 
 // What each fake address holds. Keyed by the address rather than by the agent,
@@ -353,7 +353,7 @@ const ADDRESSES: Record<string, Model[]> = {
   "https://api.example.com/v1": [
     // A hosted endpoint that lists its models and says nothing about what
     // they hold.
-    { id: "gpt-oss-120b", status: "loaded", vision: false, ctx: 0, ctxIsHint: false },
+    { id: "gpt-oss-120b", status: "loaded", vision: false, ctx: 0, ctxIsHint: false, efforts: null },
   ],
 };
 

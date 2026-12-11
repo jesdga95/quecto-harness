@@ -91,6 +91,7 @@ interface WireModel {
   modalities?: string[];
   ctx_hint?: number;
   ctx_source?: string;
+  efforts?: string[];
 }
 
 interface WireConfig {
@@ -445,6 +446,7 @@ function toModel(m: WireModel): Model {
     vision: (m.modalities ?? []).includes("image"),
     ctx: m.ctx_hint ?? 0,
     ctxIsHint: !MEASURED_CTX.has(m.ctx_source ?? ""),
+    efforts: m.efforts ? EFFORTS.filter((e) => m.efforts?.includes(e)) : null,
   };
 }
 

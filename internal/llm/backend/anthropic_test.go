@@ -370,3 +370,27 @@ func (c capture) RoundTrip(r *http.Request) (*http.Response, error) {
 	resp.Body = io.NopCloser(bytes.NewReader(body))
 	return resp, nil
 }
+
+// A model that cannot think less offers no off, and one that can does.
+func TestAnthropicModelsSayWhichEffortsTheyTake(t *testing.T) {
+	srv := anthropicServer(t, nil, nil, nil)
+	defer srv.Close()
+	models, err := New(srv.URL, "k", protocolAnthropic).Models(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, m := range models {
+		var names []string
+		for _, e := range m.Efforts {
+			names = append(names, string(e))
+		}
+		got[m.ID] = strings.Join(names, " ")
+	}
+	if got["claude-haiku-5-5"] != "auto off low medium high xhigh" {
+		t.Errorf("haiku = %q", got["claude-haiku-5-5"])
+	}
+	if got["claude-opus-5-5"] != "auto low medium high xhigh" {
+		t.Errorf("opus = %q", got["claude-opus-5-5"])
+	}
+}

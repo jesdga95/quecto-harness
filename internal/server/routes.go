@@ -28,6 +28,8 @@ type modelJSON struct {
 	Modalities []string `json:"modalities"`
 	Failed     bool     `json:"failed"`
 	ExitCode   int      `json:"exit_code,omitempty"`
+	// Efforts is absent when the server does not say which levels it takes.
+	Efforts []string `json:"efforts,omitempty"`
 }
 
 // patch is one field of a config update. A field the body leaves out keeps
@@ -130,8 +132,12 @@ func toModelJSON(models []llm.Model) []modelJSON {
 		if mod == nil {
 			mod = []string{}
 		}
+		var efforts []string
+		for _, e := range m.Efforts {
+			efforts = append(efforts, string(e))
+		}
 		out = append(out, modelJSON{ID: m.ID, Status: string(m.Status), CtxHint: m.CtxHint,
-			CtxSource: m.CtxSource, Modalities: mod, Failed: m.Failed, ExitCode: m.ExitCode})
+			CtxSource: m.CtxSource, Modalities: mod, Failed: m.Failed, ExitCode: m.ExitCode, Efforts: efforts})
 	}
 	return out
 }

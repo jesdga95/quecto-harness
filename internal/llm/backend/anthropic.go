@@ -46,10 +46,42 @@ type anthropicModel struct {
 	MaxInputTokens *int    `json:"max_input_tokens"`
 	MaxTokens      *int    `json:"max_tokens"`
 	Capabilities   *struct {
-		ImageInput *struct {
-			Supported *bool `json:"supported"`
-		} `json:"image_input"`
+		ImageInput *supported `json:"image_input"`
+		Thinking   *struct {
+			Types *struct {
+				Disabled *supported `json:"disabled"`
+			} `json:"types"`
+		} `json:"thinking"`
+		Effort map[string]json.RawMessage `json:"effort"`
 	} `json:"capabilities"`
+}
+
+// supported is a leaf of the capability tree.
+type supported struct {
+	Supported *bool `json:"supported"`
+}
+
+func (s *supported) yes() bool { return s != nil && deref(s.Supported) }
+
+// efforts are the harness's levels the model takes, read from its
+// capabilities: off where thinking can be disabled, and each named level the
+// effort tree supports. Nil when the entry carries no capabilities.
+func (m anthropicModel) efforts() []llm.Effort {
+	c := m.Capabilities
+	if c == nil || c.Thinking == nil || c.Effort == nil {
+		return nil
+	}
+	out := []llm.Effort{llm.EffortAuto}
+	if c.Thinking.Types != nil && c.Thinking.Types.Disabled.yes() {
+		out = append(out, llm.EffortOff)
+	}
+	for _, e := range []llm.Effort{llm.EffortLow, llm.EffortMedium, llm.EffortHigh, llm.EffortXHigh} {
+		var leaf supported
+		if json.Unmarshal(c.Effort[string(e)], &leaf) == nil && leaf.yes() {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 func (m anthropicModel) toModel() llm.Model {
@@ -58,9 +90,10 @@ func (m anthropicModel) toModel() llm.Model {
 		out.CtxHint, out.CtxSource = n, "models"
 	}
 	out.Modalities = []string{"text"}
-	if m.Capabilities != nil && m.Capabilities.ImageInput != nil && deref(m.Capabilities.ImageInput.Supported) {
+	if m.Capabilities != nil && m.Capabilities.ImageInput.yes() {
 		out.Modalities = append(out.Modalities, "image")
 	}
+	out.Efforts = m.efforts()
 	return out
 }
 
