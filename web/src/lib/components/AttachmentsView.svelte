@@ -18,6 +18,9 @@
   import FileIcon from "./FileIcon.svelte";
   import Prose from "./Prose.svelte";
   import { previewKind } from "../attachments";
+  import { urlPicture } from "../clipboard";
+  import { contextMenu } from "../contextmenu.svelte";
+  import { imageItems, openItem } from "../imagemenu";
   import { bytes, fileKind, fileName, timeOf } from "../format";
   import { escapeHtml, languageOfPath, sourceHtml } from "../highlight";
   import { app, attachmentUrl, openAttachment, sessionAttachments, type SessionAttachment } from "../state/app.svelte";
@@ -235,7 +238,8 @@
       {#if (kind === "text" || kind === "markdown") && text}
         <CopyButton {text} label="Copy" />
       {/if}
-      {#if url && kind !== "other"}
+      {#if url && kind === "pdf"}
+        <!-- A right click inside the PDF frame reaches the frame, not this page. -->
         <a class="icon-btn" href={url} target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab" title="Open in a new tab">
           <ArrowSquareOut />
         </a>
@@ -262,7 +266,7 @@
     <p class="artifact-note">Not sent: {shown.refused}</p>
   {/if}
 
-  <div class="artifact-body">
+  <div class="artifact-body" use:contextMenu={() => (url && kind !== "other" ? [openItem(url)] : [])}>
     {#if kind === "image" && url}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div
@@ -276,6 +280,7 @@
           bind:this={img}
           src={url}
           alt={name}
+          use:contextMenu={() => imageItems(() => urlPicture(url), { url })}
           style:width={zoom === "fit" || !img ? undefined : `${img.naturalWidth * zoom}px`}
           onload={() => img && (facts = `${img.naturalWidth} × ${img.naturalHeight}`)}
         />

@@ -966,6 +966,10 @@ export interface HarnessApi {
   /** One file in the session's project. Rejects with the harness's message
       for a path outside the project, a folder, or a file that is not there. */
   readFile(id: string, path: string): Promise<ProjectFile>;
+  /** Acts on a file or folder of the session's project through the desktop of
+      the machine the harness runs on: show it in the file manager, put the
+      file on the clipboard, or open an HTML file in the default browser. */
+  fileAction(id: string, path: string, action: FileAction): Promise<void>;
   /** Files in a project whose path holds every word of q, best first. */
   findFiles(project: string, q: string): Promise<string[]>;
   /** One folder in the session's project, folders first. */
@@ -1029,3 +1033,5 @@ export interface HarnessApi {
       closes it. */
   watchSessions(onFeed: SessionFeedHandler): () => void;
 }
+
+export type FileAction = "reveal" | "copy" | "open";

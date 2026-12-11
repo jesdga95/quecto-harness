@@ -3,6 +3,7 @@ import { COMPOSE_EVENT } from "../keys";
 import { ApiError, api } from "../api";
 import { dismissConnectionWarnings, toast } from "./toast.svelte";
 import type {
+  FileAction,
   Effort,
   Agent,
   AgentPatch,
@@ -1299,6 +1300,19 @@ export function toggleArtifactsWide(): void {
 
 /** Reads a file in the project into the panel's cache. A failure is kept
     against the path for the panel to say, and toasted when asked for. */
+/** Acts on a file of the session's project through the desktop. A failure
+    is a toast, since the menu that asked has already closed. */
+export async function fileAction(path: string, action: FileAction): Promise<boolean> {
+  if (!app.sessionId) return false;
+  try {
+    await api.fileAction(app.sessionId, path, action);
+    return true;
+  } catch (err) {
+    toast(err instanceof Error ? err.message : String(err));
+    return false;
+  }
+}
+
 export async function loadFile(raw: string, loud = false): Promise<ProjectFile | null> {
   const id = app.sessionId;
   if (!id) return null;

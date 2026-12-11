@@ -1,7 +1,13 @@
 <script lang="ts">
+  import { drawingPicture } from "../clipboard";
+  import { contextMenu } from "../contextmenu.svelte";
+  import { imageItems } from "../imagemenu";
   import { drawing } from "../svg";
 
-  let { source, complete }: { source: string; complete: boolean } = $props();
+  let { source, complete, path }: { source: string; complete: boolean; path?: string } = $props();
+
+  // A drawing still being written has no menu, so the browser's own shows.
+  const items = () => (complete ? imageItems(() => drawingPicture(source), { path }) : []);
 
   const node = $derived(drawing(source));
 
@@ -20,7 +26,7 @@
 
 <div class="artifact-paper">
   {#if node}
-    <div class="artifact-svg" bind:this={box} role="img" aria-label="Drawing"></div>
+    <div class="artifact-svg" bind:this={box} role="img" aria-label="Drawing" use:contextMenu={items}></div>
   {:else}
     <p class="artifact-wait">
       {complete ? "This drawing has no size or viewBox, so there is nothing to scale." : "Writing the drawing"}

@@ -20,6 +20,9 @@
   import Prose from "./Prose.svelte";
   import RunsView from "./RunsView.svelte";
   import type { Artifact } from "../artifacts";
+  import { urlPicture } from "../clipboard";
+  import { contextMenu } from "../contextmenu.svelte";
+  import { fileItems, imageItems } from "../imagemenu";
   import { escapeHtml, sourceHtml } from "../highlight";
   import { Streamed } from "../stream.svelte";
   import {
@@ -349,6 +352,7 @@
                 {@const path = app.browseDir.path ? `${app.browseDir.path}/${entry.name}` : entry.name}
                 <button
                   class="browse-row"
+                  use:contextMenu={() => fileItems(path, entry.dir)}
                   onclick={() => (entry.dir ? void browse(path) : void openFile(path))}
                 >
                   {#if entry.dir}
@@ -375,7 +379,12 @@
         {:else if shown?.kind === "image" && shown.path}
           <div class="artifact-paper">
             {#key runs}
-              <img class="artifact-img" src={fileUrl(shown.path)} alt={shown.title} />
+              <img
+                class="artifact-img"
+                src={fileUrl(shown.path)}
+                alt={shown.title}
+                use:contextMenu={() => imageItems(() => urlPicture(fileUrl(shown.path ?? "")), { path: shown.path })}
+              />
             {/key}
           </div>
         {:else if shown}
@@ -397,7 +406,7 @@
             </div>
           {:else if shown.kind === "svg"}
             {#key `${shown.id}:${runs}`}
-              <ArtifactSvg source={shown.source} complete={shown.complete} />
+              <ArtifactSvg source={shown.source} complete={shown.complete} path={shown.path} />
             {/key}
           {:else}
             {#key `${shown.id}:${runs}`}

@@ -10,6 +10,7 @@
   import Backdrop from "./lib/components/Backdrop.svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import Toasts from "./lib/components/Toasts.svelte";
+  import ContextMenu from "./lib/components/ContextMenu.svelte";
   import PlusCircle from "phosphor-svelte/lib/PlusCircleIcon";
   import SidebarSimple from "phosphor-svelte/lib/SidebarSimpleIcon";
   import { app, init, loadGit, newSession } from "./lib/state/app.svelte";
@@ -159,4 +160,5 @@
 <!-- Sits over the page rather than in it, so a failure moves nothing. -->
 
 <ConfirmDialog />
+<ContextMenu />
 <Toasts />

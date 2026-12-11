@@ -239,3 +239,23 @@ func FindFiles(root, q string, limit int) ([]string, error) {
 	}
 	return out, nil
 }
+
+// Locate resolves a file or folder under root to its absolute path, for an
+// action on the path itself rather than its content.
+func Locate(root, p string) (abs, rel string, err error) {
+	r, err := NewRunner(root, config.Config{})
+	if err != nil {
+		return "", "", err
+	}
+	abs, err = r.resolveInside(p)
+	if err != nil {
+		return "", "", ErrOutside
+	}
+	rel = r.rel(abs)
+	if _, err := os.Stat(abs); errors.Is(err, fs.ErrNotExist) {
+		return abs, rel, ErrMissing
+	} else if err != nil {
+		return abs, rel, fmt.Errorf("read %s: check the permissions on it", rel)
+	}
+	return abs, rel, nil
+}

@@ -1,4 +1,5 @@
 import type {
+  FileAction,
   Agent,
   AgentPatch,
   Answer,
@@ -1711,6 +1712,13 @@ class HttpApi implements HarnessApi {
       `/sessions/${encodeURIComponent(id)}/processes/${encodeURIComponent(proc)}/output`,
     );
     return { output: wire.output ?? "", truncated: wire.truncated ?? false };
+  }
+
+  async fileAction(id: string, path: string, action: FileAction): Promise<void> {
+    await call<unknown>(
+      `/sessions/${encodeURIComponent(id)}/files/${action}?path=${encodeURIComponent(path)}`,
+      "POST",
+    );
   }
 
   async readFile(id: string, path: string): Promise<ProjectFile> {

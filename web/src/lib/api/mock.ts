@@ -1203,6 +1203,10 @@ export class MockApi implements HarnessApi {
     return { output: state.lines.join("\n"), truncated: false };
   }
 
+  async fileAction(): Promise<void> {
+    await this.tick();
+  }
+
   async readFile(id: string, path: string): Promise<ProjectFile> {
     await this.tick();
     if (!this.transcripts.has(id)) throw new Error(`session ${id} not found`);

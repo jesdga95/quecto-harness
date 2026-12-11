@@ -74,3 +74,23 @@ export function drawing(source: string): SVGSVGElement | null {
   root.setAttribute("style", "display:block;width:100%;height:100%");
   return document.importNode(root, true);
 }
+
+// The longest side of a drawing turned into a picture, and the most it is
+// enlarged to get there.
+const PICTURE_SIDE = 2048;
+const PICTURE_SCALE = 4;
+
+/** The cleaned drawing as a standalone SVG file sized in pixels, for drawing
+    onto a canvas. Null when there is nothing drawable. */
+export function standalone(source: string): { markup: string; width: number; height: number } | null {
+  const root = drawing(source);
+  if (!root) return null;
+  const box = root.viewBox.baseVal;
+  const scale = Math.min(PICTURE_SCALE, PICTURE_SIDE / Math.max(box.width, box.height));
+  const width = Math.max(1, Math.round(box.width * scale));
+  const height = Math.max(1, Math.round(box.height * scale));
+  root.removeAttribute("style");
+  root.setAttribute("width", String(width));
+  root.setAttribute("height", String(height));
+  return { markup: new XMLSerializer().serializeToString(root), width, height };
+}
