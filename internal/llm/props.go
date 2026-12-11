@@ -44,10 +44,10 @@ type Ready struct {
 	Features Features
 }
 
-// ready reduces properties to the things a session takes from them.
+// Ready reduces properties to the things a session takes from them.
 // Source names the endpoint the number came from, and a server that reports
 // no context size leaves the caller on its own hint.
-func ready(p Props, source string) Ready {
+func (p Props) Ready(source string) Ready {
 	r := Ready{Caps: p.Caps, Features: p.Features}
 	if p.NCtx > 0 {
 		r.NCtx, r.Source = p.NCtx, source

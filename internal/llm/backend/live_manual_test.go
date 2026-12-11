@@ -1,10 +1,12 @@
-package llm
+package backend
 
 import (
 	"context"
 	"encoding/json"
 	"os"
 	"testing"
+
+	. "github.com/jesdga95/quecto-harness/internal/llm"
 )
 
 // TestLiveResponses runs the responses backend against a real endpoint. It is
@@ -15,7 +17,7 @@ func TestLiveResponses(t *testing.T) {
 		t.Skip("QH_LIVE_KEY is not set")
 	}
 	model := os.Getenv("QH_LIVE_MODEL")
-	c := New("https://api.openai.com", key, ProtocolResponses)
+	c := New("https://api.openai.com", key, protocolResponses)
 	ctx := context.Background()
 
 	models, err := c.Models(ctx)
@@ -75,7 +77,7 @@ func TestLiveResponsesEffort(t *testing.T) {
 		t.Skip("QH_LIVE_KEY is not set")
 	}
 	model := os.Getenv("QH_LIVE_MODEL")
-	c := New("https://api.openai.com", key, ProtocolResponses)
+	c := New("https://api.openai.com", key, protocolResponses)
 	tools := []Tool{{Type: "function", Function: FunctionSpec{
 		Name: "read", Description: "Read a file",
 		Parameters: json.RawMessage(`{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}`),

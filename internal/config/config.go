@@ -280,7 +280,7 @@ func (a Agent) Window(reported int, source string) (int, string) {
 func DefaultAgent() Agent {
 	return Agent{
 		Enabled:           true,
-		Protocol:          ProtocolLlama,
+		Protocol:          llm.DefaultProtocol(),
 		Effort:            EffortMedium,
 		PreserveReasoning: true,
 		Concurrency:       DefaultConcurrency,
@@ -309,13 +309,6 @@ func cloneAgents(in []Agent) []Agent {
 // fields. The alias keeps callers of this package to one import.
 // Protocol is the wire protocol an agent's address speaks.
 type Protocol = llm.Protocol
-
-const (
-	ProtocolLlama     = llm.ProtocolLlama
-	ProtocolChat      = llm.ProtocolChat
-	ProtocolResponses = llm.ProtocolResponses
-	ProtocolBasalt    = llm.ProtocolBasalt
-)
 
 // How many tasks one agent runs at once. A new agent starts at one, since a
 // model pinned to a single slot answers one request at a time; the ceiling is
@@ -348,10 +341,6 @@ const (
 	ContextFloor   = 1024
 	ContextCeiling = 10_000_000
 )
-
-// ProtocolNames lists what the protocol field accepts, for the note a
-// rejected value produces.
-const ProtocolNames = "llamacpp, basalt, chat or responses"
 
 type Effort = llm.Effort
 
@@ -714,7 +703,7 @@ func resolveAgents(in []FileAgent, note func(string)) []Agent {
 			if llm.ValidProtocol(*f.Protocol) {
 				a.Protocol = Protocol(*f.Protocol)
 			} else {
-				note("agent " + strconv.Quote(a.Name) + " protocol " + strconv.Quote(*f.Protocol) + " is not " + ProtocolNames + ", using llamacpp")
+				note("agent " + strconv.Quote(a.Name) + " protocol " + strconv.Quote(*f.Protocol) + " is not " + llm.ProtocolNames() + ", using " + string(a.Protocol))
 			}
 		}
 		if f.Model != nil {

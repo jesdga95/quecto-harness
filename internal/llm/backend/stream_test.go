@@ -1,4 +1,4 @@
-package llm
+package backend
 
 import (
 	"bufio"
@@ -15,6 +15,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	. "github.com/jesdga95/quecto-harness/internal/llm"
 )
 
 // fixtureServer answers the three read-only endpoints from the captures and
@@ -54,7 +56,7 @@ func writeFixture(t *testing.T, w http.ResponseWriter, name string) {
 func TestDetectRouter(t *testing.T) {
 	srv := fixtureServer(t)
 	defer srv.Close()
-	info, err := New(srv.URL, "", ProtocolLlama).Detect(context.Background())
+	info, err := New(srv.URL, "", protocolLlama).Detect(context.Background())
 	if err != nil {
 		t.Fatalf("detect: %v", err)
 	}
@@ -78,7 +80,7 @@ func TestDetectSingle(t *testing.T) {
 		fmt.Fprint(w, `{"model_alias":"local","build_info":"b1","default_generation_settings":{"n_ctx":4096}}`)
 	}))
 	defer srv.Close()
-	info, err := New(srv.URL, "", ProtocolLlama).Detect(context.Background())
+	info, err := New(srv.URL, "", protocolLlama).Detect(context.Background())
 	if err != nil {
 		t.Fatalf("detect: %v", err)
 	}
@@ -90,7 +92,7 @@ func TestDetectSingle(t *testing.T) {
 func TestModelsCtxHint(t *testing.T) {
 	srv := fixtureServer(t)
 	defer srv.Close()
-	models, err := New(srv.URL, "", ProtocolLlama).Models(context.Background())
+	models, err := New(srv.URL, "", protocolLlama).Models(context.Background())
 	if err != nil {
 		t.Fatalf("models: %v", err)
 	}
@@ -127,7 +129,7 @@ func TestModelsCtxHint(t *testing.T) {
 func TestPropsCaps(t *testing.T) {
 	srv := fixtureServer(t)
 	defer srv.Close()
-	p, err := New(srv.URL, "", ProtocolLlama).Props(context.Background(), "Alpha-12B")
+	p, err := New(srv.URL, "", protocolLlama).Props(context.Background(), "Alpha-12B")
 	if err != nil {
 		t.Fatalf("props: %v", err)
 	}
@@ -146,7 +148,7 @@ func TestPropsCaps(t *testing.T) {
 func TestPropsReadsPreserveReasoning(t *testing.T) {
 	srv := fixtureServer(t)
 	defer srv.Close()
-	p, err := New(srv.URL, "", ProtocolLlama).Props(context.Background(), "Delta3.8-27B Q5")
+	p, err := New(srv.URL, "", protocolLlama).Props(context.Background(), "Delta3.8-27B Q5")
 	if err != nil {
 		t.Fatalf("props: %v", err)
 	}
@@ -383,7 +385,7 @@ func chatFrames(t *testing.T, frames []string) (Result, []Event, error) {
 	srv := sseServer(t, frames)
 	defer srv.Close()
 	var events []Event
-	res, err := New(srv.URL, "", ProtocolLlama).stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), func(e Event) error {
+	res, err := New(srv.URL, "", protocolLlama).Stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), func(e Event) error {
 		events = append(events, e)
 		return nil
 	})
@@ -645,7 +647,7 @@ func TestChatNonStreamingReply(t *testing.T) {
 		fmt.Fprint(w, `{"choices":[{"message":{"content":"whole"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":2}}`)
 	}))
 	defer srv.Close()
-	res, err := New(srv.URL, "", ProtocolLlama).stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), nil)
+	res, err := New(srv.URL, "", protocolLlama).Stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), nil)
 	if err != nil {
 		t.Fatalf("chat: %v", err)
 	}
@@ -658,7 +660,7 @@ func TestChatCanceled(t *testing.T) {
 	srv := sseServer(t, []string{`data: {"choices":[{"delta":{"content":"a"}}]}`})
 	defer srv.Close()
 	ctx, cancel := context.WithCancel(context.Background())
-	_, err := New(srv.URL, "", ProtocolLlama).stream(ctx, chatPath, sent, nil, "m", newStreamState(), func(e Event) error {
+	_, err := New(srv.URL, "", protocolLlama).Stream(ctx, chatPath, sent, nil, "m", newStreamState(), func(e Event) error {
 		cancel()
 		return nil
 	})
@@ -714,7 +716,7 @@ func TestChatCanceledClosesTheConnection(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 		cancel()
 	}()
-	if _, err := New("http://"+ln.Addr().String(), "", ProtocolLlama).stream(ctx, chatPath, sent, nil, "m", newStreamState(), nil); Kind(err) != KindCanceled {
+	if _, err := New("http://"+ln.Addr().String(), "", protocolLlama).Stream(ctx, chatPath, sent, nil, "m", newStreamState(), nil); Kind(err) != KindCanceled {
 		t.Fatalf("kind = %q, err = %v", Kind(err), err)
 	}
 	select {
@@ -750,21 +752,18 @@ func stallServer(t *testing.T, frames []string, hold time.Duration) *httptest.Se
 	}))
 }
 
-// shortIdle brings the stream deadlines within a test's patience.
-func shortIdle(t *testing.T, first, rest time.Duration) {
-	t.Helper()
-	wasFirst, wasRest := streamFirstEvent, streamIdle
-	streamFirstEvent, streamIdle = first, rest
-	t.Cleanup(func() { streamFirstEvent, streamIdle = wasFirst, wasRest })
+// shortIdle brings a client's stream deadlines within a test's patience.
+func shortIdle(c *Client, first, rest time.Duration) *Client {
+	c.FirstEvent, c.Idle = first, rest
+	return c
 }
 
 func TestChatStallsBeforeTheFirstEvent(t *testing.T) {
-	shortIdle(t, 250*time.Millisecond, time.Minute)
 	srv := stallServer(t, nil, 10*time.Second)
 	defer srv.Close()
 
 	start := time.Now()
-	_, err := New(srv.URL, "", ProtocolLlama).stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), nil)
+	_, err := shortIdle(New(srv.URL, "", protocolLlama), 250*time.Millisecond, time.Minute).Stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), nil)
 	if Kind(err) != KindStalled {
 		t.Fatalf("kind = %q, err = %v", Kind(err), err)
 	}
@@ -774,11 +773,10 @@ func TestChatStallsBeforeTheFirstEvent(t *testing.T) {
 }
 
 func TestChatStallsMidStreamAndKeepsWhatArrived(t *testing.T) {
-	shortIdle(t, time.Minute, 250*time.Millisecond)
 	srv := stallServer(t, []string{`data: {"choices":[{"delta":{"content":"Hel"}}]}`}, 10*time.Second)
 	defer srv.Close()
 
-	res, err := New(srv.URL, "", ProtocolLlama).stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), nil)
+	res, err := shortIdle(New(srv.URL, "", protocolLlama), time.Minute, 250*time.Millisecond).Stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), nil)
 	if Kind(err) != KindStalled {
 		t.Fatalf("kind = %q, err = %v", Kind(err), err)
 	}
@@ -796,7 +794,6 @@ func TestChatStallsMidStreamAndKeepsWhatArrived(t *testing.T) {
 // does before a model that thinks without streaming it, keeps the first limit
 // until text arrives. How long that silence lasts depends on the hardware.
 func TestResponsesSilentThinkingKeepsTheFirstLimit(t *testing.T) {
-	shortIdle(t, 2*time.Second, 200*time.Millisecond)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.WriteHeader(200)
@@ -810,7 +807,7 @@ func TestResponsesSilentThinkingKeepsTheFirstLimit(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	res, err := New(srv.URL, "", ProtocolResponses).stream(context.Background(), responsesPath, sent, nil, "m", newResponsesState(), nil)
+	res, err := shortIdle(New(srv.URL, "", protocolResponses), 2*time.Second, 200*time.Millisecond).Stream(context.Background(), responsesPath, sent, nil, "m", newResponsesState(), nil)
 	if err != nil {
 		t.Fatalf("chat: %v, want the silence before the first text to fall under the first limit", err)
 	}
@@ -821,7 +818,6 @@ func TestResponsesSilentThinkingKeepsTheFirstLimit(t *testing.T) {
 
 // Once text has arrived, the shorter limit applies to the silence after it.
 func TestResponsesStallsAfterOutputOnTheShortLimit(t *testing.T) {
-	shortIdle(t, time.Minute, 250*time.Millisecond)
 	srv := stallServer(t, []string{
 		`data: {"type":"response.created","response":{"status":"in_progress"}}`,
 		`data: {"type":"response.output_text.delta","delta":"Hel"}`,
@@ -829,7 +825,7 @@ func TestResponsesStallsAfterOutputOnTheShortLimit(t *testing.T) {
 	defer srv.Close()
 
 	start := time.Now()
-	res, err := New(srv.URL, "", ProtocolResponses).stream(context.Background(), responsesPath, sent, nil, "m", newResponsesState(), nil)
+	res, err := shortIdle(New(srv.URL, "", protocolResponses), time.Minute, 250*time.Millisecond).Stream(context.Background(), responsesPath, sent, nil, "m", newResponsesState(), nil)
 	if Kind(err) != KindStalled {
 		t.Fatalf("kind = %q, err = %v", Kind(err), err)
 	}
@@ -842,7 +838,6 @@ func TestResponsesStallsAfterOutputOnTheShortLimit(t *testing.T) {
 }
 
 func TestChatSteadyStreamOutlastsTheIdleLimit(t *testing.T) {
-	shortIdle(t, time.Minute, 300*time.Millisecond)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.WriteHeader(200)
@@ -857,7 +852,7 @@ func TestChatSteadyStreamOutlastsTheIdleLimit(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	res, err := New(srv.URL, "", ProtocolLlama).stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), nil)
+	res, err := shortIdle(New(srv.URL, "", protocolLlama), time.Minute, 300*time.Millisecond).Stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), nil)
 	if err != nil {
 		t.Fatalf("chat: %v", err)
 	}
@@ -874,7 +869,7 @@ func TestChatCallbackErrorAborts(t *testing.T) {
 	})
 	defer srv.Close()
 	sentinel := errors.New("stop reading")
-	_, err := New(srv.URL, "", ProtocolLlama).stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), func(e Event) error {
+	_, err := New(srv.URL, "", protocolLlama).Stream(context.Background(), chatPath, sent, nil, "m", newStreamState(), func(e Event) error {
 		return sentinel
 	})
 	if !errors.Is(err, sentinel) {
@@ -905,7 +900,7 @@ func TestErrorTaxonomy(t *testing.T) {
 				fmt.Fprint(w, tc.body)
 			}))
 			defer srv.Close()
-			_, err := New(srv.URL, "", ProtocolLlama).Chat(context.Background(), ChatRequest{Model: "m"}, nil)
+			_, err := New(srv.URL, "", protocolLlama).Chat(context.Background(), ChatRequest{Model: "m"}, nil)
 			if Kind(err) != tc.want {
 				t.Fatalf("kind = %q, want %q (err %v)", Kind(err), tc.want, err)
 			}
@@ -917,7 +912,7 @@ func TestErrorTaxonomy(t *testing.T) {
 }
 
 func TestErrorUnreachable(t *testing.T) {
-	_, err := New("http://127.0.0.1:1", "", ProtocolLlama).Detect(context.Background())
+	_, err := New("http://127.0.0.1:1", "", protocolLlama).Detect(context.Background())
 	if Kind(err) != KindUnreachable {
 		t.Fatalf("kind = %q, err = %v", Kind(err), err)
 	}
@@ -970,12 +965,12 @@ func TestChatRecognisesOverflow(t *testing.T) {
 		body     []byte
 		want     ErrKind
 	}{
-		{ProtocolLlama, llama, KindOverflow},
-		{ProtocolChat, openai, KindOverflow},
-		{ProtocolResponses, openai, KindOverflow},
-		{ProtocolLlama, openai, KindBadRequest},
-		{ProtocolChat, llama, KindBadRequest},
-		{ProtocolLlama, []byte(`{"error":{"code":400,"message":"bad"}}`), KindBadRequest},
+		{protocolLlama, llama, KindOverflow},
+		{protocolChat, openai, KindOverflow},
+		{protocolResponses, openai, KindOverflow},
+		{protocolLlama, openai, KindBadRequest},
+		{protocolChat, llama, KindBadRequest},
+		{protocolLlama, []byte(`{"error":{"code":400,"message":"bad"}}`), KindBadRequest},
 	}
 	for _, tc := range cases {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

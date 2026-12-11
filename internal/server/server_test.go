@@ -288,7 +288,7 @@ func (f *fixture) saved(t *testing.T, w *httptest.ResponseRecorder) map[string]a
 
 func serveTestdata(t *testing.T, w http.ResponseWriter, name string) {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "llm", "testdata", name))
+	b, err := os.ReadFile(filepath.Join("..", "llm", "backend", "testdata", name))
 	if err != nil {
 		t.Fatalf("read fixture %s: %v", name, err)
 	}
@@ -553,8 +553,8 @@ func TestGetStateWithAnOpenAICompatibleServer(t *testing.T) {
 	f.pointAtVia(t, upstream.URL, "chat")
 
 	body := decode(t, f.do(t, "GET", "/api/state", nil))
-	if body["mode"] != "openai" {
-		t.Errorf("mode = %v, want openai", body["mode"])
+	if body["mode"] != "list" {
+		t.Errorf("mode = %v, want list", body["mode"])
 	}
 	if body["detect_error"] != "" || body["models_error"] != "" {
 		t.Errorf("a server with no properties endpoint was reported as broken: %v %v",
@@ -2526,11 +2526,11 @@ func TestAgentProtocolIsCarriedAndChecked(t *testing.T) {
 	// The fixture's own agent never named one, so it is the harness's default.
 	cfg := f.cfg.Config()
 	first, ok := cfg.AgentByID(f.agent)
-	if !ok || first.Protocol != config.ProtocolLlama {
+	if !ok || first.Protocol != config.Protocol("llamacpp") {
 		t.Errorf("default protocol = %q, want llamacpp", first.Protocol)
 	}
 	saved, ok := cfg.AgentByID(id)
-	if !ok || saved.Protocol != config.ProtocolResponses {
+	if !ok || saved.Protocol != config.Protocol("responses") {
 		t.Errorf("stored protocol = %q, want responses", saved.Protocol)
 	}
 }
@@ -2553,8 +2553,8 @@ func TestProbeReadsTheAddressAsTheProtocolNamed(t *testing.T) {
 
 	for _, tc := range []struct{ protocol, mode string }{
 		{"llamacpp", "router"},
-		{"chat", "openai"},
-		{"responses", "responses"},
+		{"chat", "list"},
+		{"responses", "list"},
 	} {
 		body := decode(t, f.do(t, "POST", "/api/agents/probe?refresh=1",
 			map[string]any{"url": upstream.URL, "protocol": tc.protocol}))

@@ -9,9 +9,18 @@ export type ModelStatus =
   | "downloading";
 export type Effort = "auto" | "off" | "low" | "medium" | "high" | "xhigh";
 
-/** The wire protocol an address speaks. It is named rather than found: two of
-    the three answer the same model list at the same address. */
-export type Protocol = "llamacpp" | "basalt" | "chat" | "responses";
+/** The wire protocol an address speaks, by its registered name. It is named
+    rather than found: several answer the same model list at the same address. */
+export type Protocol = string;
+
+/** One protocol the harness speaks, as the agent settings offer it. */
+export interface ProtocolInfo {
+  name: Protocol;
+  label: string;
+  hint: string;
+  /** The one a new agent starts with. */
+  default: boolean;
+}
 export type TurnStatus =
   | "idle"
   | "loading"
@@ -271,9 +280,9 @@ export interface McpProbe {
   notes?: string[];
 }
 
-/** What the harness is talking to: a llama.cpp router, one llama.cpp server,
-    an OpenAI-compatible endpoint, or nothing that answered yet. */
-export type ServerMode = "router" | "single" | "openai" | "responses" | "unknown";
+/** How the server holds its models: a router loads them on demand, a single
+    server holds one, a list server answers for every model it lists. */
+export type ServerMode = "router" | "single" | "list" | "unknown";
 
 export interface State {
   mode: ServerMode;
@@ -291,6 +300,8 @@ export interface State {
   projects: Project[];
   /** What the active agent's address holds. */
   models: Model[];
+  /** The protocols an agent can speak, in the order to offer them. */
+  protocols: ProtocolInfo[];
 }
 
 import type { Plan } from "../plan";

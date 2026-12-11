@@ -1,10 +1,12 @@
-package llm
+package backend
 
 import (
 	"context"
 	"encoding/json"
 	"strings"
 	"testing"
+
+	. "github.com/jesdga95/quecto-harness/internal/llm"
 )
 
 func responsesFrames(t *testing.T, frames []string) (Result, []Event, error) {
@@ -12,7 +14,7 @@ func responsesFrames(t *testing.T, frames []string) (Result, []Event, error) {
 	srv := sseServer(t, frames)
 	defer srv.Close()
 	var events []Event
-	res, err := New(srv.URL, "", ProtocolResponses).stream(context.Background(),
+	res, err := New(srv.URL, "", protocolResponses).Stream(context.Background(),
 		responsesPath, sent, nil, "m", newResponsesState(), func(e Event) error {
 			events = append(events, e)
 			return nil
@@ -110,9 +112,9 @@ func TestResponsesStreamsTextAndThinking(t *testing.T) {
 	}
 }
 
-// A turn cut short says so on the response rather than on a choice, and the
-// reason has to survive as the finish reason so the caller can see it.
-func TestResponsesCarriesAnIncompleteReason(t *testing.T) {
+// A turn cut short says so on the response rather than on a choice, under a
+// name of the endpoint's own, which reaches the caller as the limit's.
+func TestResponsesReportsRunningOutOfRoom(t *testing.T) {
 	res, _, err := responsesFrames(t, []string{
 		`data: {"type":"response.output_text.delta","delta":"half"}`,
 		`data: {"type":"response.incomplete","response":{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"}}}`,
@@ -120,8 +122,8 @@ func TestResponsesCarriesAnIncompleteReason(t *testing.T) {
 	if err != nil {
 		t.Fatalf("chat: %v", err)
 	}
-	if res.FinishReason != "max_output_tokens" {
-		t.Errorf("finish = %q, want max_output_tokens", res.FinishReason)
+	if !CutOff(res.FinishReason) {
+		t.Errorf("finish = %q, want the reply read as cut off", res.FinishReason)
 	}
 }
 

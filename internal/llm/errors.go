@@ -66,8 +66,8 @@ func Reason(err error) string {
 	return ""
 }
 
-// serverMessage digs the human-readable text out of a llama.cpp error body,
-// falling back to the raw body when it is not the expected shape.
+// serverMessage digs the human-readable text out of an error body, which most
+// servers put at error.message or message, falling back to the raw body.
 func serverMessage(body string) string {
 	trimmed := strings.TrimSpace(body)
 	if trimmed == "" {
@@ -93,9 +93,9 @@ func serverMessage(body string) string {
 	return trimmed
 }
 
-// classify turns a transport error or a non-2xx response into an *Error with
+// Classify turns a transport error or a non-2xx response into an *Error with
 // a message that says what failed and what the reader can do about it.
-func classify(op, baseURL, model string, status int, body string, err error) *Error {
+func Classify(op, baseURL, model string, status int, body string, err error) *Error {
 	e := &Error{Op: op, Status: status, Body: body, err: err}
 	msg := serverMessage(body)
 	switch {
@@ -130,9 +130,9 @@ func classify(op, baseURL, model string, status int, body string, err error) *Er
 	return e
 }
 
-// markOverflow turns a refused request into an overflow when the backend's
+// MarkOverflow turns a refused request into an overflow when the backend's
 // match recognises the body as one. Anything else passes through unchanged.
-func markOverflow(err error, match func(body string) bool) error {
+func MarkOverflow(err error, match func(body string) bool) error {
 	var e *Error
 	if !errors.As(err, &e) || e.Kind != KindBadRequest || !match(e.Body) {
 		return err
@@ -142,17 +142,11 @@ func markOverflow(err error, match func(body string) bool) error {
 	return err
 }
 
-// errorField reads one string field of the error object in a response body,
-// the shape llama.cpp and the OpenAI API share.
-func errorField(body, field string) string {
-	var wrapper struct {
-		Error map[string]any `json:"error"`
-	}
-	if json.Unmarshal([]byte(strings.TrimSpace(body)), &wrapper) != nil {
-		return ""
-	}
-	v, _ := wrapper.Error[field].(string)
-	return v
+// BuildError reports a request that could not be rendered, which is a bug in
+// the backend rather than anything the server did.
+func BuildError(err error) *Error {
+	return &Error{Kind: KindBadRequest, Op: "chat", err: err,
+		Message: "Build the request: " + err.Error()}
 }
 
 func fallback(s, d string) string {

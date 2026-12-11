@@ -2,7 +2,7 @@
   import Logo from "./Logo.svelte";
   import AgentPanel from "./AgentPanel.svelte";
   import type { Agent, AgentPatch } from "../api";
-  import { addAgent, app } from "../state/app.svelte";
+  import { addAgent, app, defaultProtocol } from "../state/app.svelte";
 
   // The draft the panel edits before anything is stored. It is the same panel
   // the dialog uses, so the two forms cannot drift.
@@ -13,7 +13,7 @@
     calls: [],
     url: "",
     key: "",
-    protocol: "llamacpp",
+    protocol: defaultProtocol(),
     model: "",
     effort: "medium",
     preserve_reasoning: true,

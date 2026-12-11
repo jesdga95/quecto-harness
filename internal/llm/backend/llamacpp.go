@@ -1,11 +1,21 @@
-package llm
+package backend
 
 import (
 	"context"
 	"encoding/json"
 	"net/url"
 	"strconv"
+
+	"github.com/jesdga95/quecto-harness/internal/llm"
 )
+
+func init() {
+	llm.Register(llm.Spec{
+		Name: "llamacpp", Label: "llama.cpp", Hint: "A llama.cpp server, one model or a router.",
+		Order: 10, Default: true,
+		New: func(c *llm.Client) llm.Backend { return &llamaBackend{c: c} },
+	})
+}
 
 // propsPath is the properties endpoint. Without query parameters it reports
 // the server; with a model named it reports that model.
@@ -15,22 +25,22 @@ const propsPath = "/props"
 // read decodes one /props response; a server that adds fields of its own to
 // that response brings its own reader and keeps the rest.
 type llamaBackend struct {
-	c    *Client
+	c    *llm.Client
 	read propsReader
 }
 
 // propsReader performs one /props GET and returns the llama.cpp fields and
 // whatever the server adds beyond them.
-type propsReader func(c *Client, ctx context.Context, op, model, u string) (propsBody, Features, error)
+type propsReader func(c *llm.Client, ctx context.Context, op, model, u string) (propsBody, llm.Features, error)
 
 // readProps reads llama.cpp's own response, which adds nothing.
-func readProps(c *Client, ctx context.Context, op, model, u string) (propsBody, Features, error) {
+func readProps(c *llm.Client, ctx context.Context, op, model, u string) (propsBody, llm.Features, error) {
 	var body propsBody
-	err := c.getJSON(ctx, op, model, u, &body)
-	return body, Features{}, err
+	err := c.GetJSON(ctx, op, model, u, nil, &body)
+	return body, llm.Features{}, err
 }
 
-func (b *llamaBackend) props(ctx context.Context, op, model, u string) (propsBody, Features, error) {
+func (b *llamaBackend) props(ctx context.Context, op, model, u string) (propsBody, llm.Features, error) {
 	if b.read == nil {
 		return readProps(b.c, ctx, op, model, u)
 	}
@@ -55,14 +65,14 @@ type propsBody struct {
 
 // Detect reads /props with no query parameters, so it can never load a model.
 // Anything but role "router" is a single-model server.
-func (b *llamaBackend) Detect(ctx context.Context) (Info, error) {
+func (b *llamaBackend) Detect(ctx context.Context) (llm.Info, error) {
 	body, _, err := b.props(ctx, "detect", "", b.c.BaseURL+propsPath)
 	if err != nil {
-		return Info{Mode: ModeUnknown}, err
+		return llm.Info{Mode: llm.ModeUnknown}, err
 	}
-	info := Info{Mode: ModeSingle, Build: deref(body.BuildInfo)}
+	info := llm.Info{Mode: llm.ModeSingle, Build: deref(body.BuildInfo)}
 	if deref(body.Role) == "router" {
-		info.Mode = ModeRouter
+		info.Mode = llm.ModeRouter
 		info.Autoload = deref(body.ModelsAutoload)
 		return info, nil
 	}
@@ -75,10 +85,10 @@ func (b *llamaBackend) Detect(ctx context.Context) (Info, error) {
 
 // Props reads one model's properties. The request carries autoload=false, so
 // a model that is not loaded answers 4xx rather than being started.
-func (b *llamaBackend) Props(ctx context.Context, model string) (Props, error) {
+func (b *llamaBackend) Props(ctx context.Context, model string) (llm.Props, error) {
 	body, features, err := b.props(ctx, "props", model, modelURL(b.c.BaseURL, propsPath, model, false))
 	if err != nil {
-		return Props{}, err
+		return llm.Props{}, err
 	}
 	return fromPropsBody(body, features), nil
 }
@@ -92,18 +102,18 @@ func (b *llamaBackend) Props(ctx context.Context, model string) (Props, error) {
 //
 // The model is ready when it returns, so a session never has to shape its
 // first request around an answer it does not have yet.
-func (b *llamaBackend) Prepare(ctx context.Context, model string) (Ready, error) {
+func (b *llamaBackend) Prepare(ctx context.Context, model string) (llm.Ready, error) {
 	body, features, err := b.props(ctx, "prepare", "", b.c.BaseURL+propsPath)
 	if err != nil {
-		return Ready{}, err
+		return llm.Ready{}, err
 	}
 	if deref(body.Role) != "router" {
 		// The server holds one model and it is already up, so the properties
 		// it just sent are that model's.
-		return ready(fromPropsBody(body, features), "props"), nil
+		return fromPropsBody(body, features).Ready("props"), nil
 	}
 	if model == "" {
-		return Ready{}, &Error{Kind: KindBadRequest, Op: "prepare",
+		return llm.Ready{}, &llm.Error{Kind: llm.KindBadRequest, Op: "prepare",
 			Message: "No model was named: pick one from the model list"}
 	}
 
@@ -111,16 +121,16 @@ func (b *llamaBackend) Prepare(ctx context.Context, model string) (Ready, error)
 	models, err := b.Models(ctx)
 	if err == nil {
 		for _, m := range models {
-			if m.ID == model && m.Status == StatusLoaded {
+			if m.ID == model && m.Status == llm.StatusLoaded {
 				autoload = false
 			}
 		}
 	}
 	scoped, features, err := b.props(ctx, "prepare", model, modelURL(b.c.BaseURL, propsPath, model, autoload))
 	if err != nil {
-		return Ready{}, err
+		return llm.Ready{}, err
 	}
-	return ready(fromPropsBody(scoped, features), "props"), nil
+	return fromPropsBody(scoped, features).Ready("props"), nil
 }
 
 type llamaModelsBody struct {
@@ -145,21 +155,21 @@ type llamaModelEntry struct {
 
 // Models lists what the server has. It sends no query parameters, so it
 // cannot load anything.
-func (b *llamaBackend) Models(ctx context.Context) ([]Model, error) {
+func (b *llamaBackend) Models(ctx context.Context) ([]llm.Model, error) {
 	var body llamaModelsBody
-	if err := b.c.getJSON(ctx, "models", "", b.c.BaseURL+modelsPath, &body); err != nil {
+	if err := b.c.GetJSON(ctx, "models", "", b.c.BaseURL+modelsPath, nil, &body); err != nil {
 		return nil, err
 	}
-	out := make([]Model, 0, len(body.Data))
+	out := make([]llm.Model, 0, len(body.Data))
 	for _, e := range body.Data {
 		id := deref(e.ID)
 		if id == "" {
 			continue
 		}
-		m := Model{ID: id, Status: StatusUnloaded}
+		m := llm.Model{ID: id, Status: llm.StatusUnloaded}
 		if e.Status != nil {
 			if v := deref(e.Status.Value); v != "" {
-				m.Status = ModelStatus(v)
+				m.Status = llm.ModelStatus(v)
 			}
 			m.Failed = deref(e.Status.Failed)
 			m.ExitCode = deref(e.Status.ExitCode)
@@ -182,13 +192,13 @@ func (b *llamaBackend) Models(ctx context.Context) ([]Model, error) {
 // Chat streams one completion, with the fields llama.cpp adds to the request:
 // a reasoning format it can parse back out, and the template arguments that
 // carry thinking settings.
-func (b *llamaBackend) Chat(ctx context.Context, req ChatRequest, on func(Event) error) (Result, error) {
+func (b *llamaBackend) Chat(ctx context.Context, req llm.ChatRequest, on func(llm.Event) error) (llm.Result, error) {
 	body, err := buildLlamaBody(req)
 	if err != nil {
-		return Result{}, buildError(err)
+		return llm.Result{}, llm.BuildError(err)
 	}
-	res, err := b.c.stream(ctx, chatPath, body, nil, req.Model, newStreamState(), on)
-	return res, markOverflow(err, llamaOverflow)
+	res, err := b.c.Stream(ctx, chatPath, body, nil, req.Model, newStreamState(), on)
+	return res, llm.MarkOverflow(err, llamaOverflow)
 }
 
 // AnswerNow has nothing to ask: llama.cpp cannot end a reply's thinking.
@@ -218,8 +228,8 @@ func modelURL(base, path, model string, autoload bool) string {
 
 // fromPropsBody reduces one /props response, scoped or not, to the fields the
 // harness reads.
-func fromPropsBody(body propsBody, features Features) Props {
-	p := Props{
+func fromPropsBody(body propsBody, features llm.Features) llm.Props {
+	p := llm.Props{
 		Model:      deref(body.ModelAlias),
 		TotalSlots: deref(body.TotalSlots),
 		Build:      deref(body.BuildInfo),
@@ -230,7 +240,7 @@ func fromPropsBody(body propsBody, features Features) Props {
 		p.NCtx = deref(body.DefaultGenerationSettings.NCtx)
 	}
 	if body.ChatTemplateCaps != nil {
-		p.Caps = Caps{
+		p.Caps = llm.Caps{
 			Known:             true,
 			ToolCalls:         body.ChatTemplateCaps["supports_tool_calls"],
 			ParallelToolCalls: body.ChatTemplateCaps["supports_parallel_tool_calls"],
@@ -267,18 +277,18 @@ func ctxFromArgs(args []string) int {
 // budget is the fallback for a template that cannot take a named effort
 // level. High and xhigh are both -1, which llama.cpp reads as unbounded:
 // there is nothing above unbounded left to ask such a template for.
-var budget = map[Effort]int{
-	EffortLow: 2048, EffortMedium: 8192, EffortHigh: -1, EffortXHigh: -1,
+var budget = map[llm.Effort]int{
+	llm.EffortLow: 2048, llm.EffortMedium: 8192, llm.EffortHigh: -1, llm.EffortXHigh: -1,
 }
 
 // applyEffort writes the thinking fields. Omitting the field and setting it
 // to a level the template did not ask for are different requests. A template
 // that knows none of the three names refuses the request rather than guessing,
 // which is the model server's answer to give.
-func applyEffort(body, kwargs map[string]any, e Effort, caps Caps) {
+func applyEffort(body, kwargs map[string]any, e llm.Effort, caps llm.Caps) {
 	switch {
-	case e == EffortAuto:
-	case e == EffortOff:
+	case e == llm.EffortAuto:
+	case e == llm.EffortOff:
 		body["reasoning_budget"] = 0
 		kwargs["enable_thinking"] = false
 	case caps.Known && caps.ReasoningEffort:
@@ -293,7 +303,7 @@ func applyEffort(body, kwargs map[string]any, e Effort, caps Caps) {
 // applyPreserve names the kwarg that keeps earlier thinking in the prompt. It
 // is sent only where the capability says the template acts on it, which is the
 // only case where the value changes anything.
-func applyPreserve(kwargs map[string]any, preserve bool, caps Caps) {
+func applyPreserve(kwargs map[string]any, preserve bool, caps llm.Caps) {
 	if caps.Known && caps.PreserveReasoning {
 		kwargs["preserve_reasoning"] = preserve
 	}
@@ -301,7 +311,7 @@ func applyPreserve(kwargs map[string]any, preserve bool, caps Caps) {
 
 // buildLlamaBody renders the wire request. It is a map because the field set
 // is conditional, and a map also marshals with sorted keys for the tests.
-func buildLlamaBody(req ChatRequest) ([]byte, error) {
+func buildLlamaBody(req llm.ChatRequest) ([]byte, error) {
 	body := baseBody(req)
 	body["reasoning_format"] = "deepseek"
 	// top_k and repeat_penalty are this server's, and the OpenAI API defines

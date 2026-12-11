@@ -807,6 +807,12 @@ export class MockApi implements HarnessApi {
       agents: this.agents.map((a) => ({ ...a })),
       projects: this.config.projects.map((p) => ({ path: p, name: baseName(p) })),
       models: probe.models.map((m) => ({ ...m })),
+      protocols: [
+        { name: "llamacpp", label: "llama.cpp", hint: "A llama.cpp server, one model or a router.", default: true },
+        { name: "basalt", label: "Basalt", hint: "A Basalt local inference server.", default: false },
+        { name: "chat", label: "Chat", hint: "Any OpenAI-compatible chat completions endpoint.", default: false },
+        { name: "responses", label: "Responses", hint: "The OpenAI Responses API.", default: false },
+      ],
     };
   }
 
@@ -839,9 +845,9 @@ export class MockApi implements HarnessApi {
       return { ...empty, mode: "unknown", detectError: "Nothing answered at that address", detectKind: "unreachable" };
     }
     if (at.url.startsWith("https://") && !at.key) {
-      return { ...empty, mode: "openai", modelsError: "The key was rejected", modelsKind: "auth" };
+      return { ...empty, mode: "list", modelsError: "The key was rejected", modelsKind: "auth" };
     }
-    return { ...empty, mode: at.url.startsWith("https://") ? "openai" : "router", models: held.map((m) => ({ ...m })) };
+    return { ...empty, mode: at.url.startsWith("https://") ? "list" : "router", models: held.map((m) => ({ ...m })) };
   }
 
   async listAgents(): Promise<Agent[]> {

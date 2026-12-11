@@ -1,10 +1,12 @@
-package llm
+package backend
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/jesdga95/quecto-harness/internal/llm"
 )
 
 // responsesBackend speaks the OpenAI responses endpoint. It lists models the
@@ -16,49 +18,59 @@ import (
 // No probe resolves to this backend. An address serving it also serves the
 // chat endpoint and the same model list, so which of the two the harness
 // should use is a choice, not a discovery.
-type responsesBackend struct{ c *Client }
+func init() {
+	llm.Register(llm.Spec{
+		Name: "responses", Label: "Responses", Hint: "The OpenAI Responses API.", Order: 40,
+		New: func(c *llm.Client) llm.Backend { return &responsesBackend{c: c} },
+	})
+}
+
+// responsesPath is the endpoint OpenAI moved generation to.
+const responsesPath = "/v1/responses"
+
+type responsesBackend struct{ c *llm.Client }
 
 // Detect reports the protocol it was told to speak. The model list is the
 // only thing to ask for, and it says nothing about which endpoint generates.
-func (b *responsesBackend) Detect(ctx context.Context) (Info, error) {
+func (b *responsesBackend) Detect(ctx context.Context) (llm.Info, error) {
 	models, err := b.Models(ctx)
 	if err != nil {
-		return Info{Mode: ModeUnknown}, err
+		return llm.Info{Mode: llm.ModeUnknown}, err
 	}
-	info := Info{Mode: ModeResponses}
+	info := llm.Info{Mode: llm.ModeList}
 	if len(models) == 1 {
 		info.Model, info.NCtx = models[0].ID, models[0].CtxHint
 	}
 	return info, nil
 }
 
-func (b *responsesBackend) Models(ctx context.Context) ([]Model, error) {
+func (b *responsesBackend) Models(ctx context.Context) ([]llm.Model, error) {
 	return listOpenAIModels(ctx, b.c)
 }
 
 // Prepare has nothing to start, so it reports what the model list says and
 // returns.
-func (b *responsesBackend) Prepare(ctx context.Context, model string) (Ready, error) {
+func (b *responsesBackend) Prepare(ctx context.Context, model string) (llm.Ready, error) {
 	p, err := b.Props(ctx, model)
 	if err != nil {
-		return Ready{}, err
+		return llm.Ready{}, err
 	}
-	return ready(p, "models"), nil
+	return p.Ready("models"), nil
 }
 
-func (b *responsesBackend) Props(ctx context.Context, model string) (Props, error) {
+func (b *responsesBackend) Props(ctx context.Context, model string) (llm.Props, error) {
 	return openAIProps(ctx, b.c, model)
 }
 
 // Chat streams one turn. The reply is decoded by responsesState, since the
 // frames this endpoint sends are named events rather than completion chunks.
-func (b *responsesBackend) Chat(ctx context.Context, req ChatRequest, on func(Event) error) (Result, error) {
+func (b *responsesBackend) Chat(ctx context.Context, req llm.ChatRequest, on func(llm.Event) error) (llm.Result, error) {
 	body, err := buildResponsesBody(req)
 	if err != nil {
-		return Result{}, buildError(err)
+		return llm.Result{}, llm.BuildError(err)
 	}
-	res, err := b.c.stream(ctx, responsesPath, body, nil, req.Model, newResponsesState(), on)
-	return res, markOverflow(err, openAIOverflow)
+	res, err := b.c.Stream(ctx, responsesPath, body, nil, req.Model, newResponsesState(), on)
+	return res, llm.MarkOverflow(err, openAIOverflow)
 }
 
 // buildResponsesBody renders the wire request. Thinking travels as an effort
@@ -73,7 +85,7 @@ func (b *responsesBackend) Chat(ctx context.Context, req ChatRequest, on func(Ev
 //
 // The turn is never stored: store is false and every item is sent again each
 // time, so the harness holds the conversation and the endpoint holds nothing.
-func buildResponsesBody(req ChatRequest) ([]byte, error) {
+func buildResponsesBody(req llm.ChatRequest) ([]byte, error) {
 	instructions, input := toResponsesInput(req.Messages)
 	body := map[string]any{
 		"model":  req.Model,
@@ -100,8 +112,8 @@ func buildResponsesBody(req ChatRequest) ([]byte, error) {
 		body["top_p"] = *req.TopP
 	}
 	switch req.Effort {
-	case EffortAuto:
-	case EffortOff:
+	case llm.EffortAuto:
+	case llm.EffortOff:
 		body["reasoning"] = map[string]any{"effort": "none"}
 	default:
 		body["reasoning"] = map[string]any{"effort": string(req.Effort), "summary": "auto"}
@@ -111,7 +123,7 @@ func buildResponsesBody(req ChatRequest) ([]byte, error) {
 
 // toResponsesTools flattens a tool. This endpoint puts the name and the
 // schema on the tool itself rather than inside a function object.
-func toResponsesTools(tools []Tool) []map[string]any {
+func toResponsesTools(tools []llm.Tool) []map[string]any {
 	out := make([]map[string]any, 0, len(tools))
 	for _, t := range tools {
 		out = append(out, map[string]any{
@@ -131,7 +143,7 @@ func toResponsesTools(tools []Tool) []map[string]any {
 // A call and its result are items in their own right rather than parts of an
 // assistant and a tool message, so an assistant turn that both spoke and
 // called becomes two items.
-func toResponsesInput(msgs []Message) (string, []map[string]any) {
+func toResponsesInput(msgs []llm.Message) (string, []map[string]any) {
 	var instructions strings.Builder
 	items := make([]map[string]any, 0, len(msgs))
 	for _, m := range msgs {
@@ -173,7 +185,7 @@ func toResponsesInput(msgs []Message) (string, []map[string]any) {
 // the same parts as a message does. The part types are this endpoint's own:
 // text, image_url, file and video_url are input_text, input_image, input_file
 // and input_video here.
-func userContent(m Message) any {
+func userContent(m llm.Message) any {
 	if len(m.Parts) == 0 {
 		return m.Content
 	}
@@ -203,22 +215,22 @@ func userContent(m Message) any {
 // byItem carrying the first to the second, so a stream and its summary
 // describing the same call produce one call rather than two.
 type responsesState struct {
-	res       Result
+	res       llm.Result
 	content   strings.Builder
 	reasoning strings.Builder
 	acc       map[string]*partial
 	byItem    map[string]string
 	order     []string
-	fail      *Error
+	fail      *llm.Error
 }
 
 func newResponsesState() *responsesState {
 	return &responsesState{acc: map[string]*partial{}, byItem: map[string]string{}}
 }
 
-func (s *responsesState) drop() { s.res.Dropped++ }
+func (s *responsesState) Drop() { s.res.Dropped++ }
 
-func (s *responsesState) failure() error {
+func (s *responsesState) Failure() error {
 	if s.fail == nil {
 		return nil
 	}
@@ -279,11 +291,11 @@ type responsesUsage struct {
 	TotalTokens  *int `json:"total_tokens"`
 }
 
-func (u *responsesUsage) toUsage() *Usage {
+func (u *responsesUsage) toUsage() *llm.Usage {
 	if u == nil {
 		return nil
 	}
-	out := &Usage{
+	out := &llm.Usage{
 		PromptTokens:     deref(u.InputTokens),
 		CompletionTokens: deref(u.OutputTokens),
 		TotalTokens:      deref(u.TotalTokens),
@@ -294,28 +306,28 @@ func (u *responsesUsage) toUsage() *Usage {
 	return out
 }
 
-// dispatch decodes one named frame. The endpoint closes the stream with a
+// udispatch decodes one named frame. The endpoint closes the stream with a
 // completed, failed or incomplete response rather than with a sentinel, so
 // there is no [DONE] to wait for.
-func (s *responsesState) dispatch(payload []byte, on func(Event) error) (bool, error) {
+func (s *responsesState) Dispatch(payload []byte, on func(llm.Event) error) (bool, error) {
 	text := strings.TrimSpace(string(payload))
 	if text == "[DONE]" {
 		return true, nil
 	}
 	if !strings.HasPrefix(text, "{") {
-		s.drop()
+		s.Drop()
 		return false, nil
 	}
 	var e responseEvent
 	if err := json.Unmarshal([]byte(text), &e); err != nil {
-		s.drop()
+		s.Drop()
 		return false, nil
 	}
 	s.res.Chunks++
 	return s.apply(&e, on)
 }
 
-func (s *responsesState) apply(e *responseEvent, on func(Event) error) (bool, error) {
+func (s *responsesState) apply(e *responseEvent, on func(llm.Event) error) (bool, error) {
 	switch e.Type {
 	case "response.output_text.delta":
 		t := deref(e.Delta)
@@ -323,7 +335,7 @@ func (s *responsesState) apply(e *responseEvent, on func(Event) error) (bool, er
 			return false, nil
 		}
 		s.content.WriteString(t)
-		return false, emit(on, Event{Kind: EventContent, Text: t})
+		return false, emit(on, llm.Event{Kind: llm.EventContent, Text: t})
 
 	// Thinking arrives only as a summary, and only when the account may see
 	// one. It is treated as the reasoning of the turn, which is what it is.
@@ -333,7 +345,7 @@ func (s *responsesState) apply(e *responseEvent, on func(Event) error) (bool, er
 			return false, nil
 		}
 		s.reasoning.WriteString(t)
-		return false, emit(on, Event{Kind: EventReasoning, Text: t})
+		return false, emit(on, llm.Event{Kind: llm.EventReasoning, Text: t})
 
 	case "response.output_item.added", "response.output_item.done":
 		if e.Item == nil || deref(e.Item.Type) != "function_call" {
@@ -353,7 +365,7 @@ func (s *responsesState) apply(e *responseEvent, on func(Event) error) (bool, er
 		key, p := s.open(deref(e.ItemID), "", "")
 		args := deref(e.Delta)
 		p.args.WriteString(args)
-		return false, emit(on, Event{Kind: EventToolCall, Index: s.indexOf(key),
+		return false, emit(on, llm.Event{Kind: llm.EventToolCall, Index: s.indexOf(key),
 			ID: p.id.String(), Name: p.name.String(), Arguments: args})
 
 	case "response.completed", "response.incomplete":
@@ -364,7 +376,7 @@ func (s *responsesState) apply(e *responseEvent, on func(Event) error) (bool, er
 		if e.Response != nil && e.Response.Error != nil {
 			msg = deref(e.Response.Error.Message)
 		}
-		s.fail = &Error{Kind: KindUpstream, Op: "chat",
+		s.fail = &llm.Error{Kind: llm.KindUpstream, Op: "chat",
 			Message: "The model server failed: " + fallback(msg, "no reason given")}
 		return true, nil
 	}
@@ -373,7 +385,7 @@ func (s *responsesState) apply(e *responseEvent, on func(Event) error) (bool, er
 
 // finish reads the closing frame: the usage of the turn, why it stopped, and
 // any item the deltas did not carry.
-func (s *responsesState) finish(r *responseObject, on func(Event) error) error {
+func (s *responsesState) finish(r *responseObject, on func(llm.Event) error) error {
 	if r == nil {
 		return nil
 	}
@@ -389,31 +401,34 @@ func (s *responsesState) finish(r *responseObject, on func(Event) error) error {
 		}
 	}
 	// A turn that stopped short says so on the response rather than on a
-	// choice, and a reason of its own means the same as a chat finish reason.
-	reason := "stop"
+	// choice, and the endpoint's name for running out of room is the limit's.
+	reason := llm.FinishStop
 	if len(s.acc) > 0 {
-		reason = "tool_calls"
+		reason = llm.FinishToolCalls
 	}
 	if r.IncompleteDetails != nil && deref(r.IncompleteDetails.Reason) != "" {
 		reason = deref(r.IncompleteDetails.Reason)
+		if reason == "max_output_tokens" {
+			reason = llm.FinishLength
+		}
 	}
 	s.res.FinishReason = reason
-	if err := emit(on, Event{Kind: EventFinish, FinishReason: reason}); err != nil {
+	if err := emit(on, llm.Event{Kind: llm.EventFinish, FinishReason: reason}); err != nil {
 		return err
 	}
 	if u := r.Usage.toUsage(); u != nil {
 		s.res.Usage = u
-		return emit(on, Event{Kind: EventUsage, Usage: u})
+		return emit(on, llm.Event{Kind: llm.EventUsage, Usage: u})
 	}
 	return nil
 }
 
-// whole reads a reply from a server that ignored stream:true, which is one
+// uwhole reads a reply from a server that ignored stream:true, which is one
 // response object holding every item at once.
-func (s *responsesState) whole(raw []byte, on func(Event) error) error {
+func (s *responsesState) Whole(raw []byte, on func(llm.Event) error) error {
 	var r responseObject
 	if err := json.Unmarshal(raw, &r); err != nil {
-		s.drop()
+		s.Drop()
 		return nil
 	}
 	s.res.Chunks++
@@ -421,7 +436,7 @@ func (s *responsesState) whole(raw []byte, on func(Event) error) error {
 		for _, c := range o.Content {
 			if deref(c.Type) == "output_text" && deref(c.Text) != "" {
 				s.content.WriteString(deref(c.Text))
-				if err := emit(on, Event{Kind: EventContent, Text: deref(c.Text)}); err != nil {
+				if err := emit(on, llm.Event{Kind: llm.EventContent, Text: deref(c.Text)}); err != nil {
 					return err
 				}
 			}
@@ -480,7 +495,7 @@ func (s *responsesState) indexOf(itemID string) int {
 	return 0
 }
 
-func (s *responsesState) result() Result {
+func (s *responsesState) Result() llm.Result {
 	res := s.res
 	res.Content, res.Reasoning = s.content.String(), s.reasoning.String()
 	res.ToolCalls = nil
@@ -495,9 +510,9 @@ func (s *responsesState) result() Result {
 		if id == "" {
 			id = fmt.Sprintf("call_%d", i)
 		}
-		res.ToolCalls = append(res.ToolCalls, ToolCall{
+		res.ToolCalls = append(res.ToolCalls, llm.ToolCall{
 			ID: id, Type: "function",
-			Function: FunctionCall{Name: name, Arguments: p.args.String()},
+			Function: llm.FunctionCall{Name: name, Arguments: p.args.String()},
 		})
 	}
 	return res

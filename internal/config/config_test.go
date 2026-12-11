@@ -64,7 +64,7 @@ func TestResolveClamps(t *testing.T) {
 		{"port", File{Listen: ptr("127.0.0.1:0")}, func(c Config) bool { return c.Listen == d.Listen }, "listen"},
 		{"url", oneAgent(FileAgent{URL: ptr("ftp://x")}), func(c Config) bool { return c.Agents[0].URL == "" }, "address"},
 		{"effort", oneAgent(FileAgent{Effort: ptr("extreme")}), func(c Config) bool { return c.Agents[0].Effort == EffortMedium }, "effort"},
-		{"protocol", oneAgent(FileAgent{Protocol: ptr("grpc")}), func(c Config) bool { return c.Agents[0].Protocol == ProtocolLlama }, "protocol"},
+		{"protocol", oneAgent(FileAgent{Protocol: ptr("grpc")}), func(c Config) bool { return c.Agents[0].Protocol == Protocol("llamacpp") }, "protocol"},
 		{"compact", File{CompactAt: ptr(1.5)}, func(c Config) bool { return c.CompactAt == 0.8 }, "compact_at"},
 		{"shell", File{Shell: ptr("sh")}, func(c Config) bool { return c.Shell == "/bin/sh" }, "shell"},
 		{"timeout", File{CommandTimeoutS: ptr(99999)}, func(c Config) bool { return c.CommandTimeout == 120*time.Second }, "command_timeout_s"},
@@ -268,7 +268,7 @@ func TestConfigFileRoundTrip(t *testing.T) {
 	in.Projects = []string{"/tmp/x"}
 	in.Agents = []Agent{{
 		ID: "agt_aaaaaaaaaaaaaaaa", Name: "Local", Enabled: true, URL: "http://127.0.0.1:8080",
-		Key: "sk-secret", Protocol: ProtocolResponses, Model: "Alpha-12B", Effort: EffortAuto,
+		Key: "sk-secret", Protocol: Protocol("responses"), Model: "Alpha-12B", Effort: EffortAuto,
 		PreserveReasoning: false, Concurrency: 4, Instructions: "Review Go, do not write it.",
 	}}
 	in.AgentID = "agt_aaaaaaaaaaaaaaaa"

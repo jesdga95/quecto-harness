@@ -1,4 +1,4 @@
-package llm
+package backend
 
 import (
 	"bufio"
@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"sync/atomic"
 	"testing"
+
+	. "github.com/jesdga95/quecto-harness/internal/llm"
 )
 
 // A server that closes a kept-alive connection when the next request arrives
@@ -46,7 +48,7 @@ func TestARequestOnAClosedConnectionIsSentAgain(t *testing.T) {
 		}
 	}()
 
-	c := New("http://"+ln.Addr().String(), "", ProtocolChat)
+	c := New("http://"+ln.Addr().String(), "", protocolChat)
 	for i := 0; i < 3; i++ {
 		res, err := c.Chat(context.Background(), ChatRequest{Model: "m", Messages: []Message{{Role: "user", Content: "x"}}}, nil)
 		if err != nil {

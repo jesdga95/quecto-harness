@@ -1,4 +1,4 @@
-package llm
+package backend
 
 import (
 	"context"
@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	. "github.com/jesdga95/quecto-harness/internal/llm"
 )
 
 func TestBasaltFeatures(t *testing.T) {
@@ -16,7 +18,7 @@ func TestBasaltFeatures(t *testing.T) {
 		writeFixture(t, w, "props-basalt.json")
 	}))
 	defer srv.Close()
-	c := New(srv.URL, "", ProtocolBasalt)
+	c := New(srv.URL, "", protocolBasalt)
 	info, err := c.Detect(context.Background())
 	if err != nil {
 		t.Fatalf("detect: %v", err)
@@ -47,7 +49,7 @@ func TestBasaltWithoutVideo(t *testing.T) {
 		writeFixture(t, w, "props-basalt-novideo.json")
 	}))
 	defer srv.Close()
-	p, err := New(srv.URL, "", ProtocolBasalt).Props(context.Background(), "DeepSeek V4.1 Flash")
+	p, err := New(srv.URL, "", protocolBasalt).Props(context.Background(), "DeepSeek V4.1 Flash")
 	if err != nil {
 		t.Fatalf("props: %v", err)
 	}
@@ -63,7 +65,7 @@ func TestLlamaCppIgnoresTheBasaltKey(t *testing.T) {
 		writeFixture(t, w, "props-basalt.json")
 	}))
 	defer srv.Close()
-	c := New(srv.URL, "", ProtocolLlama)
+	c := New(srv.URL, "", protocolLlama)
 	p, err := c.Props(context.Background(), "Qwen 3.8 FN")
 	if err != nil {
 		t.Fatalf("props: %v", err)
@@ -97,7 +99,7 @@ func TestOnlyBasaltIsSentSessionAndRequestID(t *testing.T) {
 	req := ChatRequest{Model: "m", Messages: []Message{{Role: "user", Content: "hi"}},
 		Session: "sess_1", RequestID: "qh-abc"}
 
-	if _, err := New(srv.URL, "", ProtocolLlama).Chat(context.Background(), req, nil); err != nil {
+	if _, err := New(srv.URL, "", protocolLlama).Chat(context.Background(), req, nil); err != nil {
 		t.Fatalf("chat: %v", err)
 	}
 	if hdr.Get("X-Session-Id") != "" || hdr.Get("X-Client-Request-Id") != "" {
@@ -105,7 +107,7 @@ func TestOnlyBasaltIsSentSessionAndRequestID(t *testing.T) {
 	}
 	llama := body
 
-	if _, err := New(srv.URL, "", ProtocolBasalt).Chat(context.Background(), req, nil); err != nil {
+	if _, err := New(srv.URL, "", protocolBasalt).Chat(context.Background(), req, nil); err != nil {
 		t.Fatalf("chat: %v", err)
 	}
 	if hdr.Get("X-Session-Id") != "sess_1" || hdr.Get("X-Client-Request-Id") != "qh-abc" {
@@ -163,7 +165,7 @@ func TestAnswerNow(t *testing.T) {
 			w.WriteHeader(tc.status)
 			fmt.Fprint(w, tc.body)
 		}))
-		took, err := New(srv.URL, "key", ProtocolBasalt).AnswerNow(context.Background(), "qh-1")
+		took, err := New(srv.URL, "key", protocolBasalt).AnswerNow(context.Background(), "qh-1")
 		srv.Close()
 		if took != tc.took || (err != nil) != tc.fails {
 			t.Errorf("%d: took %v err %v", tc.status, took, err)
@@ -187,7 +189,7 @@ func TestLogprobsAreIgnored(t *testing.T) {
 		fmt.Fprint(w, stream)
 	}))
 	defer srv.Close()
-	res, err := New(srv.URL, "", ProtocolBasalt).Chat(context.Background(),
+	res, err := New(srv.URL, "", protocolBasalt).Chat(context.Background(),
 		ChatRequest{Model: "m", Messages: []Message{{Role: "user", Content: "x"}}}, nil)
 	if err != nil {
 		t.Fatalf("chat: %v", err)

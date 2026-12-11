@@ -255,9 +255,27 @@ func (s *Server) getState(w http.ResponseWriter, r *http.Request) {
 		"models":       toModelJSON(models),
 		"models_error": errText(modelsErr),
 		"models_kind":  string(llm.Kind(modelsErr)),
+		"protocols":    toProtocolsJSON(),
 		"os":           runtime.GOOS,
 		"version":      s.version,
 	})
+}
+
+// protocolJSON is one protocol an agent can speak, as the settings offer it.
+type protocolJSON struct {
+	Name    string `json:"name"`
+	Label   string `json:"label"`
+	Hint    string `json:"hint"`
+	Default bool   `json:"default,omitempty"`
+}
+
+func toProtocolsJSON() []protocolJSON {
+	def := llm.DefaultProtocol()
+	out := []protocolJSON{}
+	for _, s := range llm.Protocols() {
+		out = append(out, protocolJSON{Name: string(s.Name), Label: s.Label, Hint: s.Hint, Default: s.Name == def})
+	}
+	return out
 }
 
 // getModels lists what the active agent's address holds. It is read on every

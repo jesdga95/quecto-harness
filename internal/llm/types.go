@@ -110,8 +110,7 @@ type FunctionSpec struct {
 
 // Effort is the thinking level. Auto and off are the harness's own; low,
 // medium and high are the names chat templates agree on, and xhigh is the
-// level above them the responses endpoint takes. It becomes request fields in
-// applyEffort and has no other meaning.
+// level above them. Each backend turns it into fields of its own request.
 type Effort string
 
 const (
@@ -122,9 +121,8 @@ const (
 	EffortLow    Effort = "low"
 	EffortMedium Effort = "medium"
 	EffortHigh   Effort = "high"
-	// XHigh is above high, and only the responses endpoint defines it. A
-	// server that does not take the name refuses the request, which is the
-	// model server's answer to give.
+	// XHigh is above high. A server that does not take the name refuses the
+	// request, which is the model server's answer to give.
 	EffortXHigh Effort = "xhigh"
 )
 
@@ -147,13 +145,11 @@ type ChatRequest struct {
 	// PreserveReasoning asks the template to keep thinking from earlier turns
 	// in the prompt rather than dropping it.
 	PreserveReasoning bool
-	// Temperature, TopP and Seed are sampling fields the chat API defines. A
-	// nil field is left out of the body, so the server's own default stands.
-	Temperature *float64
-	TopP        *float64
-	Seed        *int
-	// TopK and RepeatPenalty are llama.cpp's names for two more. Only the
-	// backend that defines them sends them.
+	// Sampling. A nil field is left out of the body, so the server's own
+	// default stands, and a backend whose protocol has no such field drops it.
+	Temperature   *float64
+	TopP          *float64
+	Seed          *int
 	TopK          *int
 	RepeatPenalty *float64
 	Caps          Caps
@@ -182,41 +178,4 @@ type Timings struct {
 	PredictedN         int
 	PredictedPerSecond float64
 	CacheN             int
-}
-
-// baseBody is the request every server takes: the fields the OpenAI chat API
-// defines and nothing else. Each backend adds what its own protocol wants. It
-// is a map because the field set is conditional, and a map also marshals with
-// sorted keys for the tests.
-func baseBody(req ChatRequest) map[string]any {
-	body := map[string]any{
-		"model":          req.Model,
-		"messages":       req.Messages,
-		"tool_choice":    "auto",
-		"stream":         true,
-		"stream_options": map[string]any{"include_usage": true},
-	}
-	if len(req.Tools) > 0 {
-		body["tools"] = req.Tools
-	}
-	if req.MaxTokens > 0 {
-		body["max_tokens"] = req.MaxTokens
-	}
-	if req.Temperature != nil {
-		body["temperature"] = *req.Temperature
-	}
-	if req.TopP != nil {
-		body["top_p"] = *req.TopP
-	}
-	if req.Seed != nil {
-		body["seed"] = *req.Seed
-	}
-	return body
-}
-
-// buildError reports a request that could not be rendered, which is a bug
-// here rather than anything the server did.
-func buildError(err error) *Error {
-	return &Error{Kind: KindBadRequest, Op: "chat", err: err,
-		Message: "Build the request: " + err.Error()}
 }

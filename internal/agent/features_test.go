@@ -23,7 +23,7 @@ func (h *harness) basalt(t *testing.T, key string) {
 	h.replay.mu.Lock()
 	h.replay.Basalt = key
 	h.replay.mu.Unlock()
-	h.setAgent(t, func(a *config.Agent) { a.Protocol = config.ProtocolBasalt })
+	h.setAgent(t, func(a *config.Agent) { a.Protocol = config.Protocol("basalt") })
 }
 
 func writeFile(t *testing.T, name string, data []byte) string {

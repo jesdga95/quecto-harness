@@ -22,6 +22,7 @@ import type {
   Probe,
   Process,
   Protocol,
+  ProtocolInfo,
   Project,
   ProjectFile,
   ProjectDir,
@@ -91,6 +92,7 @@ export const app = $state({
   backToSettings: "",
   projects: [] as Project[],
   models: [] as Model[],
+  protocols: [] as ProtocolInfo[],
   sessions: {} as Record<string, Session[]>,
   projectPath: "",
   sessionId: "",
@@ -256,6 +258,11 @@ function fail(err: unknown): void {
   app.status = "idle";
 }
 
+/** The protocol a new agent starts with, as the server marks it. */
+export function defaultProtocol(): Protocol {
+  return (app.protocols.find((p) => p.default) ?? app.protocols[0])?.name ?? "";
+}
+
 /** Reads the harness and copies what it said over the local copy. Three things
     need it: starting up, saving an agent, and choosing one. */
 export async function refreshState(): Promise<boolean> {
@@ -272,6 +279,7 @@ export async function refreshState(): Promise<boolean> {
   app.agents = state.agents;
   app.projects = state.projects;
   app.models = state.models;
+  app.protocols = state.protocols;
   return true;
 }
 

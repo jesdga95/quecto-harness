@@ -183,34 +183,6 @@ export function probeMessage(probe: {
   return "That address answered with no model list. Type the model id.";
 }
 
-export function protocolLabel(protocol: string): string {
-  switch (protocol) {
-    case "chat":
-      return "Chat";
-    case "responses":
-      return "Responses";
-    case "basalt":
-      return "Basalt";
-    default:
-      return "llama.cpp";
-  }
-}
-
-/** What choosing one protocol over another means, since an address will often
-    answer more than one and nothing can ask it which to use. */
-export function protocolHint(protocol: string): string {
-  switch (protocol) {
-    case "chat":
-      return "Any OpenAI-compatible chat completions endpoint.";
-    case "responses":
-      return "The OpenAI Responses API.";
-    case "basalt":
-      return "A Basalt local inference server.";
-    default:
-      return "A llama.cpp server, one model or a router.";
-  }
-}
-
 /** The written name of a search provider. */
 export function searchProviderLabel(name: string): string {
   switch (name) {

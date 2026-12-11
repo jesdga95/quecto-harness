@@ -33,6 +33,7 @@ import type {
   ReportNotice,
   Sent,
   Protocol,
+  ProtocolInfo,
   SearchConfig,
   SearchPatch,
   SearchProbe,
@@ -175,6 +176,14 @@ interface WireState {
   detect_kind?: string;
   models_kind?: string;
   models_error?: string;
+  protocols?: WireProtocol[];
+}
+
+interface WireProtocol {
+  name?: string;
+  label?: string;
+  hint?: string;
+  default?: boolean;
 }
 
 interface WireSummary {
@@ -397,7 +406,6 @@ const STATUSES: ModelStatus[] = [
   "downloading",
 ];
 const EFFORTS: Effort[] = ["auto", "off", "low", "medium", "high", "xhigh"];
-const PROTOCOLS: Protocol[] = ["llamacpp", "basalt", "chat", "responses"];
 const PERM_MODES: PermMode[] = ["ask", "allowlist", "full"];
 const TOOLSETS: Toolset[] = ["full", "minimal", "readonly", "custom"];
 
@@ -480,10 +488,18 @@ function toEffort(value: string | undefined): Effort {
   return EFFORTS.find((e) => e === value) ?? "medium";
 }
 
-// An unreadable protocol reads as llama.cpp, which is the one the harness
-// was built for and the one whose probe fails loudly against anything else.
+// The server validates the name, so whatever it stored is passed on.
 function toProtocol(value: string | undefined): Protocol {
-  return PROTOCOLS.find((p) => p === value) ?? "llamacpp";
+  return value ?? "";
+}
+
+function toProtocols(wire: WireProtocol[]): ProtocolInfo[] {
+  return wire.map((p) => ({
+    name: p.name ?? "",
+    label: p.label ?? p.name ?? "",
+    hint: p.hint ?? "",
+    default: p.default ?? false,
+  }));
 }
 
 // An unreadable policy reads as ask.
@@ -1537,7 +1553,7 @@ function toMode(mode: string | undefined): ServerMode {
   switch (mode) {
     case "router":
     case "single":
-    case "openai":
+    case "list":
       return mode;
     default:
       return "unknown";
@@ -1559,6 +1575,7 @@ class HttpApi implements HarnessApi {
       agents: (wire.agents ?? []).map(toAgent),
       projects: toProjects(projectPaths),
       models: (wire.models ?? []).map(toModel),
+      protocols: toProtocols(wire.protocols ?? []),
     };
   }
 

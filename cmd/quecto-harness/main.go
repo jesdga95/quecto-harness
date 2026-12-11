@@ -24,6 +24,8 @@ import (
 	"github.com/jesdga95/quecto-harness/internal/agent"
 	"github.com/jesdga95/quecto-harness/internal/config"
 	"github.com/jesdga95/quecto-harness/internal/llm"
+	// Each protocol registers itself with llm when this package loads.
+	_ "github.com/jesdga95/quecto-harness/internal/llm/backend"
 	"github.com/jesdga95/quecto-harness/internal/mcp"
 	"github.com/jesdga95/quecto-harness/internal/perms"
 	"github.com/jesdga95/quecto-harness/internal/routines"

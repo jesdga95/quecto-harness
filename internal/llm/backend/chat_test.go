@@ -1,4 +1,4 @@
-package llm
+package backend
 
 import (
 	"bufio"
@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	. "github.com/jesdga95/quecto-harness/internal/llm"
 )
 
 // openAIServer answers like a server that speaks the OpenAI API and nothing
@@ -39,11 +41,11 @@ func openAIServer(t *testing.T, sent *[]byte) *httptest.Server {
 func TestProbeFallsBackToOpenAI(t *testing.T) {
 	srv := openAIServer(t, nil)
 	defer srv.Close()
-	info, err := New(srv.URL, "", ProtocolChat).Detect(context.Background())
+	info, err := New(srv.URL, "", protocolChat).Detect(context.Background())
 	if err != nil {
 		t.Fatalf("detect: %v", err)
 	}
-	if info.Mode != ModeOpenAI {
+	if info.Mode != ModeList {
 		t.Fatalf("mode = %q, a server with no properties endpoint is OpenAI-compatible", info.Mode)
 	}
 	if info.Model != "Delta3.8-27B" || info.NCtx != 240000 {
@@ -56,7 +58,7 @@ func TestProbeKeepsARefusedToken(t *testing.T) {
 		http.Error(w, `{"error":{"message":"no key"}}`, http.StatusUnauthorized)
 	}))
 	defer srv.Close()
-	_, err := New(srv.URL, "", ProtocolChat).Detect(context.Background())
+	_, err := New(srv.URL, "", protocolChat).Detect(context.Background())
 	if Kind(err) != KindAuth {
 		t.Fatalf("kind = %q, err = %v: a refused token names no protocol", Kind(err), err)
 	}
@@ -65,7 +67,7 @@ func TestProbeKeepsARefusedToken(t *testing.T) {
 func TestOpenAIModelsCarryTheirWindow(t *testing.T) {
 	srv := openAIServer(t, nil)
 	defer srv.Close()
-	models, err := New(srv.URL, "", ProtocolChat).Models(context.Background())
+	models, err := New(srv.URL, "", protocolChat).Models(context.Background())
 	if err != nil {
 		t.Fatalf("models: %v", err)
 	}
@@ -84,7 +86,7 @@ func TestOpenAIModelsCarryTheirWindow(t *testing.T) {
 func TestOpenAIPrepareReadsTheList(t *testing.T) {
 	srv := openAIServer(t, nil)
 	defer srv.Close()
-	r, err := New(srv.URL, "", ProtocolChat).Prepare(context.Background(), "Delta3.8-27B")
+	r, err := New(srv.URL, "", protocolChat).Prepare(context.Background(), "Delta3.8-27B")
 	if err != nil {
 		t.Fatalf("prepare: %v", err)
 	}
@@ -99,7 +101,7 @@ func TestOpenAIPrepareReadsTheList(t *testing.T) {
 func TestOpenAIPrepareUnknownModel(t *testing.T) {
 	srv := openAIServer(t, nil)
 	defer srv.Close()
-	_, err := New(srv.URL, "", ProtocolChat).Prepare(context.Background(), "Nothing-7B")
+	_, err := New(srv.URL, "", protocolChat).Prepare(context.Background(), "Nothing-7B")
 	if Kind(err) != KindNotFound {
 		t.Fatalf("kind = %q, err = %v", Kind(err), err)
 	}
@@ -147,7 +149,7 @@ func TestOpenAIChatDecodesACapturedStream(t *testing.T) {
 	var sent []byte
 	srv := openAIServer(t, &sent)
 	defer srv.Close()
-	res, err := New(srv.URL, "", ProtocolChat).Chat(context.Background(), ChatRequest{
+	res, err := New(srv.URL, "", protocolChat).Chat(context.Background(), ChatRequest{
 		Model: "Delta3.8-27B", Effort: EffortOff,
 		Messages: []Message{{Role: "user", Content: "List the files here"}},
 	}, nil)
@@ -217,14 +219,14 @@ func TestTheProtocolIsTheOneItWasGiven(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := New(srv.URL, "", ProtocolChat)
+	c := New(srv.URL, "", protocolChat)
 	ctx := context.Background()
 	info, err := c.Detect(ctx)
 	if err != nil {
 		t.Fatalf("detect: %v", err)
 	}
-	if info.Mode != ModeOpenAI {
-		t.Errorf("mode = %q, want %q even though the address answers /props", info.Mode, ModeOpenAI)
+	if info.Mode != ModeList {
+		t.Errorf("mode = %q, want %q even though the address answers /props", info.Mode, ModeList)
 	}
 	for i := 0; i < 3; i++ {
 		if _, err := c.Models(ctx); err != nil {

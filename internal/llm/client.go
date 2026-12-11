@@ -1,10 +1,7 @@
-// Package llm talks to one model server. Four protocols are spoken: a
-// llama.cpp server, in router or single-model mode, a Basalt server, an
-// OpenAI-compatible chat endpoint, and the OpenAI responses endpoint. Which one an address speaks is
-// told to the client rather than discovered, so nothing here probes to find
-// out and nothing has to be re-checked when an address changes what it is.
-// The package converts HTTP and SSE into Go values and knows nothing about
-// sessions, tools or permissions.
+// Package llm talks to one model server. It holds the types a turn is made of,
+// the HTTP and SSE transport, and the registry of protocols. Each protocol is
+// a Backend registered from its own file in package backend, and nothing here
+// names one. The package knows nothing about sessions, tools or permissions.
 package llm
 
 import (
@@ -22,20 +19,11 @@ import (
 // maxErrorBody is how much of a failing response is kept for the message.
 const maxErrorBody = 8 << 10
 
-// Every protocol serves the model list. The other two paths are the two
-// shapes of generating: the chat completion every OpenAI-compatible server
-// has, and the response OpenAI moved to.
-const (
-	modelsPath    = "/v1/models"
-	chatPath      = "/v1/chat/completions"
-	responsesPath = "/v1/responses"
-)
-
 // Client is the model server at one address: the HTTP half every backend
-// shares, and the backend that address turned out to speak. It has no global
-// timeout because a chat stream can legitimately run for minutes; deadlines
-// come from ctx. A server may hold its headers until the prompt is read, so
-// the wait for them is as long as the wait for a reply's first event.
+// shares, and the protocol that address speaks. It has no global timeout
+// because a chat stream can legitimately run for minutes; deadlines come from
+// ctx. A server may hold its headers until the prompt is read, so the wait for
+// them is as long as the wait for a reply's first event.
 type Client struct {
 	BaseURL string
 	Token   string
@@ -43,6 +31,10 @@ type Client struct {
 	// construction, because the pool keys a client on it.
 	Protocol Protocol
 	HTTP     *http.Client
+	// FirstEvent and Idle bound the silence of a reply: before it carries
+	// output, and after. Zero takes the package default.
+	FirstEvent time.Duration
+	Idle       time.Duration
 }
 
 func New(baseURL, token string, protocol Protocol) *Client {
@@ -98,34 +90,49 @@ func closedUnderneath(err error) bool {
 		errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)
 }
 
-// authorize adds the bearer token, if there is one, to any request.
+// authorize sets the credentials the protocol asks for: its own headers, or
+// the key as a bearer token. No key sends nothing.
 func (c *Client) authorize(req *http.Request) {
-	if c.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.Token)
+	if c.Token == "" {
+		return
 	}
+	if s, ok := lookup(c.Protocol); ok && s.Auth != nil {
+		s.Auth(req.Header, c.Token)
+		return
+	}
+	req.Header.Set("Authorization", "Bearer "+c.Token)
 }
 
-// getJSON performs a GET and decodes the body into v. A non-2xx status or an
-// undecodable body becomes an *Error carrying op.
-func (c *Client) getJSON(ctx context.Context, op, model, u string, v any) error {
+// Do sends one request with the protocol's credentials, repeating it once
+// when a kept-alive connection had been closed underneath it.
+func (c *Client) Do(req *http.Request) (*http.Response, error) {
+	c.authorize(req)
+	return c.send(req)
+}
+
+// GetJSON performs a GET with any extra headers and decodes the body into v.
+// A non-2xx status or an undecodable body becomes an *Error carrying op.
+func (c *Client) GetJSON(ctx context.Context, op, model, u string, header http.Header, v any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
-		return classify(op, c.BaseURL, model, 0, "", err)
+		return Classify(op, c.BaseURL, model, 0, "", err)
+	}
+	for k, vs := range header {
+		req.Header[k] = vs
 	}
 	req.Header.Set("Accept", "application/json")
-	c.authorize(req)
-	resp, err := c.send(req)
+	resp, err := c.Do(req)
 	if err != nil {
-		return classify(op, c.BaseURL, model, 0, "", err)
+		return Classify(op, c.BaseURL, model, 0, "", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody))
-		return classify(op, c.BaseURL, model, resp.StatusCode, string(body), nil)
+		return Classify(op, c.BaseURL, model, resp.StatusCode, string(body), nil)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 	if err != nil {
-		return classify(op, c.BaseURL, model, 0, "", err)
+		return Classify(op, c.BaseURL, model, 0, "", err)
 	}
 	if err := json.Unmarshal(body, v); err != nil {
 		return &Error{Kind: KindMalformed, Op: op, err: err,

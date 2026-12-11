@@ -43,7 +43,7 @@ func (b agentBody) check() error {
 		}
 	}
 	if b.Protocol != nil && !llm.ValidProtocol(*b.Protocol) {
-		return errors.New("Protocol \"" + *b.Protocol + "\" is not " + config.ProtocolNames)
+		return errors.New("Protocol \"" + *b.Protocol + "\" is not " + llm.ProtocolNames())
 	}
 	if b.Effort != nil && !llm.ValidEffort(*b.Effort) {
 		return errors.New("Effort \"" + *b.Effort + "\" is not " + config.EffortNames)
@@ -250,7 +250,7 @@ func (s *Server) probeAgent(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.Protocol != nil {
 		if !llm.ValidProtocol(*body.Protocol) {
-			writeError(w, http.StatusBadRequest, "Protocol \""+*body.Protocol+"\" is not "+config.ProtocolNames)
+			writeError(w, http.StatusBadRequest, "Protocol \""+*body.Protocol+"\" is not "+llm.ProtocolNames())
 			return
 		}
 		a.Protocol = config.Protocol(*body.Protocol)
