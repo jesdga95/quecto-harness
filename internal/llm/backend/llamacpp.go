@@ -13,7 +13,8 @@ func init() {
 	llm.Register(llm.Spec{
 		Name: "llamacpp", Label: "llama.cpp", Hint: "A llama.cpp server, one model or a router.",
 		Order: 10, Default: true,
-		New: func(c *llm.Client) llm.Backend { return &llamaBackend{c: c} },
+		Sampling: []string{llm.SampleTemperature, llm.SampleTopP, llm.SampleTopK, llm.SampleRepeatPenalty, llm.SampleSeed},
+		New:      func(c *llm.Client) llm.Backend { return &llamaBackend{c: c} },
 	})
 }
 

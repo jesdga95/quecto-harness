@@ -269,17 +269,22 @@ func (s *Server) getState(w http.ResponseWriter, r *http.Request) {
 
 // protocolJSON is one protocol an agent can speak, as the settings offer it.
 type protocolJSON struct {
-	Name    string `json:"name"`
-	Label   string `json:"label"`
-	Hint    string `json:"hint"`
-	Default bool   `json:"default,omitempty"`
+	Name     string   `json:"name"`
+	Label    string   `json:"label"`
+	Hint     string   `json:"hint"`
+	Sampling []string `json:"sampling"`
+	Default  bool     `json:"default,omitempty"`
 }
 
 func toProtocolsJSON() []protocolJSON {
 	def := llm.DefaultProtocol()
 	out := []protocolJSON{}
 	for _, s := range llm.Protocols() {
-		out = append(out, protocolJSON{Name: string(s.Name), Label: s.Label, Hint: s.Hint, Default: s.Name == def})
+		sampling := s.Sampling
+		if sampling == nil {
+			sampling = []string{}
+		}
+		out = append(out, protocolJSON{Name: string(s.Name), Label: s.Label, Hint: s.Hint, Sampling: sampling, Default: s.Name == def})
 	}
 	return out
 }

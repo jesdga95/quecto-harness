@@ -15,6 +15,9 @@
   } from "../state/app.svelte";
   import { effortChoices, effortLabel, effortNote, k } from "../format";
   const PROTOCOLS = $derived(app.protocols.map((p) => ({ value: p.name, label: p.label, hint: p.hint })));
+  // The sampling fields the agent's protocol sends. The others are not offered.
+  const sampling = $derived(app.protocols.find((p) => p.name === agent.protocol)?.sampling ?? []);
+  const takes = (field: string) => sampling.includes(field);
 
   let {
     agent,
@@ -429,40 +432,54 @@
   <div class="flex flex-col gap-3">
     <div class="flex items-center justify-between gap-3">
       <h4 class="field-head">Sampling</h4>
-      <span class="text-[12px] text-muted">Auto leaves the value to the model server</span>
+      <span class="text-[12px] text-muted">
+        {sampling.length > 0
+          ? "Auto leaves the value to the model server"
+          : "This protocol takes no sampling settings"}
+      </span>
     </div>
-    <div class="grid grid-cols-2 gap-3">
-      <SamplingSlider
-        label="Temperature"
-        hint="Lower is steadier, higher is more inventive."
-        steps={TEMPERATURE_STEPS}
-        value={agent.temperature}
-        onpick={(temperature) => onchange({ temperature })}
-      />
-      <SamplingSlider
-        label="Top p"
-        hint="Nucleus cutoff for candidate tokens."
-        steps={TOP_P_STEPS}
-        value={agent.top_p}
-        onpick={(top_p) => onchange({ top_p })}
-      />
-      <SamplingSlider
-        label="Top k"
-        hint="Candidates per step. Zero is no cap. Only where the engine takes it."
-        steps={TOP_K_STEPS}
-        value={agent.top_k}
-        onpick={(top_k) => onchange({ top_k })}
-      />
-      <SamplingSlider
-        label="Repeat penalty"
-        hint="Discourages verbatim loops. Only where the engine takes it."
-        steps={REPEAT_PENALTY_STEPS}
-        value={agent.repeat_penalty}
-        onpick={(repeat_penalty) => onchange({ repeat_penalty })}
-      />
-    </div>
+    {#if takes("temperature") || takes("top_p") || takes("top_k") || takes("repeat_penalty")}
+      <div class="grid grid-cols-2 gap-3">
+        {#if takes("temperature")}
+          <SamplingSlider
+            label="Temperature"
+            hint="Lower is steadier, higher is more inventive."
+            steps={TEMPERATURE_STEPS}
+            value={agent.temperature}
+            onpick={(temperature) => onchange({ temperature })}
+          />
+        {/if}
+        {#if takes("top_p")}
+          <SamplingSlider
+            label="Top p"
+            hint="Nucleus cutoff for candidate tokens."
+            steps={TOP_P_STEPS}
+            value={agent.top_p}
+            onpick={(top_p) => onchange({ top_p })}
+          />
+        {/if}
+        {#if takes("top_k")}
+          <SamplingSlider
+            label="Top k"
+            hint="Candidates per step. Zero is no cap."
+            steps={TOP_K_STEPS}
+            value={agent.top_k}
+            onpick={(top_k) => onchange({ top_k })}
+          />
+        {/if}
+        {#if takes("repeat_penalty")}
+          <SamplingSlider
+            label="Repeat penalty"
+            hint="Discourages verbatim loops."
+            steps={REPEAT_PENALTY_STEPS}
+            value={agent.repeat_penalty}
+            onpick={(repeat_penalty) => onchange({ repeat_penalty })}
+          />
+        {/if}
+      </div>
+    {/if}
     <div class="field-card">
-      <div class="grid grid-cols-3 gap-3">
+      <div class="grid gap-3" class:grid-cols-3={takes("seed")} class:grid-cols-2={!takes("seed")}>
         <label class="flex flex-col gap-1.5">
           <span class="text-[13px]">Max output tokens</span>
           <input
@@ -481,15 +498,17 @@
             oninput={(e) => commitMaxContext(e.currentTarget.value)}
           />
         </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-[13px]">Seed</span>
-          <input
-            class="input num"
-            placeholder="Random"
-            bind:value={seed}
-            oninput={(e) => commitSeed(e.currentTarget.value)}
-          />
-        </label>
+        {#if takes("seed")}
+          <label class="flex flex-col gap-1.5">
+            <span class="text-[13px]">Seed</span>
+            <input
+              class="input num"
+              placeholder="Random"
+              bind:value={seed}
+              oninput={(e) => commitSeed(e.currentTarget.value)}
+            />
+          </label>
+        {/if}
       </div>
       <p class="-mt-1 text-[12px] text-muted">
         Max context is what the meter and automatic compaction measure against. Empty takes what

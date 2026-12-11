@@ -14,7 +14,8 @@ import (
 func init() {
 	llm.Register(llm.Spec{
 		Name: "basalt", Label: "Basalt", Hint: "A Basalt local inference server.", Order: 20,
-		New: func(c *llm.Client) llm.Backend { return newBasaltBackend(c) },
+		Sampling: []string{llm.SampleTemperature, llm.SampleTopP, llm.SampleTopK, llm.SampleRepeatPenalty, llm.SampleSeed},
+		New:      func(c *llm.Client) llm.Backend { return newBasaltBackend(c) },
 	})
 }
 

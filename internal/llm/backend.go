@@ -41,18 +41,29 @@ const (
 // no probe can tell them apart.
 type Protocol string
 
+// The sampling fields of a ChatRequest, by the name a Spec lists them under.
+const (
+	SampleTemperature   = "temperature"
+	SampleTopP          = "top_p"
+	SampleTopK          = "top_k"
+	SampleRepeatPenalty = "repeat_penalty"
+	SampleSeed          = "seed"
+)
+
 // Spec is one protocol as the harness offers it. Label and Hint are what the
-// agent settings show. Auth sets the credential headers on every request, and
-// a nil Auth sends the key as a bearer token. Order places the protocol in the
-// list, and Default marks the one a new agent starts with.
+// agent settings show, and Sampling names the sampling fields its requests
+// carry; the rest are dropped. Auth sets the credential headers on every
+// request, and a nil Auth sends the key as a bearer token. Order places the
+// protocol in the list, and Default marks the one a new agent starts with.
 type Spec struct {
-	Name    Protocol
-	Label   string
-	Hint    string
-	Order   int
-	Default bool
-	Auth    func(h http.Header, key string)
-	New     func(c *Client) Backend
+	Name     Protocol
+	Label    string
+	Hint     string
+	Sampling []string
+	Order    int
+	Default  bool
+	Auth     func(h http.Header, key string)
+	New      func(c *Client) Backend
 }
 
 var (

@@ -18,6 +18,9 @@ export interface ProtocolInfo {
   name: Protocol;
   label: string;
   hint: string;
+  /** The sampling fields its requests carry: temperature, top_p, top_k,
+      repeat_penalty and seed, or some of them. */
+  sampling: string[];
   /** The one a new agent starts with. */
   default: boolean;
 }

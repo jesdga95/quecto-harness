@@ -21,7 +21,8 @@ import (
 func init() {
 	llm.Register(llm.Spec{
 		Name: "responses", Label: "Responses", Hint: "The OpenAI Responses API.", Order: 40,
-		New: func(c *llm.Client) llm.Backend { return &responsesBackend{c: c} },
+		Sampling: []string{llm.SampleTemperature, llm.SampleTopP},
+		New:      func(c *llm.Client) llm.Backend { return &responsesBackend{c: c} },
 	})
 }
 

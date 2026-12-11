@@ -184,6 +184,7 @@ interface WireProtocol {
   name?: string;
   label?: string;
   hint?: string;
+  sampling?: string[];
   default?: boolean;
 }
 
@@ -500,6 +501,7 @@ function toProtocols(wire: WireProtocol[]): ProtocolInfo[] {
     name: p.name ?? "",
     label: p.label ?? p.name ?? "",
     hint: p.hint ?? "",
+    sampling: p.sampling ?? [],
     default: p.default ?? false,
   }));
 }

@@ -808,11 +808,11 @@ export class MockApi implements HarnessApi {
       projects: this.config.projects.map((p) => ({ path: p, name: baseName(p) })),
       models: probe.models.map((m) => ({ ...m })),
       protocols: [
-        { name: "llamacpp", label: "llama.cpp", hint: "A llama.cpp server, one model or a router.", default: true },
-        { name: "basalt", label: "Basalt", hint: "A Basalt local inference server.", default: false },
-        { name: "chat", label: "Chat", hint: "Any OpenAI-compatible chat completions endpoint.", default: false },
-        { name: "responses", label: "Responses", hint: "The OpenAI Responses API.", default: false },
-        { name: "anthropic", label: "Anthropic", hint: "The Anthropic Messages API.", default: false },
+        { name: "llamacpp", label: "llama.cpp", hint: "A llama.cpp server, one model or a router.", sampling: ["temperature", "top_p", "top_k", "repeat_penalty", "seed"], default: true },
+        { name: "basalt", label: "Basalt", hint: "A Basalt local inference server.", sampling: ["temperature", "top_p", "top_k", "repeat_penalty", "seed"], default: false },
+        { name: "chat", label: "Chat", hint: "Any OpenAI-compatible chat completions endpoint.", sampling: ["temperature", "top_p", "seed"], default: false },
+        { name: "responses", label: "Responses", hint: "The OpenAI Responses API.", sampling: ["temperature", "top_p"], default: false },
+        { name: "anthropic", label: "Anthropic", hint: "The Anthropic Messages API.", sampling: [], default: false },
       ],
     };
   }

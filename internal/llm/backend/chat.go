@@ -10,7 +10,8 @@ import (
 func init() {
 	llm.Register(llm.Spec{
 		Name: "chat", Label: "Chat", Hint: "Any OpenAI-compatible chat completions endpoint.", Order: 30,
-		New: func(c *llm.Client) llm.Backend { return &openAIBackend{c: c} },
+		Sampling: []string{llm.SampleTemperature, llm.SampleTopP, llm.SampleSeed},
+		New:      func(c *llm.Client) llm.Backend { return &openAIBackend{c: c} },
 	})
 }
 
