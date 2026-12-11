@@ -8,4 +8,5 @@ const (
 	protocolBasalt    llm.Protocol = "basalt"
 	protocolChat      llm.Protocol = "chat"
 	protocolResponses llm.Protocol = "responses"
+	protocolAnthropic llm.Protocol = "anthropic"
 )

@@ -812,6 +812,7 @@ export class MockApi implements HarnessApi {
         { name: "basalt", label: "Basalt", hint: "A Basalt local inference server.", default: false },
         { name: "chat", label: "Chat", hint: "Any OpenAI-compatible chat completions endpoint.", default: false },
         { name: "responses", label: "Responses", hint: "The OpenAI Responses API.", default: false },
+        { name: "anthropic", label: "Anthropic", hint: "The Anthropic Messages API.", default: false },
       ],
     };
   }
