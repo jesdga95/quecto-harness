@@ -1578,7 +1578,7 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 		if len(res.ToolCalls) == 0 {
 			s.mu.Lock()
 			s.appendEntry(store.Entry{Kind: "assistant", Role: "assistant",
-				Content: res.Content, Reasoning: res.Reasoning,
+				Content: res.Content, Reasoning: res.Reasoning, Replay: res.Replay,
 				Meta: outcomeMeta(res), Usage: rec, InContext: true, Visible: true})
 			s.live = nil
 			s.mu.Unlock()
@@ -1608,7 +1608,7 @@ func (e *Engine) run(ctx context.Context, s *Session) {
 
 		s.mu.Lock()
 		s.appendEntry(store.Entry{Kind: "assistant", Role: "assistant",
-			Content: res.Content, Reasoning: res.Reasoning, ToolCalls: res.ToolCalls,
+			Content: res.Content, Reasoning: res.Reasoning, ToolCalls: res.ToolCalls, Replay: res.Replay,
 			Meta: outcomeMeta(res), Usage: rec, InContext: true, Visible: true})
 		s.live = nil
 		s.mu.Unlock()

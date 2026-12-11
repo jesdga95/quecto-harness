@@ -214,17 +214,18 @@ func buildAnthropicBody(req llm.ChatRequest, maxTokens int) ([]byte, error) {
 // toAnthropicMessages lifts the system messages into the system field and
 // turns the rest into content blocks. A tool result is a block of a user
 // message, so consecutive results and the user text after them share one.
-// Thinking from earlier turns is not sent: the API takes it back only with
-// the signature it was produced under.
+// An assistant reply this backend recorded is sent as recorded, which is the
+// only way its thinking goes back: the API takes thinking only with the
+// signature it was produced under.
 func toAnthropicMessages(msgs []llm.Message) (string, []map[string]any) {
 	var system strings.Builder
 	var out []map[string]any
-	add := func(role string, blocks []map[string]any) {
+	add := func(role string, blocks []any) {
 		if len(blocks) == 0 {
 			return
 		}
 		if n := len(out); n > 0 && out[n-1]["role"] == role {
-			out[n-1]["content"] = append(out[n-1]["content"].([]map[string]any), blocks...)
+			out[n-1]["content"] = append(out[n-1]["content"].([]any), blocks...)
 			return
 		}
 		out = append(out, map[string]any{"role": role, "content": blocks})
@@ -237,13 +238,17 @@ func toAnthropicMessages(msgs []llm.Message) (string, []map[string]any) {
 			}
 			system.WriteString(m.Content)
 		case "tool":
-			add("user", []map[string]any{{
+			add("user", []any{map[string]any{
 				"type":        "tool_result",
 				"tool_use_id": m.ToolCallID,
 				"content":     anthropicContent(m),
 			}})
 		case "assistant":
-			var blocks []map[string]any
+			if recorded := replayedBlocks(m.Replay); len(recorded) > 0 {
+				add("assistant", recorded)
+				continue
+			}
+			var blocks []any
 			if m.Content != "" {
 				blocks = append(blocks, map[string]any{"type": "text", "text": m.Content})
 			}
@@ -276,14 +281,14 @@ func toolInput(args string) json.RawMessage {
 
 // anthropicContent is a message as content blocks. Images and PDFs travel as
 // base64 sources; a part the API has no block for is left out.
-func anthropicContent(m llm.Message) []map[string]any {
+func anthropicContent(m llm.Message) []any {
 	if len(m.Parts) == 0 {
 		if m.Content == "" {
 			return nil
 		}
-		return []map[string]any{{"type": "text", "text": m.Content}}
+		return []any{map[string]any{"type": "text", "text": m.Content}}
 	}
-	var out []map[string]any
+	var out []any
 	for _, p := range m.Parts {
 		switch {
 		case p.Type == "text":
@@ -319,6 +324,63 @@ func splitDataURI(uri string) (mime, data string, ok bool) {
 	return mime, data, true
 }
 
+// anthropicReplay is what this backend records of a reply that thought: every
+// content block as the API sent it, signatures included. The protocol name
+// keeps another backend's record from being read as one.
+type anthropicReplay struct {
+	Protocol string            `json:"protocol"`
+	Content  []json.RawMessage `json:"content"`
+}
+
+// replayedBlocks is the recorded content of a reply, or nil when the record
+// is absent or was not written by this backend.
+func replayedBlocks(raw json.RawMessage) []any {
+	if len(raw) == 0 {
+		return nil
+	}
+	var r anthropicReplay
+	if json.Unmarshal(raw, &r) != nil || r.Protocol != "anthropic" {
+		return nil
+	}
+	out := make([]any, 0, len(r.Content))
+	for _, b := range r.Content {
+		out = append(out, b)
+	}
+	return out
+}
+
+// recorded is one content block as it is gathered from the stream. A block
+// type this backend does not take apart is kept as it opened.
+type recorded struct {
+	kind      string
+	raw       json.RawMessage
+	text      strings.Builder
+	thinking  strings.Builder
+	signature strings.Builder
+	input     strings.Builder
+	id, name  string
+	data      string
+	start     json.RawMessage
+}
+
+func (r *recorded) block() any {
+	switch r.kind {
+	case "text":
+		return map[string]any{"type": "text", "text": r.text.String()}
+	case "thinking":
+		return map[string]any{"type": "thinking", "thinking": r.thinking.String(), "signature": r.signature.String()}
+	case "redacted_thinking":
+		return map[string]any{"type": "redacted_thinking", "data": r.data}
+	case "tool_use":
+		in := r.input.String()
+		if strings.TrimSpace(in) == "" {
+			in = string(r.start)
+		}
+		return map[string]any{"type": "tool_use", "id": r.id, "name": r.name, "input": toolInput(in)}
+	}
+	return r.raw
+}
+
 // anthropicState folds a Messages stream into a Result. Every block is opened
 // at an index, filled by deltas and closed; a tool call is a block of its own,
 // numbered among the calls in the order they open.
@@ -332,10 +394,13 @@ type anthropicState struct {
 	cached    *int
 	sawUsage  bool
 	fail      *llm.Error
+	blocks    map[int]*recorded
+	order     []int
+	thought   bool
 }
 
 func newAnthropicState() *anthropicState {
-	return &anthropicState{calls: map[int]int{}}
+	return &anthropicState{calls: map[int]int{}, blocks: map[int]*recorded{}}
 }
 
 func (s *anthropicState) Drop() { s.res.Dropped++ }
@@ -364,12 +429,14 @@ type anthropicMessage struct {
 }
 
 type anthropicBlock struct {
-	Type     *string         `json:"type"`
-	ID       *string         `json:"id"`
-	Name     *string         `json:"name"`
-	Text     *string         `json:"text"`
-	Thinking *string         `json:"thinking"`
-	Input    json.RawMessage `json:"input"`
+	Type      *string         `json:"type"`
+	ID        *string         `json:"id"`
+	Name      *string         `json:"name"`
+	Text      *string         `json:"text"`
+	Thinking  *string         `json:"thinking"`
+	Signature *string         `json:"signature"`
+	Data      *string         `json:"data"`
+	Input     json.RawMessage `json:"input"`
 }
 
 type anthropicDelta struct {
@@ -377,6 +444,7 @@ type anthropicDelta struct {
 	Text        *string `json:"text"`
 	Thinking    *string `json:"thinking"`
 	PartialJSON *string `json:"partial_json"`
+	Signature   *string `json:"signature"`
 	StopReason  *string `json:"stop_reason"`
 }
 
@@ -406,7 +474,34 @@ func (s *anthropicState) Dispatch(payload []byte, on func(llm.Event) error) (boo
 		return false, nil
 	}
 	s.res.Chunks++
+	if deref(e.Type) == "content_block_start" {
+		var raw struct {
+			ContentBlock json.RawMessage `json:"content_block"`
+		}
+		_ = json.Unmarshal([]byte(text), &raw)
+		s.record(deref(e.Index), raw.ContentBlock)
+	}
 	return s.apply(&e, on)
+}
+
+// record opens the copy of one block that the reply's record is built from.
+func (s *anthropicState) record(index int, raw json.RawMessage) {
+	var b anthropicBlock
+	if json.Unmarshal(raw, &b) != nil {
+		return
+	}
+	r := &recorded{kind: deref(b.Type), raw: raw, id: deref(b.ID), name: deref(b.Name),
+		data: deref(b.Data), start: b.Input}
+	r.text.WriteString(deref(b.Text))
+	r.thinking.WriteString(deref(b.Thinking))
+	r.signature.WriteString(deref(b.Signature))
+	if r.kind == "thinking" || r.kind == "redacted_thinking" {
+		s.thought = true
+	}
+	if _, seen := s.blocks[index]; !seen {
+		s.order = append(s.order, index)
+	}
+	s.blocks[index] = r
 }
 
 func (s *anthropicState) apply(e *anthropicEvent, on func(llm.Event) error) (bool, error) {
@@ -469,6 +564,12 @@ func (s *anthropicState) block(index int, b anthropicBlock, on func(llm.Event) e
 }
 
 func (s *anthropicState) delta(index int, d anthropicDelta, on func(llm.Event) error) error {
+	if r := s.blocks[index]; r != nil {
+		r.text.WriteString(deref(d.Text))
+		r.thinking.WriteString(deref(d.Thinking))
+		r.signature.WriteString(deref(d.Signature))
+		r.input.WriteString(deref(d.PartialJSON))
+	}
 	switch deref(d.Type) {
 	case "text_delta":
 		return s.text(deref(d.Text), on)
@@ -559,6 +660,13 @@ func (s *anthropicState) Whole(raw []byte, on func(llm.Event) error) error {
 		s.Drop()
 		return nil
 	}
+	var blocks struct {
+		Content []json.RawMessage `json:"content"`
+	}
+	_ = json.Unmarshal(raw, &blocks)
+	for i, b := range blocks.Content {
+		s.record(i, b)
+	}
 	s.res.Chunks++
 	for i, b := range m.Content {
 		if err := s.block(i, b, on); err != nil {
@@ -597,5 +705,27 @@ func (s *anthropicState) Result() llm.Result {
 			Function: llm.FunctionCall{Name: name, Arguments: args},
 		})
 	}
+	res.Replay = s.replay()
 	return res
+}
+
+// replay is the record of a reply that thought. One that did not is rebuilt
+// the same from its text and calls, so it needs none.
+func (s *anthropicState) replay() json.RawMessage {
+	if !s.thought {
+		return nil
+	}
+	r := anthropicReplay{Protocol: "anthropic"}
+	for _, i := range s.order {
+		b, err := json.Marshal(s.blocks[i].block())
+		if err != nil {
+			return nil
+		}
+		r.Content = append(r.Content, b)
+	}
+	out, err := json.Marshal(r)
+	if err != nil {
+		return nil
+	}
+	return out
 }

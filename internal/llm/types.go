@@ -18,6 +18,9 @@ type Message struct {
 	ToolCalls        []ToolCall `json:"tool_calls,omitempty"`
 	ToolCallID       string     `json:"tool_call_id,omitempty"`
 	Name             string     `json:"name,omitempty"`
+	// Replay is an assistant reply's Result.Replay. The backend that wrote it
+	// sends it in place of the fields above; any other ignores it.
+	Replay json.RawMessage `json:"-"`
 }
 
 // Part is one piece of a multimodal message: a run of text, or an image, a

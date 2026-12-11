@@ -32,6 +32,9 @@ type Entry struct {
 
 	Content   string `json:"content,omitempty"`
 	Reasoning string `json:"reasoning,omitempty"`
+	// Replay is the model server's own record of an assistant reply, sent
+	// back with it unchanged.
+	Replay json.RawMessage `json:"replay,omitempty"`
 
 	ToolCalls  []llm.ToolCall `json:"tool_calls,omitempty"`
 	ToolCallID string         `json:"tool_call_id,omitempty"`

@@ -489,11 +489,13 @@ func (s *Server) getSession(w http.ResponseWriter, r *http.Request) {
 		pending = []perms.Request{}
 	}
 	// A row draws the tool's own output and matches on it exactly, so the step
-	// in hand the model reads under a result stays out of the page's copy.
+	// in hand the model reads under a result stays out of the page's copy, as
+	// does the record only the model server reads.
 	entries := make([]store.Entry, len(doc.Entries))
 	copy(entries, doc.Entries)
 	for i := range entries {
 		entries[i].TodoNote = ""
+		entries[i].Replay = nil
 	}
 	todos := doc.Todos
 	if todos == nil {

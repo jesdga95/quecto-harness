@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -69,6 +70,9 @@ type Result struct {
 	Timings      *Timings
 	Chunks       int
 	Dropped      int
+	// Replay is the protocol's own record of the reply, for a backend that
+	// must be sent the reply back as it came. Nil for one that needs nothing.
+	Replay json.RawMessage
 }
 
 // toolCallMarkers open the tool call syntaxes a model writes when the server

@@ -826,12 +826,12 @@ func (s *Session) contextMessagesUntil(a config.Agent, osName, date string, b br
 		case "assistant":
 			// Thinking from an earlier turn goes back only when the agent asks
 			// for it, whatever the protocol does with the field afterwards.
-			reasoning := ""
+			reasoning, replay := "", json.RawMessage(nil)
 			if a.PreserveReasoning {
-				reasoning = e.Reasoning
+				reasoning, replay = e.Reasoning, e.Replay
 			}
 			msgs = append(msgs, llm.Message{Role: "assistant", Content: e.Content,
-				ReasoningContent: reasoning, ToolCalls: e.ToolCalls})
+				ReasoningContent: reasoning, ToolCalls: e.ToolCalls, Replay: replay})
 			msgs = append(msgs, repairToolResults(s.Entries, i, e.ToolCalls, images)...)
 		case "tool":
 			// Tool results are emitted beside their assistant, so a tool

@@ -3255,3 +3255,24 @@ func TestMalformedReadGetsNoPermission(t *testing.T) {
 	}
 	t.Fatal("missing argument error for the second read")
 }
+
+// The server's record of a reply rides back with it, and only where earlier
+// thinking is asked to go back.
+func TestReplayGoesBackWithItsReply(t *testing.T) {
+	h := newHarness(t)
+	s := h.session(t)
+	record := json.RawMessage(`{"protocol":"anthropic","content":[]}`)
+	s.mu.Lock()
+	s.Entries = append(s.Entries,
+		store.Entry{Kind: "user", Role: "user", Content: "hi", InContext: true},
+		store.Entry{Kind: "assistant", Role: "assistant", Content: "hello", Replay: record, InContext: true})
+	keep := s.contextMessages(config.Agent{PreserveReasoning: true}, "darwin", "", topBrief(), nil)
+	drop := s.contextMessages(config.Agent{}, "darwin", "", topBrief(), nil)
+	s.mu.Unlock()
+	if got := keep[len(keep)-1]; got.Role != "assistant" || string(got.Replay) != string(record) {
+		t.Errorf("kept = %+v", got)
+	}
+	if got := drop[len(drop)-1]; got.Replay != nil {
+		t.Errorf("dropped = %+v", got)
+	}
+}

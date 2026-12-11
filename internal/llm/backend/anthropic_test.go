@@ -269,3 +269,57 @@ func TestLiveAnthropic(t *testing.T) {
 		t.Fatal("turn 2 said nothing")
 	}
 }
+
+// A reply that thought is recorded block for block, signature included, and
+// the record goes back as the assistant message in place of a rebuilt one.
+func TestAnthropicReplaysAReplyThatThought(t *testing.T) {
+	srv := anthropicServer(t, anthropicTurn, nil, nil)
+	defer srv.Close()
+	res, err := New(srv.URL, "", protocolAnthropic).Chat(context.Background(),
+		ChatRequest{Model: "m", MaxTokens: 10}, nil)
+	if err != nil {
+		t.Fatalf("chat: %v", err)
+	}
+	var rec struct {
+		Protocol string           `json:"protocol"`
+		Content  []map[string]any `json:"content"`
+	}
+	if err := json.Unmarshal(res.Replay, &rec); err != nil {
+		t.Fatalf("replay %s: %v", res.Replay, err)
+	}
+	if rec.Protocol != "anthropic" || len(rec.Content) != 3 {
+		t.Fatalf("replay = %s", res.Replay)
+	}
+	if rec.Content[0]["type"] != "thinking" || rec.Content[0]["signature"] != "sig" || rec.Content[0]["thinking"] != "Read it." {
+		t.Errorf("thinking block = %v", rec.Content[0])
+	}
+	if in, _ := rec.Content[2]["input"].(map[string]any); in["path"] != "/etc/hosts" {
+		t.Errorf("tool block = %v", rec.Content[2])
+	}
+
+	raw, err := buildAnthropicBody(ChatRequest{Model: "m", Messages: []Message{
+		{Role: "user", Content: "hi"},
+		{Role: "assistant", Content: "rebuilt", ToolCalls: res.ToolCalls, Replay: res.Replay},
+		{Role: "tool", ToolCallID: "toolu_1", Content: "127.0.0.1 localhost"},
+	}}, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"signature":"sig"`) || strings.Contains(string(raw), "rebuilt") {
+		t.Errorf("body = %s, want the recorded reply in place of the rebuilt one", raw)
+	}
+}
+
+// A reply that did not think needs no record, since it rebuilds the same.
+func TestAnthropicRecordsNothingWithoutThinking(t *testing.T) {
+	srv := anthropicServer(t, []string{
+		`data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":"x"}}`,
+		`data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}`,
+		`data: {"type":"message_stop"}`,
+	}, nil, nil)
+	defer srv.Close()
+	res, err := New(srv.URL, "", protocolAnthropic).Chat(context.Background(), ChatRequest{Model: "m", MaxTokens: 10}, nil)
+	if err != nil || res.Replay != nil {
+		t.Errorf("replay = %s, err = %v", res.Replay, err)
+	}
+}
