@@ -429,17 +429,15 @@
     </p>
   </div>
 
-  <div class="flex flex-col gap-3">
+  <div class="field-card">
     <div class="flex items-center justify-between gap-3">
       <h4 class="field-head">Sampling</h4>
       <span class="text-[12px] text-muted">
-        {sampling.length > 0
-          ? "Auto leaves the value to the model server"
-          : "This protocol takes no sampling settings"}
+        {sampling.length > 0 ? "Auto leaves the value to the model server" : "Not supported by this protocol"}
       </span>
     </div>
     {#if takes("temperature") || takes("top_p") || takes("top_k") || takes("repeat_penalty")}
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-hair pt-3">
         {#if takes("temperature")}
           <SamplingSlider
             label="Temperature"
@@ -478,43 +476,48 @@
         {/if}
       </div>
     {/if}
-    <div class="field-card">
-      <div class="grid gap-3" class:grid-cols-3={takes("seed")} class:grid-cols-2={!takes("seed")}>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-[13px]">Max output tokens</span>
-          <input
-            class="input num"
-            placeholder="Auto"
-            bind:value={maxTokens}
-            oninput={(e) => commitMaxTokens(e.currentTarget.value)}
-          />
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-[13px]">Max context</span>
-          <input
-            class="input num"
-            placeholder={reported > 0 ? k(reported) : "No limit"}
-            bind:value={maxContext}
-            oninput={(e) => commitMaxContext(e.currentTarget.value)}
-          />
-        </label>
-        {#if takes("seed")}
-          <label class="flex flex-col gap-1.5">
-            <span class="text-[13px]">Seed</span>
-            <input
-              class="input num"
-              placeholder="Random"
-              bind:value={seed}
-              oninput={(e) => commitSeed(e.currentTarget.value)}
-            />
-          </label>
-        {/if}
-      </div>
-      <p class="-mt-1 text-[12px] text-muted">
-        Max context is what the meter and automatic compaction measure against. Empty takes what
-        the model server reports, and a server that reports nothing has no limit.
-      </p>
+    {#if takes("seed")}
+      <label class="flex items-center justify-between gap-6 border-t border-hair pt-3">
+        <span class="flex min-w-0 flex-col gap-0.5">
+          <span class="text-[13px]">Seed</span>
+          <span class="text-[12px] text-muted">The same seed repeats the same reply.</span>
+        </span>
+        <input
+          class="input num w-[168px] shrink-0"
+          placeholder="Random"
+          bind:value={seed}
+          oninput={(e) => commitSeed(e.currentTarget.value)}
+        />
+      </label>
+    {/if}
+  </div>
+
+  <div class="field-card">
+    <h4 class="field-head">Limits</h4>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="flex flex-col gap-1.5">
+        <span class="text-[13px]">Max output tokens</span>
+        <input
+          class="input num"
+          placeholder="Auto"
+          bind:value={maxTokens}
+          oninput={(e) => commitMaxTokens(e.currentTarget.value)}
+        />
+      </label>
+      <label class="flex flex-col gap-1.5">
+        <span class="text-[13px]">Max context</span>
+        <input
+          class="input num"
+          placeholder={reported > 0 ? k(reported) : "No limit"}
+          bind:value={maxContext}
+          oninput={(e) => commitMaxContext(e.currentTarget.value)}
+        />
+      </label>
     </div>
+    <p class="-mt-1 text-[12px] text-muted">
+      Max context is what the meter and automatic compaction measure against. Empty takes what
+      the model server reports, and a server that reports nothing has no limit.
+    </p>
   </div>
 
   <div class="field-card !gap-2.5">

@@ -34,7 +34,7 @@
   }
 </script>
 
-<div class="field-card !gap-2.5 !px-4 !py-3.5">
+<div class="flex flex-col gap-2.5">
   <div class="flex items-baseline justify-between gap-3">
     <span class="text-[13px]">{label}</span>
     <span class="num text-[13px] font-medium text-accent">{text}</span>
