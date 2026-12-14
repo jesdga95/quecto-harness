@@ -26,6 +26,16 @@ func TestReadKeyReadsARelease(t *testing.T) {
 	}
 }
 
+func TestReadKeyReadsCtrlDotExtended(t *testing.T) {
+	k, err := readKey(bufio.NewReader(strings.NewReader("\x1b[46;5u")))
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if k.Name != "ctrl-dot" {
+		t.Fatalf("key is %+v", k)
+	}
+}
+
 func TestReadKeyReadsShiftTab(t *testing.T) {
 	k, err := readKey(bufio.NewReader(strings.NewReader("\x1b[Z")))
 	if err != nil {

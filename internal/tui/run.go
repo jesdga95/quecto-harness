@@ -145,12 +145,20 @@ func (a *app) start(ctx context.Context, wanted string) error {
 	return nil
 }
 
+// list keeps the conversations that hold chat; an abandoned empty one is not
+// a place to come back to.
 func (a *app) list(ctx context.Context) error {
 	s, err := a.c.Sessions(ctx, a.project)
 	if err != nil {
 		return err
 	}
-	a.sessions = s
+	kept := s[:0]
+	for _, x := range s {
+		if x.Messages > 0 {
+			kept = append(kept, x)
+		}
+	}
+	a.sessions = kept
 	a.sessIdx = 0
 	return nil
 }
@@ -269,7 +277,7 @@ func (a *app) draw() {
 		over = &palette{Query: a.query, Cursor: a.cmdIdx, Items: a.filtered()}
 	}
 	if a.pick {
-		over = &palette{Cursor: a.pickIdx, Items: a.sessionCommands()}
+		over = &palette{Title: "Sessions", Cursor: a.pickIdx, Items: a.sessionItems()}
 	}
 	a.mu.Unlock()
 	if over != nil {
@@ -391,6 +399,8 @@ func (a *app) handle(k key) (bool, error) {
 		a.compact()
 	case k.is("ctrl-x"):
 		a.openCommands()
+	case k.is("ctrl-dot"):
+		a.openSessions()
 	}
 	return false, nil
 }
@@ -423,6 +433,8 @@ func (a *app) edit(k key) (bool, error) {
 		a.togglePlan()
 	case k.is("ctrl-x"):
 		a.openCommands()
+	case k.is("ctrl-dot"):
+		a.openSessions()
 	case k.is("up") || k.is("pageup"):
 		a.scroll(-5)
 	case k.is("down") || k.is("pagedown"):
@@ -553,9 +565,7 @@ func (a *app) commandItems() []command {
 		{"Suggested", "New session", closeIt(a.newSession)},
 		{"Suggested", "Switch session", func() bool {
 			a.commands = false
-			a.pick = true
-			a.pickIdx = a.sessIdx
-			a.ping()
+			a.openSessions()
 			return false
 		}},
 		{"Suggested", "Toggle plan", closeIt(a.togglePlan)},
@@ -582,17 +592,30 @@ func (a *app) filtered() []command {
 	return out
 }
 
-// sessionCommands lists the conversation switches behind the palette.
-func (a *app) sessionCommands() []command {
-	out := make([]command, len(a.sessions))
+// sessionItems lists the switcher: a new session first, then this project's.
+func (a *app) sessionItems() []command {
+	out := make([]command, 0, len(a.sessions)+1)
+	out = append(out, command{Name: "New session"})
 	for i, s := range a.sessions {
-		title := s.Title
+		title := clip(s.Title, 50)
 		if title == "" {
 			title = "(untitled)"
 		}
-		out[i] = command{Category: "Sessions", Name: title}
+		if i == a.sessIdx {
+			title = "● " + title
+		}
+		out = append(out, command{Name: title})
 	}
 	return out
+}
+
+// openSessions opens the switcher on the new-session row.
+func (a *app) openSessions() {
+	a.mu.Lock()
+	a.pick = true
+	a.pickIdx = 0
+	a.mu.Unlock()
+	a.ping()
 }
 
 func (a *app) commandKey(k key) (bool, error) {
@@ -635,29 +658,33 @@ func (a *app) commandKey(k key) (bool, error) {
 
 func (a *app) pickKey(k key) (bool, error) {
 	switch {
-	case k.is("esc") || k.is("ctrl-x"):
+	case k.is("esc") || k.is("ctrl-x") || k.is("ctrl-dot"):
 		a.mu.Lock()
 		a.pick = false
 		a.mu.Unlock()
 	case k.is("up"):
 		a.pickIdx = max(0, a.pickIdx-1)
 	case k.is("down"):
-		a.pickIdx = min(a.pickIdx+1, max(0, len(a.sessions)-1))
+		a.pickIdx = min(a.pickIdx+1, len(a.sessions))
 	case k.is("enter"):
 		idx := a.pickIdx
 		a.pick = false
+		if idx == 0 {
+			a.newSession()
+			break
+		}
 		a.mu.Lock()
 		a.input = ""
 		a.mu.Unlock()
-		if idx < len(a.sessions) {
-			if err := a.open(a.root, a.sessions[idx].ID); err != nil {
+		if idx-1 < len(a.sessions) {
+			if err := a.open(a.root, a.sessions[idx-1].ID); err != nil {
 				a.notice(err.Error())
 			} else {
-				a.sessIdx = idx
+				a.sessIdx = idx - 1
 			}
 		}
 	}
-	a.pickIdx = clamp(a.pickIdx, 0, max(0, len(a.sessions)-1))
+	a.pickIdx = clamp(a.pickIdx, 0, len(a.sessions))
 	a.ping()
 	return false, nil
 }

@@ -64,6 +64,8 @@ func readKey(r *bufio.Reader) (key, error) {
 		return key{Name: "ctrl-u"}, nil
 	case b == 0x04:
 		return key{Name: "ctrl-d"}, nil
+	case b == 0x1e:
+		return key{Name: "ctrl-dot"}, nil
 	case b >= 1 && b <= 26:
 		return key{Name: fmt.Sprintf("ctrl-%c", 'a'+b-1)}, nil
 	}
@@ -108,6 +110,33 @@ func escape(r *bufio.Reader) (key, error) {
 		}
 	}
 	s := string(seq)
+	// Extended key encoding: CSI code;mods u and CSI 27;mods;code ~.
+	switch {
+	case strings.HasSuffix(s, "u"):
+		parts := strings.Split(strings.TrimSuffix(s, "u"), ";")
+		if len(parts) == 2 {
+			code, _ := strconv.Atoi(parts[0])
+			mods, _ := strconv.Atoi(parts[1])
+			switch {
+			case code == 46 && mods >= 5:
+				return key{Name: "ctrl-dot"}, nil
+			case code == 9 && mods == 2:
+				return key{Name: "shift-tab"}, nil
+			}
+		}
+	case strings.HasPrefix(s, "27;") && strings.HasSuffix(s, "~"):
+		parts := strings.Split(strings.TrimSuffix(s, "~"), ";")
+		if len(parts) == 3 {
+			code, _ := strconv.Atoi(parts[2])
+			mods, _ := strconv.Atoi(parts[1])
+			switch {
+			case code == 46 && mods >= 5:
+				return key{Name: "ctrl-dot"}, nil
+			case code == 9 && mods == 1:
+				return key{Name: "shift-tab"}, nil
+			}
+		}
+	}
 	if strings.HasPrefix(s, "<") {
 		m := strings.TrimSuffix(s, "M")
 		down := !strings.HasSuffix(s, "m")

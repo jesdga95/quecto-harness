@@ -21,4 +21,4 @@ NEW SESSION | EMPTY CHAT =
 
 
 
- ...$PATH                                                             ctrl+. >session_title   
+ ...$PATH                                                             ctrl+s >session_title   

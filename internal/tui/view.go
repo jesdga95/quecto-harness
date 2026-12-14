@@ -19,17 +19,10 @@ const (
 	edge   = "\x1b[38;5;110m"
 )
 
-// logo is drawn above the input of a conversation with no rows yet.
-var logo = []string{
-	"█▀▀█ █  █ █▀▀ █▀▀ ▀▀█▀ █▀▀█",
-	"█  █ █  █ █▀▀ █     █  █  █",
-	"▀▀▀▀ ▀▀▀▀ ▀▀▀ ▀▀▀   ▀  ▀▀▀▀",
-}
-
 const placeholder = `Ask anything... "What is the test stack of this project?"`
 
 // draw paints one frame at a size. A live conversation keeps the input at the
-// bottom; an empty one centres it under the logo.
+// bottom; an empty one centres it.
 func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *palette) int {
 	if w < 20 {
 		w = 20
@@ -38,8 +31,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		h = 8
 	}
 	if over != nil {
-		frame := []string{header(*m, w)}
-		frame = append(frame, paletteFrame(*over, w, h-1)...)
+		frame := paletteFrame(*over, w, h)
 		for i := 0; i < h; i++ {
 			var s string
 			if i < len(frame) {
@@ -63,7 +55,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 	if empty(*m) {
 		frame = emptyFrame(m, w, h, box)
 	} else {
-		transRows := h - 1 - len(box)
+		transRows := h - len(box)
 		if transRows < 1 {
 			transRows = 1
 		}
@@ -76,7 +68,6 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 			start = 0
 		}
 		m.Scroll = start
-		frame = []string{header(*m, w)}
 		for i := start; i < start+transRows; i++ {
 			if i < len(lines) {
 				frame = append(frame, lines[i])
@@ -112,27 +103,16 @@ func empty(m Model) bool {
 	return len(m.Items) == 0 && m.Perm == nil && m.Question == nil && m.Notice == ""
 }
 
-// emptyFrame centres the logo and the input box, both in the middle column.
+// emptyFrame centres the input box alone.
 func emptyFrame(m *Model, w, h int, box []string) []string {
-	showLogo := w >= utf8.RuneCountInString(logo[0])+2
-	logoRows := 0
-	if showLogo {
-		logoRows = len(logo) + 1
-	}
-	above := (h - 1 - logoRows - len(box)) / 2
+	above := (h - len(box)) / 2
 	if above < 0 {
 		above = 0
 	}
-	out := []string{header(*m, w)}
+	out := []string{}
 	for i := 0; i < above; i++ {
 		out = append(out, "")
 	}
-	if showLogo {
-		for _, l := range logo {
-			out = append(out, centre(dim+l+reset, w))
-		}
-	}
-	out = append(out, "")
 	m.BoxTop = len(out) + 1
 	out = append(out, box...)
 	for i := 0; i < above; i++ {
@@ -172,28 +152,6 @@ func writeLine(out io.Writer, s string, w int) {
 		io.WriteString(out, strings.Repeat(" ", pad))
 	}
 	io.WriteString(out, "\x1b[K")
-}
-
-// header is the session tab and its button, both against the left edge.
-func header(m Model, w int) string {
-	dot := green + "●" + reset
-	if !m.Connection {
-		dot = red + "○" + reset
-	}
-	tab := m.Title
-	if tab == "" {
-		tab = " Session"
-	}
-	tab = clip(tab, max(4, w/2))
-	left := dot + " " + bold + "\x1b[4m" + tab + reset + "   " + dim + "+ " + reset + "New session"
-	state := m.Status
-	if state == "" {
-		state = "idle"
-	}
-	if m.NCtx > 0 {
-		state += fmt.Sprintf(" · %d%%", m.Fill*100/m.NCtx)
-	}
-	return clip(left, max(1, w-len(state)-3)) + "   " + dim + state + reset
 }
 
 // transcript builds the scrollable rows, with any waiting card after them.
@@ -346,7 +304,10 @@ func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
 		}
 		return bar + " " + s + strings.Repeat(" ", pad) + " "
 	}
-	out := make([]string, 0, len(rows)+4)
+	title := "QUECTO"
+	top := tone + strings.Repeat("─", max(0, w-len(title)-2)) + " " + bold + title + reset
+	out := make([]string, 0, len(rows)+5)
+	out = append(out, top)
 	for i, r := range rows {
 		if clipped && i == 0 {
 			r = "… " + r
@@ -361,7 +322,7 @@ func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
 	if !empty {
 		col = utf8.RuneCountInString(rows[len(rows)-1])
 	}
-	row := len(rows) - 1
+	row := len(rows)
 
 	mode := "EXECUTE"
 	if m.Mode == "plan" {
@@ -380,8 +341,8 @@ func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
 	out = append(out, line(meta))
 	out = append(out, tone+strings.Repeat("▔", w))
 
-	tail := shortProject(m.Project, w/3)
-	right := "ctrl+x commands"
+	tail := shortProject(m.Project, w/4)
+	right := "shift+tab plan   ctrl+. sessions   ctrl+x commands"
 	gap := w - utf8.RuneCountInString(strip(tail)) - len(right) - 2
 	if gap < 1 {
 		gap = 1
@@ -400,6 +361,7 @@ type command struct {
 // palette is the command window: what was typed, the highlighted row and the
 // entries left after the filter.
 type palette struct {
+	Title  string
 	Query  string
 	Cursor int
 	Items  []command
@@ -416,8 +378,11 @@ func paletteFrame(p palette, w, h int) []string {
 	}
 	pad := "  "
 	head := "▌ Search commands"
-	if p.Query != "" {
+	switch {
+	case p.Query != "":
 		head = "▌ " + p.Query
+	case p.Title != "":
+		head = "▌ " + p.Title
 	}
 	esc := "esc"
 	gap := bw - utf8.RuneCountInString(strip(head)) - len(esc) - 1
@@ -434,7 +399,7 @@ func paletteFrame(p palette, w, h int) []string {
 		if i >= h-len(out)-2 {
 			break
 		}
-		if it.Category != last {
+		if it.Category != last && it.Category != "" {
 			last = it.Category
 			out = append(out, pad+"  "+dim+it.Category+reset)
 		}

@@ -109,12 +109,13 @@ type Config struct {
 
 // Session is one conversation as the list shows it.
 type Session struct {
-	ID      string `json:"id"`
-	Project string `json:"project"`
-	Title   string `json:"title"`
-	Updated string `json:"updated"`
-	Parent  string `json:"parent"`
-	State   string `json:"state"`
+	ID       string `json:"id"`
+	Project  string `json:"project"`
+	Title    string `json:"title"`
+	Updated  string `json:"updated"`
+	Parent   string `json:"parent"`
+	State    string `json:"state"`
+	Messages int    `json:"messages"`
 }
 
 // Entry is one stored transcript row, as the snapshot sends it.
