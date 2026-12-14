@@ -18,13 +18,16 @@ const (
 	cyan   = "\x1b[36m"
 	edge   = "\x1b[38;5;110m"
 	teal   = "\x1b[38;5;73m"
+	vivid  = "\x1b[38;5;51m"
+	mid    = "\x1b[38;5;45m"
+	muted  = "\x1b[38;5;37m"
 )
 
 const placeholder = `Ask anything... "What is the test stack of this project?"`
 
 // draw paints one frame at a size. A live conversation keeps the input at the
 // bottom; an empty one centres it.
-func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *palette) int {
+func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *palette, phase int) int {
 	if w < 20 {
 		w = 20
 	}
@@ -50,7 +53,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		bw = min(w-4, 88)
 		left = max(1, (w-bw)/2)
 	}
-	field, crow, ccol := inputBox(*m, bw, editing, input)
+	field, crow, ccol := inputBox(*m, bw, editing, input, phase)
 	box := prefixBox(field, left)
 	start := 0
 	var frame []string
@@ -72,7 +75,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		m.Scroll = start
 		for i := start; i < start+transRows; i++ {
 			if i < len(lines) {
-				frame = append(frame, lines[i])
+				frame = append(frame, "  "+lines[i])
 				continue
 			}
 			frame = append(frame, "")
@@ -286,12 +289,8 @@ func dockLines(m Model, w int) []string {
 
 // inputBox is the input zone: a highlighted block whose field grows with the
 // text, what the session runs with underneath, and the keys outside it.
-func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
+func inputBox(m Model, w int, editing bool, input string, phase int) ([]string, int, int) {
 	inner := max(1, w-4)
-	tone := edge
-	if editing {
-		tone = teal
-	}
 	empty := input == ""
 	text := input
 	if empty {
@@ -306,8 +305,7 @@ func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
 		rows = rows[len(rows)-16:]
 		clipped = true
 	}
-	bar := tone + "┃" + reset
-	line := func(s string) string {
+	line := func(s string, i int) string {
 		pad := inner - utf8.RuneCountInString(strip(s))
 		if pad < 0 {
 			pad = 0
@@ -316,10 +314,10 @@ func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
 			s = clip(s, inner)
 			pad = 0
 		}
-		return bar + " " + s + strings.Repeat(" ", pad) + " "
+		return toneFor(m, phase, i) + "┃" + reset + " " + s + strings.Repeat(" ", pad) + " "
 	}
-	title := "QUECTO"
-	top := tone + strings.Repeat("─", max(0, w-len(title)-2)) + " " + bold + title + reset
+	title := statusLabel(m.Status)
+	top := toneFor(m, phase, 0) + strings.Repeat("─", max(0, w-len(title)-2)) + " " + bold + title + reset
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
 	for i, r := range rows {
@@ -330,7 +328,7 @@ func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
 		if empty {
 			content = dim + r + reset
 		}
-		out = append(out, line(content))
+		out = append(out, line(content, i+1))
 	}
 	col := 0
 	if !empty {
@@ -351,9 +349,9 @@ func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
 		preset = "auto"
 	}
 	meta := blue + mode + reset + dim + " │ " + reset + model + dim + " │ " + reset + yellow + preset + reset
-	out = append(out, bar+" ")
-	out = append(out, line(meta))
-	out = append(out, tone+strings.Repeat("▔", w))
+	out = append(out, toneFor(m, phase, len(rows)+1)+"┃"+reset+" ")
+	out = append(out, line(meta, len(rows)+2))
+	out = append(out, toneFor(m, phase, len(rows)+3)+strings.Repeat("▔", w))
 
 	tail := shortProject(m.Project, w/4)
 	right := "shift+tab plan   ctrl+s sessions   ctrl+x commands"
@@ -364,6 +362,59 @@ func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
 	out = append(out, dim+" "+tail+strings.Repeat(" ", gap)+right+" "+reset)
 	out = append(out, "")
 	return out, row, col
+}
+
+// statusLabel is what the input corner names the turn is doing.
+func statusLabel(status string) string {
+	switch status {
+	case "thinking":
+		return "THINKING"
+	case "streaming":
+		return "WRITING"
+	case "running":
+		return "CODING"
+	case "waiting":
+		return "WAITING"
+	case "loading":
+		return "LOADING"
+	case "compacting":
+		return "COMPACTING"
+	}
+	return "QUECTO"
+}
+
+// toneFor is the box colour for one row. Thinking and coding run a cyan wave
+// down the frame, writing runs it slower, and waiting pulses flat.
+func toneFor(m Model, phase, row int) string {
+	switch m.Status {
+	case "thinking", "running":
+		return wave(phase + row)
+	case "streaming":
+		return wave(phase/3 + row)
+	case "loading", "compacting":
+		return wave(phase/2 + row)
+	case "waiting":
+		if (phase/4)%2 == 0 {
+			return vivid
+		}
+		return edge
+	}
+	return teal
+}
+
+func wave(p int) string {
+	const period = 14
+	x := p % period
+	if x > period/2 {
+		x = period - x
+	}
+	switch {
+	case x >= 5:
+		return vivid
+	case x >= 3:
+		return mid
+	}
+	return muted
 }
 
 // command is one palette entry. The run side owns what it does.

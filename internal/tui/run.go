@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"golang.org/x/term"
 )
@@ -56,10 +57,22 @@ func Run(ctx context.Context, opt Options) error {
 	resize := make(chan os.Signal, 1)
 	signal.Notify(resize, syscall.SIGWINCH)
 	defer signal.Stop(resize)
+	anim := time.NewTicker(90 * time.Millisecond)
+	defer anim.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
+		case <-anim.C:
+			a.mu.Lock()
+			s := a.m.Status
+			if animatable(s) {
+				a.phase++
+			}
+			a.mu.Unlock()
+			if animatable(s) {
+				a.ping()
+			}
 		case <-resize:
 			a.size()
 			a.draw()
@@ -88,6 +101,7 @@ type app struct {
 	root      context.Context
 	agentName string
 	effort    string
+	phase     int
 	mu        sync.Mutex
 	m         Model
 	editing   bool
@@ -283,7 +297,7 @@ func (a *app) draw() {
 	if over != nil {
 		over.Cursor = clamp(over.Cursor, 0, len(over.Items)-1)
 	}
-	start := draw(a.out, &m, a.width, a.height, editing, input, over)
+	start := draw(a.out, &m, a.width, a.height, editing, input, over, a.phase)
 	a.mu.Lock()
 	a.m.Scroll = start
 	a.m.BoxTop, a.m.BoxRows = m.BoxTop, m.BoxRows
@@ -591,6 +605,14 @@ func (a *app) choose() {
 		}
 		a.do(func() error { return a.c.Decide(a.root, p.ID, dec, prefix, "") })
 	}
+}
+
+func animatable(s string) bool {
+	switch s {
+	case "thinking", "streaming", "running", "waiting", "loading", "compacting":
+		return true
+	}
+	return false
 }
 
 func clamp(n, lo, hi int) int {

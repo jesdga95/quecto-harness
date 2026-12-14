@@ -85,7 +85,7 @@ func (m *Model) reset(s Snapshot) {
 	m.Project = s.Project
 	m.Title = s.Title
 	m.Mode = s.Mode
-	m.Status = s.State
+	m.Status = turnStatus(s.State)
 	m.Model = s.Model
 	m.Effort = s.Effort
 	m.Fill = s.Fill
@@ -166,6 +166,23 @@ func (m *Model) entry(e Entry) {
 	case "status":
 		m.Items = append(m.Items, Item{Kind: itemStatus, ID: fmt.Sprint("s", e.Seq), Seq: int64(e.Seq), Text: e.Content})
 	}
+}
+
+// turnStatus folds the engine's states onto the ones the screen names.
+func turnStatus(s string) string {
+	switch s {
+	case "preflight":
+		return "thinking"
+	case "deciding":
+		return "waiting"
+	case "executing":
+		return "running"
+	case "final":
+		return "streaming"
+	case "stopped", "failed", "":
+		return "idle"
+	}
+	return s
 }
 
 func (m *Model) findTool(id string) int {
@@ -284,10 +301,10 @@ func (m *Model) apply(ev Event) {
 		m.Fill, m.NCtx = e.Fill, e.NCtx
 	case "status":
 		var e struct {
-			Status string `json:"status"`
+			State string `json:"state"`
 		}
 		json.Unmarshal(ev.Data, &e)
-		m.Status = e.Status
+		m.Status = turnStatus(e.State)
 	case "status_entry":
 		var e struct {
 			Text string `json:"text"`

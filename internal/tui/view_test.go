@@ -24,7 +24,7 @@ func TestDockOffersAllowAlwaysForBashOnly(t *testing.T) {
 }
 
 func TestFieldLeavesTheCursorToTheTerminal(t *testing.T) {
-	box, row, col := inputBox(Model{}, 40, false, "abc")
+	box, row, col := inputBox(Model{}, 40, false, "abc", 0)
 	if strings.Contains(strings.Join(box, "\n"), "▌") {
 		t.Fatal("the field draws its own cursor")
 	}
@@ -34,7 +34,7 @@ func TestFieldLeavesTheCursorToTheTerminal(t *testing.T) {
 	var m Model
 	m.reset(Snapshot{ID: "s1"})
 	var buf bytes.Buffer
-	draw(&buf, &m, 40, 10, false, "", nil)
+	draw(&buf, &m, 40, 10, false, "", nil, 0)
 	if !strings.Contains(buf.String(), "\x1b[?25h") {
 		t.Fatal("draw hides the terminal cursor")
 	}
@@ -51,7 +51,7 @@ func TestPaletteListsAndMarksTheCursor(t *testing.T) {
 }
 
 func TestFieldCapsAtSixteenRows(t *testing.T) {
-	box, _, _ := inputBox(Model{}, 40, true, strings.Repeat("a", 2000))
+	box, _, _ := inputBox(Model{}, 40, true, strings.Repeat("a", 2000), 0)
 	n := 0
 	for _, l := range box[1:] {
 		body := strings.TrimSpace(strings.TrimPrefix(strip(l), "┃"))
@@ -72,7 +72,7 @@ func TestDrawFillsExactRows(t *testing.T) {
 	var m Model
 	m.reset(Snapshot{ID: "s1"})
 	var buf bytes.Buffer
-	draw(&buf, &m, 40, 10, false, "", nil)
+	draw(&buf, &m, 40, 10, false, "", nil, 0)
 	if got := strings.Count(buf.String(), "\x1b["); got == 0 {
 		t.Fatal("no escape written")
 	}

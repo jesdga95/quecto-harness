@@ -63,6 +63,21 @@ func TestApplyResyncMovesTheStreamMark(t *testing.T) {
 	}
 }
 
+func TestTurnStatesFoldOntoTheScreen(t *testing.T) {
+	var m Model
+	m.reset(Snapshot{ID: "s1", State: "deciding"})
+	if m.Status != "waiting" {
+		t.Fatalf("deciding reads %q", m.Status)
+	}
+	if got := statusLabel(m.Status); got != "WAITING" {
+		t.Fatalf("label is %q", got)
+	}
+	m.apply(Event{Type: "status", Data: []byte(`{"state":"executing"}`)})
+	if m.Status != "running" || statusLabel(m.Status) != "CODING" {
+		t.Fatalf("executing reads %q/%q", m.Status, statusLabel(m.Status))
+	}
+}
+
 func TestApplyDoneReturnsToIdle(t *testing.T) {
 	m := Model{Status: "streaming", AnswerNow: true}
 	m.apply(Event{Type: "done", Data: []byte(`{}`)})
