@@ -12,6 +12,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -33,6 +34,7 @@ import (
 	"github.com/jesdga95/quecto-harness/internal/server"
 	"github.com/jesdga95/quecto-harness/internal/service"
 	"github.com/jesdga95/quecto-harness/internal/store"
+	"github.com/jesdga95/quecto-harness/internal/tui"
 )
 
 // version, commit and date are set with -ldflags at build time.
@@ -58,10 +60,12 @@ func run(argv []string) error {
 			return nil
 		case "open":
 			return openSaved(argv[1:])
+		case "tui":
+			return tuiCmd(argv[1:])
 		case "service":
 			return serviceCmd(argv[1:])
 		default:
-			return fmt.Errorf("No command %q: try serve, open, service or version", argv[0])
+			return fmt.Errorf("No command %q: try serve, open, tui, service or version", argv[0])
 		}
 	}
 	return serve(argv)
@@ -94,6 +98,7 @@ const usage = `quecto-harness: A local coding agent that talks to a model server
 Usage:
   quecto-harness [flags]                  Serve
   quecto-harness open                     Open the browser at the saved URL
+  quecto-harness tui [flags]              Operate the running harness in this terminal
   quecto-harness service install [flags]  Write and load the OS unit
   quecto-harness service uninstall        Unload and remove the OS unit
   quecto-harness service status           Report unit presence, run state, URL
@@ -295,6 +300,52 @@ func OpenBrowser(url string) error {
 	}
 	go cmd.Wait()
 	return nil
+}
+
+// tuiCmd operates a harness already listening on this machine. It reads the
+// saved URL for the address and the state token for the bearer header.
+func tuiCmd(argv []string) error {
+	fs := flag.NewFlagSet("quecto-harness tui", flag.ContinueOnError)
+	home := fs.String("home", os.Getenv("QUECTO_HARNESS_HOME"), "State directory, default ~/.quecto-harness")
+	session := fs.String("session", "", "Session id to open, default the newest")
+	fs.Usage = func() {
+		fmt.Fprint(fs.Output(), "Usage: quecto-harness tui [--home dir] [--session id]\n\n")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(argv); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	var p config.Paths
+	if *home != "" {
+		p = config.DiscoverPathsIn(*home)
+	} else {
+		var err error
+		if p, err = config.DiscoverPaths(); err != nil {
+			return err
+		}
+	}
+	raw, err := os.ReadFile(p.URL)
+	if err != nil {
+		return fmt.Errorf("No harness is running: start it first, then run tui again (%s)", p.URL)
+	}
+	u, err := neturl.Parse(strings.TrimSpace(string(raw)))
+	if err != nil || u.Host == "" {
+		return fmt.Errorf("The saved URL at %s is unreadable: run quecto-harness open, then tui", p.URL)
+	}
+	token, err := os.ReadFile(p.Token)
+	if err != nil {
+		return fmt.Errorf("Read %s: start the harness once, then tui again", p.Token)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return tui.Run(ctx, tui.Options{
+		Base:    u.Scheme + "://" + u.Host,
+		Token:   strings.TrimSpace(string(token)),
+		Session: *session,
+	})
 }
 
 func openSaved(argv []string) error {

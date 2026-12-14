@@ -30,6 +30,7 @@ loopback.
 --home dir           State directory, default ~/.quecto-harness
 
 quecto-harness open                Open the browser at the saved URL
+quecto-harness tui                 Operate the running harness in this terminal
 quecto-harness service install     Write and load the launchd or systemd unit
 quecto-harness service uninstall   Unload and remove it
 quecto-harness service status      Report unit presence, run state, URL
@@ -47,6 +48,7 @@ Nothing is written into a project folder.
 
 ## Features
 
+- **Terminal.** `quecto-harness tui` operates a running harness from a shell or a tmux pane, without a browser. It reads the saved address and the state token, and speaks the same API as the page.
 - **Agents.** Any number of named agents, one selected at a time. Each carries
   its own address, key, protocol (llama.cpp, OpenAI chat or OpenAI responses),
   model, reasoning effort, sampling, context and instructions. Picking a model

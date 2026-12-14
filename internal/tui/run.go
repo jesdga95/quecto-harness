@@ -1,0 +1,512 @@
+package tui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"strings"
+	"sync"
+	"syscall"
+
+	"golang.org/x/term"
+)
+
+// Options is where to reach the harness and which session to open. An empty
+// Session opens the newest one, or starts the first when there is none.
+type Options struct {
+	Base    string
+	Token   string
+	Session string
+}
+
+// Run holds the terminal until the context ends or the person quits.
+func Run(ctx context.Context, opt Options) error {
+	if !term.IsTerminal(int(os.Stdin.Fd())) {
+		return errors.New("This is not a terminal: run quecto-harness tui from a shell or a tmux pane")
+	}
+	width, height := termSize(80, 24)
+	state, err := term.MakeRaw(int(os.Stdin.Fd()))
+	if err != nil {
+		return fmt.Errorf("Put the terminal in raw mode: %w", err)
+	}
+	a := &app{
+		c:       NewClient(opt.Base, opt.Token),
+		out:     os.Stdout,
+		width:   width,
+		height:  height,
+		dirty:   make(chan struct{}, 1),
+		keys:    make(chan key),
+		project: "",
+	}
+	fmt.Fprint(a.out, "\x1b[?1049h\x1b[?25l\x1b[?2004h")
+	defer func() {
+		fmt.Fprint(a.out, "\x1b[?2004l\x1b[?25h\x1b[?1049l")
+		term.Restore(int(os.Stdin.Fd()), state)
+	}()
+
+	a.root = ctx
+	if err := a.start(ctx, opt.Session); err != nil {
+		return err
+	}
+	go readKeys(os.Stdin, a.keys)
+
+	resize := make(chan os.Signal, 1)
+	signal.Notify(resize, syscall.SIGWINCH)
+	defer signal.Stop(resize)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-resize:
+			a.size()
+			a.draw()
+		case <-a.dirty:
+			a.draw()
+		case k, ok := <-a.keys:
+			if !ok {
+				return nil
+			}
+			if quit, err := a.handle(k); quit {
+				return err
+			}
+		}
+	}
+}
+
+// app is the whole running screen.
+type app struct {
+	c      *Client
+	out    io.Writer
+	width  int
+	height int
+	dirty  chan struct{}
+	keys   chan key
+
+	root      context.Context
+	agentName string
+	effort    string
+	mu        sync.Mutex
+	m         Model
+	editing   bool
+	input     string
+	follow    bool
+	project   string
+	sessions  []Session
+	sessIdx   int
+	stop      context.CancelFunc
+	gen       int
+}
+
+func (a *app) start(ctx context.Context, wanted string) error {
+	state, err := a.c.State(ctx)
+	if err != nil {
+		return err
+	}
+	if len(state.Projects) == 0 {
+		return errors.New("No project: add a folder in the harness settings first")
+	}
+	a.project = state.Projects[0]
+	for _, ag := range state.Agents {
+		if ag.ID == state.Config.Agent {
+			a.agentName, a.effort = ag.Name, ag.Effort
+			break
+		}
+	}
+	if err := a.list(ctx); err != nil {
+		return err
+	}
+	id := wanted
+	if id == "" {
+		if len(a.sessions) > 0 {
+			id = a.sessions[0].ID
+		} else {
+			s, err := a.c.NewSession(ctx, a.project)
+			if err != nil {
+				return err
+			}
+			id = s.ID
+			if err := a.list(ctx); err != nil {
+				return err
+			}
+		}
+	}
+	if err := a.open(ctx, id); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (a *app) list(ctx context.Context) error {
+	s, err := a.c.Sessions(ctx, a.project)
+	if err != nil {
+		return err
+	}
+	a.sessions = s
+	a.sessIdx = 0
+	return nil
+}
+
+// open reads a snapshot and starts its stream. The previous stream ends.
+func (a *app) open(ctx context.Context, id string) error {
+	snap, err := a.c.Transcript(ctx, id)
+	if err != nil {
+		return err
+	}
+	a.mu.Lock()
+	a.m.reset(snap)
+	a.m.Agent = a.agentName
+	if a.m.Effort == "" {
+		a.m.Effort = a.effort
+	}
+	a.follow = true
+	a.mu.Unlock()
+	a.ping()
+	a.stream(ctx, id)
+	return nil
+}
+
+func (a *app) stream(ctx context.Context, id string) {
+	if a.stop != nil {
+		a.stop()
+	}
+	sctx, cancel := context.WithCancel(ctx)
+	a.stop = cancel
+	a.gen++
+	gen := a.gen
+	from := func() int64 {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.m.LastSeq
+	}
+	on := func(ev Event) bool {
+		if a.gen != gen {
+			return false
+		}
+		a.mu.Lock()
+		a.m.apply(ev)
+		a.mu.Unlock()
+		a.ping()
+		if ev.Type == "resync" {
+			go a.rewind(ctx, gen)
+			return false
+		}
+		return true
+	}
+	go func() {
+		Stream(sctx, a.c, id, from, on)
+		if a.gen == gen {
+			a.mu.Lock()
+			a.m.Connection = false
+			a.mu.Unlock()
+			a.ping()
+		}
+	}()
+}
+
+func (a *app) rewind(ctx context.Context, gen int) {
+	a.mu.Lock()
+	id := a.m.ID
+	a.mu.Unlock()
+	snap, err := a.c.Transcript(ctx, id)
+	if err != nil {
+		a.notice(err.Error())
+		return
+	}
+	if a.gen != gen {
+		return
+	}
+	a.mu.Lock()
+	a.m.reset(snap)
+	a.mu.Unlock()
+	a.ping()
+	a.stream(ctx, id)
+}
+
+func (a *app) notice(text string) {
+	a.mu.Lock()
+	a.m.Notice = text
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) ping() {
+	select {
+	case a.dirty <- struct{}{}:
+	default:
+	}
+}
+
+func (a *app) size() {
+	a.width, a.height = termSize(a.width, a.height)
+}
+
+// termSize reports the window, or the defaults when a pty cannot say.
+func termSize(defW, defH int) (int, int) {
+	w, h, err := term.GetSize(int(os.Stdout.Fd()))
+	if err != nil || w <= 0 || h <= 0 {
+		return defW, defH
+	}
+	return w, h
+}
+
+func (a *app) draw() {
+	a.mu.Lock()
+	m := a.m
+	m.Follow = a.follow
+	editing, input := a.editing, a.input
+	a.mu.Unlock()
+	start := draw(a.out, &m, a.width, a.height, editing, input)
+	a.mu.Lock()
+	a.m.Scroll = start
+	a.mu.Unlock()
+}
+
+// handle is one key. It returns true to quit, with an error to print after the
+// terminal is restored.
+func (a *app) handle(k key) (bool, error) {
+	if a.editing {
+		return a.edit(k)
+	}
+	switch {
+	case k.is("q"):
+		return true, nil
+	case k.is("ctrl-c"):
+		a.mu.Lock()
+		busy := a.m.Status != "" && a.m.Status != "idle"
+		id := a.m.ID
+		a.mu.Unlock()
+		if !busy {
+			return true, nil
+		}
+		a.do(func() error { return a.c.Stop(a.root, id) })
+	case k.is("enter"):
+		a.mu.Lock()
+		a.editing = true
+		a.mu.Unlock()
+		a.ping()
+	case k.is("esc"):
+		a.mu.Lock()
+		a.m.Notice = ""
+		a.mu.Unlock()
+		a.ping()
+	case k.is("j") || k.is("down"):
+		a.scroll(1)
+	case k.is("k") || k.is("up"):
+		a.scroll(-1)
+	case k.is("pagedown"):
+		a.scroll(10)
+	case k.is("pageup"):
+		a.scroll(-10)
+	case k.is("g"):
+		a.toTop()
+	case k.is("G"):
+		a.toEnd()
+	case k.is("r"):
+		a.mu.Lock()
+		id := a.m.ID
+		a.mu.Unlock()
+		if err := a.open(a.root, id); err != nil {
+			a.notice(err.Error())
+		}
+	case k.is("n"):
+		a.newSession()
+	case k.is("["):
+		a.switchSession(-1)
+	case k.is("]"):
+		a.switchSession(1)
+	case k.is("p"):
+		a.mu.Lock()
+		id, mode := a.m.ID, a.m.Mode
+		a.mu.Unlock()
+		next := "plan"
+		if mode == "plan" {
+			next = "execute"
+		}
+		a.do(func() error { return a.c.SetMode(a.root, id, next) })
+		a.open(a.root, id)
+	case k.is("a"):
+		a.mu.Lock()
+		p := a.m.Perm
+		a.mu.Unlock()
+		if p != nil && (p.Tool == "bash" || strings.HasPrefix(p.Tool, "mcp__")) {
+			a.do(func() error { return a.c.Decide(a.root, p.ID, "always", p.Prefix, "") })
+		}
+	case k.is("y"):
+		a.mu.Lock()
+		p := a.m.Perm
+		a.mu.Unlock()
+		if p != nil {
+			a.do(func() error { return a.c.Decide(a.root, p.ID, "once", "", "") })
+		}
+	case k.is("d"):
+		a.mu.Lock()
+		p := a.m.Perm
+		a.mu.Unlock()
+		if p != nil {
+			a.do(func() error { return a.c.Decide(a.root, p.ID, "deny", "", "") })
+		}
+	case k.Rune >= '1' && k.Rune <= '9':
+		a.mu.Lock()
+		q := a.m.Question
+		a.mu.Unlock()
+		if q != nil {
+			a.do(func() error { return a.c.Answer(a.root, q.ID, []int{int(k.Rune - '1')}, "") })
+		}
+	case k.is("ctrl-o"):
+		a.mu.Lock()
+		id, ok := a.m.ID, a.m.AnswerNow
+		a.mu.Unlock()
+		if ok {
+			a.do(func() error {
+				_, err := a.c.AnswerNow(a.root, id)
+				return err
+			})
+		}
+	case k.is("ctrl-d"):
+		a.mu.Lock()
+		id := a.m.ID
+		a.mu.Unlock()
+		a.do(func() error { return a.c.Compact(a.root, id) })
+	}
+	return false, nil
+}
+
+// edit is one key while the composer is open.
+func (a *app) edit(k key) (bool, error) {
+	switch {
+	case k.is("esc"):
+		a.mu.Lock()
+		a.editing = false
+		a.mu.Unlock()
+		a.ping()
+	case k.is("enter"):
+		a.send()
+	case k.is("ctrl-c"):
+		a.mu.Lock()
+		a.editing = false
+		a.input = ""
+		a.mu.Unlock()
+		a.ping()
+	case k.is("backspace"):
+		a.mu.Lock()
+		if r := []rune(a.input); len(r) > 0 {
+			a.input = string(r[:len(r)-1])
+		}
+		a.mu.Unlock()
+		a.ping()
+	case k.is("ctrl-u"):
+		a.mu.Lock()
+		a.input = ""
+		a.mu.Unlock()
+		a.ping()
+	case k.Paste != "":
+		a.mu.Lock()
+		a.input += strings.ReplaceAll(k.Paste, "\r\n", "\n")
+		a.mu.Unlock()
+		a.ping()
+	case k.Rune != 0:
+		a.mu.Lock()
+		a.input += string(k.Rune)
+		a.mu.Unlock()
+		a.ping()
+	}
+	return false, nil
+}
+
+func (a *app) send() {
+	a.mu.Lock()
+	id, text := a.m.ID, strings.TrimSpace(a.input)
+	q := a.m.Question
+	a.mu.Unlock()
+	if text == "" && q == nil {
+		a.mu.Lock()
+		a.editing = false
+		a.mu.Unlock()
+		a.ping()
+		return
+	}
+	if q != nil {
+		a.do(func() error { return a.c.Answer(a.root, q.ID, nil, text) })
+	} else {
+		a.do(func() error { return a.c.Send(a.root, id, text) })
+	}
+	a.mu.Lock()
+	a.input = ""
+	a.editing = false
+	a.follow = true
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) do(f func() error) {
+	if err := f(); err != nil {
+		a.notice(err.Error())
+	}
+}
+
+func (a *app) scroll(n int) {
+	a.mu.Lock()
+	a.follow = false
+	a.m.Scroll += n
+	if a.m.Scroll < 0 {
+		a.m.Scroll = 0
+	}
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) toTop() {
+	a.mu.Lock()
+	a.m.Scroll = 0
+	a.follow = false
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) toEnd() {
+	a.mu.Lock()
+	a.follow = true
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) newSession() {
+	s, err := a.c.NewSession(a.root, a.project)
+	if err != nil {
+		a.notice(err.Error())
+		return
+	}
+	if err := a.list(a.root); err != nil {
+		a.notice(err.Error())
+		return
+	}
+	for i := range a.sessions {
+		if a.sessions[i].ID == s.ID {
+			a.sessIdx = i
+		}
+	}
+	if err := a.open(a.root, s.ID); err != nil {
+		a.notice(err.Error())
+	}
+}
+
+func (a *app) switchSession(d int) {
+	a.mu.Lock()
+	i := a.sessIdx + d
+	if i < 0 || i >= len(a.sessions) {
+		a.mu.Unlock()
+		return
+	}
+	a.sessIdx = i
+	id := a.sessions[i].ID
+	a.mu.Unlock()
+	if err := a.open(a.root, id); err != nil {
+		a.notice(err.Error())
+	}
+}
+
+// bufio is used for the terminal reader so one paste is read whole.
