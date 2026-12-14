@@ -8,26 +8,63 @@ import (
 )
 
 const (
-	reset  = "\x1b[0m"
-	bold   = "\x1b[1m"
-	dim    = "\x1b[2m"
-	red    = "\x1b[31m"
-	green  = "\x1b[32m"
-	yellow = "\x1b[33m"
-	blue   = "\x1b[34m"
-	cyan   = "\x1b[36m"
-	edge   = "\x1b[38;5;110m"
-	teal   = "\x1b[38;5;73m"
-	vivid  = "\x1b[38;5;51m"
-	mid    = "\x1b[38;5;45m"
-	muted  = "\x1b[38;5;37m"
+	reset = "\x1b[0m"
+	bold  = "\x1b[1m"
+	dim   = "\x1b[2m"
 )
+
+// Theme is one colour set. BgCode, BgThink, BgUser and BgCard separate a tool
+// block, a thought, a person's message and a waiting card from the prose.
+type Theme struct {
+	Name    string
+	Edge    string
+	Teal    string
+	Vivid   string
+	Mid     string
+	Muted   string
+	Warn    string
+	Red     string
+	Ok      string
+	Accent  string
+	BgCode  string
+	BgThink string
+	BgUser  string
+	BgCard  string
+}
+
+var themes = []Theme{
+	{
+		Name: "basalt",
+		Edge: "\x1b[38;5;180m", Teal: "\x1b[38;5;144m", Vivid: "\x1b[38;5;220m",
+		Mid: "\x1b[38;5;178m", Muted: "\x1b[38;5;95m", Warn: "\x1b[38;5;214m",
+		Red: "\x1b[38;5;167m", Ok: "\x1b[38;5;108m", Accent: "\x1b[38;5;180m",
+		BgCode: "\x1b[48;5;236m", BgThink: "\x1b[48;5;235m",
+		BgUser: "\x1b[48;5;237m", BgCard: "\x1b[48;5;237m",
+	},
+	{
+		Name: "quecto",
+		Edge: "\x1b[38;5;110m", Teal: "\x1b[38;5;73m", Vivid: "\x1b[38;5;51m",
+		Mid: "\x1b[38;5;45m", Muted: "\x1b[38;5;37m", Warn: "\x1b[33m",
+		Red: "\x1b[31m", Ok: "\x1b[32m", Accent: "\x1b[34m",
+		BgCode: "\x1b[48;5;236m", BgThink: "\x1b[48;5;235m",
+		BgUser: "\x1b[48;5;237m", BgCard: "\x1b[48;5;237m",
+	},
+}
+
+func themeByName(name string) Theme {
+	for _, t := range themes {
+		if t.Name == name {
+			return t
+		}
+	}
+	return themes[0]
+}
 
 const placeholder = `Ask anything... "What is the test stack of this project?"`
 
 // draw paints one frame at a size. A live conversation keeps the input at the
 // bottom; an empty one centres it.
-func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *palette, phase int) int {
+func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *palette, phase int, th Theme) int {
 	if w < 20 {
 		w = 20
 	}
@@ -35,7 +72,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		h = 8
 	}
 	if over != nil {
-		frame := paletteFrame(*over, w, h)
+		frame := paletteFrame(*over, w, h, th)
 		for i := 0; i < h; i++ {
 			var s string
 			if i < len(frame) {
@@ -53,7 +90,8 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		bw = min(w-4, 88)
 		left = max(1, (w-bw)/2)
 	}
-	field, crow, ccol := inputBox(*m, bw, editing, input, phase)
+	card := m.Perm != nil || m.Question != nil
+	field, crow, ccol := inputBox(*m, bw, editing, input, phase, th, card)
 	box := prefixBox(field, left)
 	start := 0
 	var frame []string
@@ -64,7 +102,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		if transRows < 1 {
 			transRows = 1
 		}
-		lines := transcript(*m, w)
+		lines := transcript(*m, w, th)
 		start = m.Scroll
 		if m.Follow || start > len(lines)-transRows {
 			start = len(lines) - transRows
@@ -139,12 +177,22 @@ func prefixBox(box []string, n int) []string {
 	return out
 }
 
-func centre(s string, w int) string {
-	pad := (w - utf8.RuneCountInString(strip(s))) / 2
-	if pad < 0 {
-		pad = 0
+// span paints a block on a background, padded to the frame. Lines already
+// clipped elsewhere are cut again here.
+func span(lines []string, bg string, w int) []string {
+	if bg == "" || len(lines) == 0 {
+		return lines
 	}
-	return strings.Repeat(" ", pad) + s
+	inner := max(1, w-4)
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		if utf8.RuneCountInString(strip(l)) > inner {
+			l = clip(l, inner)
+		}
+		pad := inner - utf8.RuneCountInString(strip(l))
+		out[i] = bg + " " + l + strings.Repeat(" ", pad) + " " + reset
+	}
+	return out
 }
 
 // writeLine writes one clipped row, erasing what the previous frame left.
@@ -160,20 +208,34 @@ func writeLine(out io.Writer, s string, w int) {
 }
 
 // transcript builds the scrollable rows, with any waiting card after them.
-func transcript(m Model, w int) []string {
+func transcript(m Model, w int, th Theme) []string {
 	var lines []string
 	for _, it := range m.Items {
-		lines = append(lines, itemLines(it, w)...)
+		bg := ""
+		switch it.Kind {
+		case itemUser, itemReport:
+			bg = th.BgUser
+		case itemReasoning:
+			bg = th.BgThink
+		case itemTool, itemProc:
+			bg = th.BgCode
+		}
+		lines = append(lines, span(itemLines(it, w, th), bg, w)...)
 		lines = append(lines, "")
 	}
 	if len(lines) == 0 {
 		lines = append(lines, "")
 	}
-	lines = append(lines, dockLines(m, w)...)
+	for _, block := range dockBlocks(m, w, th) {
+		lines = append(lines, span(block, th.BgCard, w)...)
+	}
+	if m.Notice != "" {
+		lines = append(lines, "", th.Red+clip(m.Notice, w)+reset)
+	}
 	return lines
 }
 
-func itemLines(it Item, w int) []string {
+func itemLines(it Item, w int, th Theme) []string {
 	var out []string
 	switch it.Kind {
 	case itemUser:
@@ -184,7 +246,7 @@ func itemLines(it Item, w int) []string {
 		if it.Steer {
 			who += dim + " steered" + reset
 		}
-		out = append(out, cyan+bold+"❯ "+reset+cyan+clip(firstLine(it.Text), w-2)+reset+who)
+		out = append(out, th.Accent+bold+"❯ "+reset+th.Accent+clip(firstLine(it.Text), w-2)+reset+who)
 		for _, l := range wrap(dropFirst(it.Text), w-2) {
 			out = append(out, "  "+l)
 		}
@@ -198,7 +260,7 @@ func itemLines(it Item, w int) []string {
 			out = append(out, dim+"    "+l+reset)
 		}
 	case itemTool:
-		mark := yellow + "●" + reset
+		mark := th.Warn + "●" + reset
 		state := ""
 		if it.Running {
 			state = dim + " running" + reset
@@ -214,57 +276,57 @@ func itemLines(it Item, w int) []string {
 			}
 		}
 		if it.Exit != nil && *it.Exit != 0 {
-			out = append(out, red+"  │ exit "+fmt.Sprint(*it.Exit)+reset)
+			out = append(out, th.Red+"  │ exit "+fmt.Sprint(*it.Exit)+reset)
 		}
 		if it.Truncated {
 			out = append(out, dim+"  │ output cut"+reset)
 		}
 	case itemPermission:
-		out = append(out, yellow+"⚿ "+clip(it.Name+" "+it.Text, w-2)+reset+dim+" "+it.Outcome+reset)
+		out = append(out, th.Warn+"⚿ "+clip(it.Name+" "+it.Text, w-2)+reset+dim+" "+it.Outcome+reset)
 	case itemCompaction:
 		out = append(out, dim+"─── "+clip(it.Text, w-5)+" ───"+reset)
 	case itemStatus:
 		out = append(out, dim+clip(it.Text, w-2)+reset)
 	case itemProc:
-		out = append(out, blue+"▸ shell "+clip(it.ID, 10)+reset+dim+" "+it.Text+reset)
+		out = append(out, th.Accent+"▸ shell "+clip(it.ID, 10)+reset+dim+" "+it.Text+reset)
 		for _, l := range lines2(it.Output, 6) {
 			out = append(out, dim+"  │ "+clip(l, w-4)+reset)
 		}
-	case itemReport:
-		out = append(out, green+"▸ "+clip(it.Name+" "+it.Text, w-2)+reset)
 	}
 	return out
 }
 
-func dockLines(m Model, w int) []string {
-	var out []string
+// dockBlocks is the waiting question and permission as separate blocks.
+func dockBlocks(m Model, w int, th Theme) [][]string {
+	var blocks [][]string
 	if m.Question != nil {
-		out = append(out, "")
-		out = append(out, bold+yellow+"⚿ Question"+reset)
+		var b []string
+		b = append(b, bold+th.Warn+"⚿ Question"+reset)
 		for _, l := range wrap(m.Question.Ask, w-2) {
-			out = append(out, "  "+l)
+			b = append(b, "  "+l)
 		}
 		for i, o := range m.Question.Option {
 			mark := "  "
 			if i == clamp(m.QIdx, 0, len(m.Question.Option)-1) {
-				mark = yellow + "▌ " + reset
+				mark = th.Warn + "▌ " + reset
 			}
-			out = append(out, fmt.Sprintf("%s%d) %s", mark, i+1, o))
+			b = append(b, fmt.Sprintf("%s%d) %s", mark, i+1, o))
 		}
-		out = append(out, dim+"  ↑↓ pick · Enter answers, or type your own"+reset)
+		b = append(b, dim+"  ↑↓ pick · Enter answers, or type your own"+reset)
+		blocks = append(blocks, b)
 	}
 	if m.Perm != nil {
-		out = append(out, "")
+		var b []string
 		who := "Wants"
 		if m.Perm.Agent != "" {
 			who = m.Perm.Agent + " wants"
 		}
-		out = append(out, bold+yellow+"⚿ "+clip(who+" to run", w)+reset)
+		b = append(b, bold+th.Warn+"⚿ "+clip(who+" to run", w)+reset)
 		if m.Perm.Description != "" {
-			out = append(out, dim+"  "+clip(m.Perm.Description, w-2)+reset)
+			b = append(b, dim+"  "+clip(m.Perm.Description, w-2)+reset)
 		}
 		for _, l := range wrap(m.Perm.Command, w-2) {
-			out = append(out, "  "+l)
+			b = append(b, "  "+l)
 		}
 		acts := []string{"once"}
 		if m.Perm.Tool == "bash" || strings.HasPrefix(m.Perm.Tool, "mcp__") {
@@ -275,22 +337,24 @@ func dockLines(m Model, w int) []string {
 		for i, a := range acts {
 			mark := "  "
 			if i == sel {
-				mark = yellow + "▌ " + reset
+				mark = th.Warn + "▌ " + reset
 			}
-			out = append(out, mark+a)
+			b = append(b, mark+a)
 		}
-		out = append(out, dim+"  ↑↓ pick · Enter answers"+reset)
+		b = append(b, dim+"  ↑↓ pick · Enter answers"+reset)
+		blocks = append(blocks, b)
 	}
-	if m.Notice != "" {
-		out = append(out, "", red+clip(m.Notice, w)+reset)
-	}
-	return out
+	return blocks
 }
 
 // inputBox is the input zone: a highlighted block whose field grows with the
 // text, what the session runs with underneath, and the keys outside it.
-func inputBox(m Model, w int, editing bool, input string, phase int) ([]string, int, int) {
+func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, card bool) ([]string, int, int) {
 	inner := max(1, w-4)
+	bg := ""
+	if card {
+		bg = th.BgCard
+	}
 	empty := input == ""
 	text := input
 	if empty {
@@ -314,10 +378,10 @@ func inputBox(m Model, w int, editing bool, input string, phase int) ([]string, 
 			s = clip(s, inner)
 			pad = 0
 		}
-		return toneFor(m, phase, i) + "┃" + reset + " " + s + strings.Repeat(" ", pad) + " "
+		return bg + toneFor(m, phase, i, th) + "┃" + reset + " " + s + strings.Repeat(" ", pad) + " "
 	}
 	title := statusLabel(m.Status)
-	top := toneFor(m, phase, 0) + strings.Repeat("─", max(0, w-len(title)-2)) + " " + bold + title + reset
+	top := bg + toneFor(m, phase, 0, th) + strings.Repeat("─", max(0, w-len(title)-2)) + " " + bold + title + reset
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
 	for i, r := range rows {
@@ -348,10 +412,10 @@ func inputBox(m Model, w int, editing bool, input string, phase int) ([]string, 
 	if preset == "" {
 		preset = "auto"
 	}
-	meta := blue + mode + reset + dim + " │ " + reset + model + dim + " │ " + reset + yellow + preset + reset
-	out = append(out, toneFor(m, phase, len(rows)+1)+"┃"+reset+" ")
+	meta := th.Accent + mode + reset + dim + " │ " + reset + model + dim + " │ " + reset + th.Warn + preset + reset
+	out = append(out, bg+toneFor(m, phase, len(rows)+1, th)+"┃"+reset+" ")
 	out = append(out, line(meta, len(rows)+2))
-	out = append(out, toneFor(m, phase, len(rows)+3)+strings.Repeat("▔", w))
+	out = append(out, bg+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w)+reset)
 
 	tail := shortProject(m.Project, w/4)
 	right := "shift+tab plan   ctrl+s sessions   ctrl+x commands"
@@ -383,26 +447,26 @@ func statusLabel(status string) string {
 	return "QUECTO"
 }
 
-// toneFor is the box colour for one row. Thinking and coding run a cyan wave
+// toneFor is the box colour for one row. Thinking and coding run a colour wave
 // down the frame, writing runs it slower, and waiting pulses flat.
-func toneFor(m Model, phase, row int) string {
+func toneFor(m Model, phase, row int, th Theme) string {
 	switch m.Status {
 	case "thinking", "running":
-		return wave(phase + row)
+		return wave(phase+row, th)
 	case "streaming":
-		return wave(phase/3 + row)
+		return wave(phase/3+row, th)
 	case "loading", "compacting":
-		return wave(phase/2 + row)
+		return wave(phase/2+row, th)
 	case "waiting":
 		if (phase/4)%2 == 0 {
-			return vivid
+			return th.Vivid
 		}
-		return edge
+		return th.Edge
 	}
-	return teal
+	return th.Teal
 }
 
-func wave(p int) string {
+func wave(p int, th Theme) string {
 	const period = 14
 	x := p % period
 	if x > period/2 {
@@ -410,11 +474,11 @@ func wave(p int) string {
 	}
 	switch {
 	case x >= 5:
-		return vivid
+		return th.Vivid
 	case x >= 3:
-		return mid
+		return th.Mid
 	}
-	return muted
+	return th.Muted
 }
 
 // command is one palette entry. The run side owns what it does.
@@ -424,8 +488,8 @@ type command struct {
 	run      func() bool
 }
 
-// palette is the command window: what was typed, the highlighted row and the
-// entries left after the filter.
+// palette is a window over a list: what was typed, the highlighted row and
+// the entries left after the filter.
 type palette struct {
 	Title  string
 	Query  string
@@ -433,8 +497,8 @@ type palette struct {
 	Items  []command
 }
 
-// paletteFrame draws the command window against the left edge.
-func paletteFrame(p palette, w, h int) []string {
+// paletteFrame draws a list window against the left edge.
+func paletteFrame(p palette, w, h int, th Theme) []string {
 	bw := w - 4
 	if bw > 64 {
 		bw = 64
@@ -471,13 +535,9 @@ func paletteFrame(p palette, w, h int) []string {
 		}
 		name := " " + it.Name
 		if i == p.Cursor {
-			name = edge + "▌" + reset + bold + it.Name + reset
+			name = th.Edge + "▌" + reset + bold + it.Name + reset
 		}
-		s := pad + "  " + name
-		if clipW := bw - 4; utf8.RuneCountInString(strip(s)) > clipW+4 {
-			s = clip(s, clipW+4)
-		}
-		out = append(out, s)
+		out = append(out, pad+"  "+name)
 	}
 	return out
 }

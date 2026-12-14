@@ -18,9 +18,10 @@ import (
 // Options is where to reach the harness and which session to open. An empty
 // Session opens the newest one, or starts the first when there is none.
 type Options struct {
-	Base    string
-	Token   string
-	Session string
+	Base      string
+	Token     string
+	Session   string
+	ThemeFile string
 }
 
 // Run holds the terminal until the context ends or the person quits.
@@ -49,6 +50,13 @@ func Run(ctx context.Context, opt Options) error {
 	}()
 
 	a.root = ctx
+	a.themePath = opt.ThemeFile
+	a.theme = themes[0]
+	if opt.ThemeFile != "" {
+		if raw, err := os.ReadFile(opt.ThemeFile); err == nil {
+			a.theme = themeByName(strings.TrimSpace(string(raw)))
+		}
+	}
 	if err := a.start(ctx, opt.Session); err != nil {
 		return err
 	}
@@ -102,6 +110,8 @@ type app struct {
 	agentName string
 	effort    string
 	phase     int
+	theme     Theme
+	themePath string
 	mu        sync.Mutex
 	m         Model
 	editing   bool
@@ -297,7 +307,7 @@ func (a *app) draw() {
 	if over != nil {
 		over.Cursor = clamp(over.Cursor, 0, len(over.Items)-1)
 	}
-	start := draw(a.out, &m, a.width, a.height, editing, input, over, a.phase)
+	start := draw(a.out, &m, a.width, a.height, editing, input, over, a.phase, a.theme)
 	a.mu.Lock()
 	a.m.Scroll = start
 	a.m.BoxTop, a.m.BoxRows = m.BoxTop, m.BoxRows
@@ -655,6 +665,7 @@ func (a *app) commandItems() []command {
 		{"VCS", "Diff of this session", closeIt(func() { a.notice("The diff panel is the next piece") })},
 		{"System", "Compact conversation", closeIt(a.compact)},
 		{"System", "Answer now", closeIt(a.answerNow)},
+		{"System", "Theme · " + a.theme.Name, closeIt(a.nextTheme)},
 		{"System", "View status", closeIt(a.status)},
 		{"System", "Quit", func() bool { return true }},
 	}
@@ -693,6 +704,21 @@ func (a *app) sessionItems() []command {
 }
 
 // openSessions opens the switcher on the new-session row.
+// nextTheme steps to the following theme and keeps the pick on disk.
+func (a *app) nextTheme() {
+	i := 0
+	for j := range themes {
+		if themes[j].Name == a.theme.Name {
+			i = j
+		}
+	}
+	a.theme = themes[(i+1)%len(themes)]
+	if a.themePath != "" {
+		_ = os.WriteFile(a.themePath, []byte(a.theme.Name+"\n"), 0o600)
+	}
+	a.notice("Theme: " + a.theme.Name)
+}
+
 func (a *app) openSessions() {
 	a.mu.Lock()
 	a.pick = true

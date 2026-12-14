@@ -4,11 +4,20 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
+
+func dock(m Model) string {
+	var out []string
+	for _, b := range dockBlocks(m, 60, themes[0]) {
+		out = append(out, b...)
+	}
+	return strings.Join(out, "\n")
+}
 
 func TestDockShowsThePermission(t *testing.T) {
 	m := Model{Perm: &Pending{Tool: "bash", Command: "git status", Description: "Show the working tree", Prefix: "git status"}}
-	out := strings.Join(dockLines(m, 60), "\n")
+	out := dock(m)
 	for _, want := range []string{"git status", "Show the working tree", "once", "always", "deny", "Enter answers"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("dock lacks %q:\n%s", want, out)
@@ -18,13 +27,13 @@ func TestDockShowsThePermission(t *testing.T) {
 
 func TestDockOffersAllowAlwaysForBashOnly(t *testing.T) {
 	write := Model{Perm: &Pending{Tool: "write", Command: "/p/a.go"}}
-	if out := strings.Join(dockLines(write, 60), "\n"); strings.Contains(out, "always") {
+	if out := dock(write); strings.Contains(out, "always") {
 		t.Fatalf("write offered always:\n%s", out)
 	}
 }
 
 func TestFieldLeavesTheCursorToTheTerminal(t *testing.T) {
-	box, row, col := inputBox(Model{}, 40, false, "abc", 0)
+	box, row, col := inputBox(Model{}, 40, false, "abc", 0, themes[0], false)
 	if strings.Contains(strings.Join(box, "\n"), "▌") {
 		t.Fatal("the field draws its own cursor")
 	}
@@ -34,7 +43,7 @@ func TestFieldLeavesTheCursorToTheTerminal(t *testing.T) {
 	var m Model
 	m.reset(Snapshot{ID: "s1"})
 	var buf bytes.Buffer
-	draw(&buf, &m, 40, 10, false, "", nil, 0)
+	draw(&buf, &m, 40, 10, false, "", nil, 0, themes[0])
 	if !strings.Contains(buf.String(), "\x1b[?25h") {
 		t.Fatal("draw hides the terminal cursor")
 	}
@@ -42,7 +51,7 @@ func TestFieldLeavesTheCursorToTheTerminal(t *testing.T) {
 
 func TestPaletteListsAndMarksTheCursor(t *testing.T) {
 	p := palette{Cursor: 0, Items: []command{{"Suggested", "New session", nil}, {"System", "Quit", nil}}}
-	out := strings.Join(paletteFrame(p, 80, 20), "\n")
+	out := strings.Join(paletteFrame(p, 80, 20, themes[0]), "\n")
 	for _, want := range []string{"Search commands", "Suggested", "Quit", "▌", "New session"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("palette lacks %q:\n%s", want, out)
@@ -51,7 +60,7 @@ func TestPaletteListsAndMarksTheCursor(t *testing.T) {
 }
 
 func TestFieldCapsAtSixteenRows(t *testing.T) {
-	box, _, _ := inputBox(Model{}, 40, true, strings.Repeat("a", 2000), 0)
+	box, _, _ := inputBox(Model{}, 40, true, strings.Repeat("a", 2000), 0, themes[0], false)
 	n := 0
 	for _, l := range box[1:] {
 		body := strings.TrimSpace(strings.TrimPrefix(strip(l), "┃"))
@@ -68,11 +77,27 @@ func TestFieldCapsAtSixteenRows(t *testing.T) {
 	}
 }
 
+func TestSpanPaintsTheWholeWidth(t *testing.T) {
+	line := span([]string{"code"}, themes[0].BgCode, 20)[0]
+	if !strings.HasPrefix(line, themes[0].BgCode) {
+		t.Fatal("the line has no background")
+	}
+	if utf8.RuneCountInString(strip(line)) != 18 {
+		t.Fatalf("the block is %d wide", utf8.RuneCountInString(strip(line)))
+	}
+}
+
+func TestThemeFallbackIsBasalt(t *testing.T) {
+	if themeByName("nope").Name != "basalt" {
+		t.Fatal("an unknown theme does not fall back to basalt")
+	}
+}
+
 func TestDrawFillsExactRows(t *testing.T) {
 	var m Model
 	m.reset(Snapshot{ID: "s1"})
 	var buf bytes.Buffer
-	draw(&buf, &m, 40, 10, false, "", nil, 0)
+	draw(&buf, &m, 40, 10, false, "", nil, 0, themes[0])
 	if got := strings.Count(buf.String(), "\x1b["); got == 0 {
 		t.Fatal("no escape written")
 	}

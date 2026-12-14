@@ -342,9 +342,10 @@ func tuiCmd(argv []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return tui.Run(ctx, tui.Options{
-		Base:    u.Scheme + "://" + u.Host,
-		Token:   strings.TrimSpace(string(token)),
-		Session: *session,
+		Base:      u.Scheme + "://" + u.Host,
+		Token:     strings.TrimSpace(string(token)),
+		Session:   *session,
+		ThemeFile: filepath.Join(p.Home, "tui-theme"),
 	})
 }
 
