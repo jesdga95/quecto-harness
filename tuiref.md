@@ -12,8 +12,13 @@ NEW SESSION | EMPTY CHAT =
 
 
 
-                                  QUECTO ~um ascii art aq p n ficar igual ao do opencode~
+  __________________________________________________________________________________ QUECTO
   | ask anything .. bla bla bla bla bla input                                              |
+  |                                                                                        |
   |  modes (agent,plan) | model_name_loaded | family | preset (default,low,medium,high...) |
-  | ...$PATH...  shift+tab swap-mode  ctrl+x commands                                      |
+  ------------------------------------------------------------------------------------------
+                                                       shift+tab swap-mode  ctrl+x commands|
 
+
+
+ ...$PATH                                                             ctrl+. >session_title   

@@ -23,11 +23,56 @@ func TestDockOffersAllowAlwaysForBashOnly(t *testing.T) {
 	}
 }
 
+func TestFieldLeavesTheCursorToTheTerminal(t *testing.T) {
+	box, row, col := inputBox(Model{}, 40, false, "abc")
+	if strings.Contains(strings.Join(box, "\n"), "▌") {
+		t.Fatal("the field draws its own cursor")
+	}
+	if row != 0 || col != 3 {
+		t.Fatalf("cursor lands at %d,%d", row, col)
+	}
+	var m Model
+	m.reset(Snapshot{ID: "s1"})
+	var buf bytes.Buffer
+	draw(&buf, &m, 40, 10, false, "", nil)
+	if !strings.Contains(buf.String(), "\x1b[?25h") {
+		t.Fatal("draw hides the terminal cursor")
+	}
+}
+
+func TestPaletteListsAndMarksTheCursor(t *testing.T) {
+	p := palette{Cursor: 0, Items: []command{{"Suggested", "New session", nil}, {"System", "Quit", nil}}}
+	out := strings.Join(paletteFrame(p, 80, 20), "\n")
+	for _, want := range []string{"Search commands", "Suggested", "Quit", "▌", "New session"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("palette lacks %q:\n%s", want, out)
+		}
+	}
+}
+
+func TestFieldCapsAtSixteenRows(t *testing.T) {
+	box, _, _ := inputBox(Model{}, 40, true, strings.Repeat("a", 2000))
+	n := 0
+	for _, l := range box {
+		body := strings.TrimSpace(strings.TrimPrefix(strip(l), "┃"))
+		if body != "" && strings.Trim(body, "a… ▌") == "" {
+			n++
+		}
+	}
+	if n != 16 {
+		t.Fatalf("field drew %d rows, want 16", n)
+	}
+	first := strings.TrimSpace(strings.TrimPrefix(strip(box[0]), "┃"))
+	if !strings.HasPrefix(first, "…") {
+		t.Fatalf("cut field does not mark itself: %q", first)
+	}
+}
+
 func TestDrawFillsExactRows(t *testing.T) {
 	var m Model
 	m.reset(Snapshot{ID: "s1"})
 	var buf bytes.Buffer
-	draw(&buf, &m, 40, 10, false, "")
+	draw(&buf, &m, 40, 10, false, "", nil)
 	if got := strings.Count(buf.String(), "\x1b["); got == 0 {
 		t.Fatal("no escape written")
 	}

@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"strconv"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -13,6 +15,9 @@ type key struct {
 	Name  string
 	Rune  rune
 	Paste string
+	// X and Y are the click cell, one-based, and Down is a press.
+	X, Y int
+	Down bool
 }
 
 // is matches a named key, or the plain rune of the same name.
@@ -103,7 +108,19 @@ func escape(r *bufio.Reader) (key, error) {
 		}
 	}
 	s := string(seq)
+	if strings.HasPrefix(s, "<") {
+		m := strings.TrimSuffix(s, "M")
+		down := !strings.HasSuffix(s, "m")
+		parts := strings.Split(strings.TrimSuffix(m, "m"), ";")
+		if len(parts) == 3 {
+			x, _ := strconv.Atoi(strings.TrimPrefix(parts[1], "<"))
+			y, _ := strconv.Atoi(parts[2])
+			return key{Name: "mouse", X: x, Y: y, Down: down}, nil
+		}
+	}
 	switch {
+	case s == "Z":
+		return key{Name: "shift-tab"}, nil
 	case len(s) == 1 && (s == "A" || s == "B" || s == "C" || s == "D"):
 		return key{Name: map[string]string{"A": "up", "B": "down", "C": "right", "D": "left"}[s]}, nil
 	case s == "5~":

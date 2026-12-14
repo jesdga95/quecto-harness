@@ -54,6 +54,7 @@ type Model struct {
 	Mode       string
 	Status     string
 	Agent      string
+	Model      string
 	Effort     string
 	Items      []Item
 	Todos      []Todo
@@ -65,6 +66,10 @@ type Model struct {
 	LastSeq    int64
 	Scroll     int
 	Follow     bool
+	BoxTop     int
+	BoxRows    int
+	CursorRow  int
+	CursorCol  int
 	Fill       int
 	NCtx       int
 	AnswerNow  bool
@@ -79,6 +84,7 @@ func (m *Model) reset(s Snapshot) {
 	m.Title = s.Title
 	m.Mode = s.Mode
 	m.Status = s.State
+	m.Model = s.Model
 	m.Effort = s.Effort
 	m.Fill = s.Fill
 	m.NCtx = s.NCtx
@@ -300,6 +306,15 @@ func (m *Model) apply(ev Event) {
 			Steer bool   `json:"steer"`
 		}
 		json.Unmarshal(ev.Data, &e)
+		// A message this terminal sent is already a row, so the frame only
+		// gives it its stored seq back.
+		for i := len(m.Items) - 1; i >= 0; i-- {
+			if m.Items[i].Kind == itemUser && m.Items[i].Seq == 0 && m.Items[i].Text == e.Text {
+				m.Items[i].Seq = e.Seq
+				m.Items[i].Steer = e.Steer
+				return
+			}
+		}
 		m.Items = append(m.Items, Item{Kind: itemUser, Seq: e.Seq, Text: e.Text, Agent: e.From, Steer: e.Steer})
 	case "compacted":
 		var e struct {

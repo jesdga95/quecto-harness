@@ -41,9 +41,9 @@ func Run(ctx context.Context, opt Options) error {
 		keys:    make(chan key),
 		project: "",
 	}
-	fmt.Fprint(a.out, "\x1b[?1049h\x1b[?25l\x1b[?2004h")
+	fmt.Fprint(a.out, "\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[?1000h\x1b[?1006h")
 	defer func() {
-		fmt.Fprint(a.out, "\x1b[?2004l\x1b[?25h\x1b[?1049l")
+		fmt.Fprint(a.out, "\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[?25h\x1b[?1049l")
 		term.Restore(int(os.Stdin.Fd()), state)
 	}()
 
@@ -56,7 +56,6 @@ func Run(ctx context.Context, opt Options) error {
 	resize := make(chan os.Signal, 1)
 	signal.Notify(resize, syscall.SIGWINCH)
 	defer signal.Stop(resize)
-
 	for {
 		select {
 		case <-ctx.Done():
@@ -99,6 +98,12 @@ type app struct {
 	sessIdx   int
 	stop      context.CancelFunc
 	gen       int
+
+	commands bool
+	query    string
+	cmdIdx   int
+	pick     bool
+	pickIdx  int
 }
 
 func (a *app) start(ctx context.Context, wanted string) error {
@@ -163,6 +168,7 @@ func (a *app) open(ctx context.Context, id string) error {
 		a.m.Effort = a.effort
 	}
 	a.follow = true
+	a.editing = true
 	a.mu.Unlock()
 	a.ping()
 	a.stream(ctx, id)
@@ -258,16 +264,37 @@ func (a *app) draw() {
 	m := a.m
 	m.Follow = a.follow
 	editing, input := a.editing, a.input
+	var over *palette
+	if a.commands {
+		over = &palette{Query: a.query, Cursor: a.cmdIdx, Items: a.filtered()}
+	}
+	if a.pick {
+		over = &palette{Cursor: a.pickIdx, Items: a.sessionCommands()}
+	}
 	a.mu.Unlock()
-	start := draw(a.out, &m, a.width, a.height, editing, input)
+	if over != nil {
+		over.Cursor = clamp(over.Cursor, 0, len(over.Items)-1)
+	}
+	start := draw(a.out, &m, a.width, a.height, editing, input, over)
 	a.mu.Lock()
 	a.m.Scroll = start
+	a.m.BoxTop, a.m.BoxRows = m.BoxTop, m.BoxRows
 	a.mu.Unlock()
 }
 
 // handle is one key. It returns true to quit, with an error to print after the
 // terminal is restored.
 func (a *app) handle(k key) (bool, error) {
+	if a.commands {
+		return a.commandKey(k)
+	}
+	if a.pick {
+		return a.pickKey(k)
+	}
+	if k.is("mouse") {
+		a.mouse(k)
+		return false, nil
+	}
 	if a.editing {
 		return a.edit(k)
 	}
@@ -319,15 +346,9 @@ func (a *app) handle(k key) (bool, error) {
 	case k.is("]"):
 		a.switchSession(1)
 	case k.is("p"):
-		a.mu.Lock()
-		id, mode := a.m.ID, a.m.Mode
-		a.mu.Unlock()
-		next := "plan"
-		if mode == "plan" {
-			next = "execute"
-		}
-		a.do(func() error { return a.c.SetMode(a.root, id, next) })
-		a.open(a.root, id)
+		a.togglePlan()
+	case k.is("shift-tab"):
+		a.togglePlan()
 	case k.is("a"):
 		a.mu.Lock()
 		p := a.m.Perm
@@ -367,10 +388,9 @@ func (a *app) handle(k key) (bool, error) {
 			})
 		}
 	case k.is("ctrl-d"):
-		a.mu.Lock()
-		id := a.m.ID
-		a.mu.Unlock()
-		a.do(func() error { return a.c.Compact(a.root, id) })
+		a.compact()
+	case k.is("ctrl-x"):
+		a.openCommands()
 	}
 	return false, nil
 }
@@ -387,10 +407,26 @@ func (a *app) edit(k key) (bool, error) {
 		a.send()
 	case k.is("ctrl-c"):
 		a.mu.Lock()
-		a.editing = false
+		typing := a.input != ""
+		if !typing {
+			a.editing = false
+		}
 		a.input = ""
 		a.mu.Unlock()
+		if !typing {
+			return true, nil
+		}
 		a.ping()
+	case k.is("ctrl-n"):
+		a.newSession()
+	case k.is("shift-tab"):
+		a.togglePlan()
+	case k.is("ctrl-x"):
+		a.openCommands()
+	case k.is("up") || k.is("pageup"):
+		a.scroll(-5)
+	case k.is("down") || k.is("pagedown"):
+		a.scroll(5)
 	case k.is("backspace"):
 		a.mu.Lock()
 		if r := []rune(a.input); len(r) > 0 {
@@ -435,8 +471,11 @@ func (a *app) send() {
 		a.do(func() error { return a.c.Send(a.root, id, text) })
 	}
 	a.mu.Lock()
+	if q == nil {
+		a.m.Items = append(a.m.Items, Item{Kind: itemUser, Text: text})
+	}
 	a.input = ""
-	a.editing = false
+	a.editing = true
 	a.follow = true
 	a.mu.Unlock()
 	a.ping()
@@ -474,7 +513,213 @@ func (a *app) toEnd() {
 	a.ping()
 }
 
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func clamp(n, lo, hi int) int {
+	if n < lo {
+		return lo
+	}
+	if n > hi {
+		return hi
+	}
+	return n
+}
+
+func (a *app) openCommands() {
+	a.mu.Lock()
+	a.commands = true
+	a.query = ""
+	a.cmdIdx = 0
+	a.mu.Unlock()
+	a.ping()
+}
+
+// commandItems is what the palette offers. run reports whether to quit.
+func (a *app) commandItems() []command {
+	closeIt := func(f func()) func() bool {
+		return func() bool {
+			a.commands = false
+			f()
+			a.ping()
+			return false
+		}
+	}
+	return []command{
+		{"Suggested", "New session", closeIt(a.newSession)},
+		{"Suggested", "Switch session", func() bool {
+			a.commands = false
+			a.pick = true
+			a.pickIdx = a.sessIdx
+			a.ping()
+			return false
+		}},
+		{"Suggested", "Toggle plan", closeIt(a.togglePlan)},
+		{"VCS", "Diff of this session", closeIt(func() { a.notice("The diff panel is the next piece") })},
+		{"System", "Compact conversation", closeIt(a.compact)},
+		{"System", "Answer now", closeIt(a.answerNow)},
+		{"System", "View status", closeIt(a.status)},
+		{"System", "Quit", func() bool { return true }},
+	}
+}
+
+func (a *app) filtered() []command {
+	q := strings.ToLower(a.query)
+	items := a.commandItems()
+	if q == "" {
+		return items
+	}
+	out := make([]command, 0, len(items))
+	for _, c := range items {
+		if strings.Contains(strings.ToLower(c.Name), q) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// sessionCommands lists the conversation switches behind the palette.
+func (a *app) sessionCommands() []command {
+	out := make([]command, len(a.sessions))
+	for i, s := range a.sessions {
+		title := s.Title
+		if title == "" {
+			title = "(untitled)"
+		}
+		out[i] = command{Category: "Sessions", Name: title}
+	}
+	return out
+}
+
+func (a *app) commandKey(k key) (bool, error) {
+	switch {
+	case k.is("esc") || k.is("ctrl-x"):
+		a.mu.Lock()
+		a.commands = false
+		a.query = ""
+		a.mu.Unlock()
+	case k.is("ctrl-c"):
+		return true, nil
+	case k.is("up"):
+		a.cmdIdx = max(0, a.cmdIdx-1)
+	case k.is("down"):
+		a.cmdIdx++
+	case k.is("backspace"):
+		if r := []rune(a.query); len(r) > 0 {
+			a.query = string(r[:len(r)-1])
+		}
+		a.cmdIdx = 0
+	case k.is("ctrl-u"):
+		a.query = ""
+		a.cmdIdx = 0
+	case k.is("enter"):
+		items := a.filtered()
+		if len(items) == 0 {
+			break
+		}
+		if items[clamp(a.cmdIdx, 0, len(items)-1)].run() {
+			return true, nil
+		}
+	case k.Rune != 0:
+		a.query += string(k.Rune)
+		a.cmdIdx = 0
+	}
+	a.cmdIdx = clamp(a.cmdIdx, 0, max(0, len(a.filtered())-1))
+	a.ping()
+	return false, nil
+}
+
+func (a *app) pickKey(k key) (bool, error) {
+	switch {
+	case k.is("esc") || k.is("ctrl-x"):
+		a.mu.Lock()
+		a.pick = false
+		a.mu.Unlock()
+	case k.is("up"):
+		a.pickIdx = max(0, a.pickIdx-1)
+	case k.is("down"):
+		a.pickIdx = min(a.pickIdx+1, max(0, len(a.sessions)-1))
+	case k.is("enter"):
+		idx := a.pickIdx
+		a.pick = false
+		a.mu.Lock()
+		a.input = ""
+		a.mu.Unlock()
+		if idx < len(a.sessions) {
+			if err := a.open(a.root, a.sessions[idx].ID); err != nil {
+				a.notice(err.Error())
+			} else {
+				a.sessIdx = idx
+			}
+		}
+	}
+	a.pickIdx = clamp(a.pickIdx, 0, max(0, len(a.sessions)-1))
+	a.ping()
+	return false, nil
+}
+
+func (a *app) compact() {
+	a.mu.Lock()
+	id := a.m.ID
+	a.mu.Unlock()
+	a.do(func() error { return a.c.Compact(a.root, id) })
+}
+
+func (a *app) answerNow() {
+	a.mu.Lock()
+	id, ok := a.m.ID, a.m.AnswerNow
+	a.mu.Unlock()
+	if !ok {
+		return
+	}
+	a.do(func() error {
+		_, err := a.c.AnswerNow(a.root, id)
+		return err
+	})
+}
+
+func (a *app) status() {
+	a.mu.Lock()
+	m := a.m
+	a.mu.Unlock()
+	a.notice(fmt.Sprintf("%s · %s · %s · fill %d/%d", m.Mode, m.Agent, m.Model, m.Fill, m.NCtx))
+}
+
+// mouse puts the caret back on the input when the input box is clicked.
+func (a *app) mouse(k key) {
+	if !k.Down {
+		return
+	}
+	if k.Y >= a.m.BoxTop && k.Y < a.m.BoxTop+a.m.BoxRows {
+		a.mu.Lock()
+		a.editing = true
+		a.mu.Unlock()
+		a.ping()
+	}
+}
+
+func (a *app) togglePlan() {
+	a.mu.Lock()
+	id, mode := a.m.ID, a.m.Mode
+	a.mu.Unlock()
+	next := "plan"
+	if mode == "plan" {
+		next = "execute"
+	}
+	a.do(func() error { return a.c.SetMode(a.root, id, next) })
+	if err := a.open(a.root, id); err != nil {
+		a.notice(err.Error())
+	}
+}
+
 func (a *app) newSession() {
+	a.mu.Lock()
+	a.input = ""
+	a.mu.Unlock()
 	s, err := a.c.NewSession(a.root, a.project)
 	if err != nil {
 		a.notice(err.Error())
