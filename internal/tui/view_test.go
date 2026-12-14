@@ -9,7 +9,7 @@ import (
 func TestDockShowsThePermission(t *testing.T) {
 	m := Model{Perm: &Pending{Tool: "bash", Command: "git status", Description: "Show the working tree", Prefix: "git status"}}
 	out := strings.Join(dockLines(m, 60), "\n")
-	for _, want := range []string{"git status", "Show the working tree", "a always", "d deny"} {
+	for _, want := range []string{"git status", "Show the working tree", "once", "always", "deny", "Enter answers"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("dock lacks %q:\n%s", want, out)
 		}
@@ -18,7 +18,7 @@ func TestDockShowsThePermission(t *testing.T) {
 
 func TestDockOffersAllowAlwaysForBashOnly(t *testing.T) {
 	write := Model{Perm: &Pending{Tool: "write", Command: "/p/a.go"}}
-	if out := strings.Join(dockLines(write, 60), "\n"); strings.Contains(out, "a always") {
+	if out := strings.Join(dockLines(write, 60), "\n"); strings.Contains(out, "always") {
 		t.Fatalf("write offered always:\n%s", out)
 	}
 }

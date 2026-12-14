@@ -17,6 +17,7 @@ const (
 	blue   = "\x1b[34m"
 	cyan   = "\x1b[36m"
 	edge   = "\x1b[38;5;110m"
+	teal   = "\x1b[38;5;73m"
 )
 
 const placeholder = `Ask anything... "What is the test stack of this project?"`
@@ -43,11 +44,12 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		io.WriteString(out, "\x1b[?25l")
 		return 0
 	}
-	bw := w
-	if bw > 88 {
-		bw = 88
+	bw := w - 6
+	left := 3
+	if empty(*m) {
+		bw = min(w-4, 88)
+		left = max(1, (w-bw)/2)
 	}
-	left := max(2, (w-bw)/2)
 	field, crow, ccol := inputBox(*m, bw, editing, input)
 	box := prefixBox(field, left)
 	start := 0
@@ -240,9 +242,13 @@ func dockLines(m Model, w int) []string {
 			out = append(out, "  "+l)
 		}
 		for i, o := range m.Question.Option {
-			out = append(out, fmt.Sprintf("  %s%d)%s %s", yellow, i+1, reset, o))
+			mark := "  "
+			if i == clamp(m.QIdx, 0, len(m.Question.Option)-1) {
+				mark = yellow + "▌ " + reset
+			}
+			out = append(out, fmt.Sprintf("%s%d) %s", mark, i+1, o))
 		}
-		out = append(out, dim+"  Enter picks the first, or type an answer"+reset)
+		out = append(out, dim+"  ↑↓ pick · Enter answers, or type your own"+reset)
 	}
 	if m.Perm != nil {
 		out = append(out, "")
@@ -257,12 +263,20 @@ func dockLines(m Model, w int) []string {
 		for _, l := range wrap(m.Perm.Command, w-2) {
 			out = append(out, "  "+l)
 		}
-		keys := "  Enter once"
+		acts := []string{"once"}
 		if m.Perm.Tool == "bash" || strings.HasPrefix(m.Perm.Tool, "mcp__") {
-			keys += " · a always"
+			acts = append(acts, "always")
 		}
-		keys += " · d deny"
-		out = append(out, dim+keys+reset)
+		acts = append(acts, "deny")
+		sel := clamp(m.PermIdx, 0, len(acts)-1)
+		for i, a := range acts {
+			mark := "  "
+			if i == sel {
+				mark = yellow + "▌ " + reset
+			}
+			out = append(out, mark+a)
+		}
+		out = append(out, dim+"  ↑↓ pick · Enter answers"+reset)
 	}
 	if m.Notice != "" {
 		out = append(out, "", red+clip(m.Notice, w)+reset)
@@ -276,7 +290,7 @@ func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
 	inner := max(1, w-4)
 	tone := edge
 	if editing {
-		tone = green
+		tone = teal
 	}
 	empty := input == ""
 	text := input
@@ -342,13 +356,14 @@ func inputBox(m Model, w int, editing bool, input string) ([]string, int, int) {
 	out = append(out, tone+strings.Repeat("▔", w))
 
 	tail := shortProject(m.Project, w/4)
-	right := "shift+tab plan   ctrl+. sessions   ctrl+x commands"
+	right := "shift+tab plan   ctrl+s sessions   ctrl+x commands"
 	gap := w - utf8.RuneCountInString(strip(tail)) - len(right) - 2
 	if gap < 1 {
 		gap = 1
 	}
-	footer := dim + " " + tail + strings.Repeat(" ", gap) + right + " " + reset
-	return append(out, footer), row, col
+	out = append(out, dim+" "+tail+strings.Repeat(" ", gap)+right+" "+reset)
+	out = append(out, "")
+	return out, row, col
 }
 
 // command is one palette entry. The run side owns what it does.

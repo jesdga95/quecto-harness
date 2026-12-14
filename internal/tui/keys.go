@@ -15,8 +15,10 @@ type key struct {
 	Name  string
 	Rune  rune
 	Paste string
-	// X and Y are the click cell, one-based, and Down is a press.
+	// X and Y are the click cell, one-based, and Down is a press. Btn is the
+	// SGR button, 64 and 65 being the wheel.
 	X, Y int
+	Btn  int
 	Down bool
 }
 
@@ -142,9 +144,10 @@ func escape(r *bufio.Reader) (key, error) {
 		down := !strings.HasSuffix(s, "m")
 		parts := strings.Split(strings.TrimSuffix(m, "m"), ";")
 		if len(parts) == 3 {
-			x, _ := strconv.Atoi(strings.TrimPrefix(parts[1], "<"))
+			btn, _ := strconv.Atoi(strings.TrimPrefix(parts[0], "<"))
+			x, _ := strconv.Atoi(parts[1])
 			y, _ := strconv.Atoi(parts[2])
-			return key{Name: "mouse", X: x, Y: y, Down: down}, nil
+			return key{Name: "mouse", X: x, Y: y, Btn: btn, Down: down}, nil
 		}
 	}
 	switch {

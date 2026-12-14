@@ -399,7 +399,7 @@ func (a *app) handle(k key) (bool, error) {
 		a.compact()
 	case k.is("ctrl-x"):
 		a.openCommands()
-	case k.is("ctrl-dot"):
+	case k.is("ctrl-s") || k.is("ctrl-dot"):
 		a.openSessions()
 	}
 	return false, nil
@@ -414,7 +414,15 @@ func (a *app) edit(k key) (bool, error) {
 		a.mu.Unlock()
 		a.ping()
 	case k.is("enter"):
-		a.send()
+		a.mu.Lock()
+		card := a.m.Question != nil || a.m.Perm != nil
+		typed := strings.TrimSpace(a.input) != ""
+		a.mu.Unlock()
+		if card && !typed {
+			a.choose()
+		} else {
+			a.send()
+		}
 	case k.is("ctrl-c"):
 		a.mu.Lock()
 		typing := a.input != ""
@@ -433,12 +441,20 @@ func (a *app) edit(k key) (bool, error) {
 		a.togglePlan()
 	case k.is("ctrl-x"):
 		a.openCommands()
-	case k.is("ctrl-dot"):
+	case k.is("ctrl-s") || k.is("ctrl-dot"):
 		a.openSessions()
-	case k.is("up") || k.is("pageup"):
-		a.scroll(-5)
-	case k.is("down") || k.is("pagedown"):
-		a.scroll(5)
+	case k.is("pageup"):
+		a.scroll(-10)
+	case k.is("pagedown"):
+		a.scroll(10)
+	case k.is("up"):
+		if !a.moveSel(-1) {
+			a.scroll(-1)
+		}
+	case k.is("down"):
+		if !a.moveSel(1) {
+			a.scroll(1)
+		}
 	case k.is("backspace"):
 		a.mu.Lock()
 		if r := []rune(a.input); len(r) > 0 {
@@ -530,6 +546,51 @@ func min(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// moveSel walks a waiting card's choices and reports whether it did.
+func (a *app) moveSel(d int) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	switch {
+	case a.m.Question != nil && len(a.m.Question.Option) > 0:
+		a.m.QIdx = clamp(a.m.QIdx+d, 0, len(a.m.Question.Option)-1)
+	case a.m.Perm != nil:
+		hi := 2
+		if a.m.Perm.Tool != "bash" && !strings.HasPrefix(a.m.Perm.Tool, "mcp__") {
+			hi = 1
+		}
+		a.m.PermIdx = clamp(a.m.PermIdx+d, 0, hi)
+	default:
+		return false
+	}
+	a.ping()
+	return true
+}
+
+// choose answers the selected choice of the waiting card.
+func (a *app) choose() {
+	a.mu.Lock()
+	q, p := a.m.Question, a.m.Perm
+	qIdx, pIdx := a.m.QIdx, a.m.PermIdx
+	a.mu.Unlock()
+	switch {
+	case q != nil && len(q.Option) > 0:
+		idx := clamp(qIdx, 0, len(q.Option)-1)
+		a.do(func() error { return a.c.Answer(a.root, q.ID, []int{idx}, "") })
+	case p != nil:
+		acts := []string{"once"}
+		if p.Tool == "bash" || strings.HasPrefix(p.Tool, "mcp__") {
+			acts = append(acts, "always")
+		}
+		acts = append(acts, "deny")
+		dec := acts[clamp(pIdx, 0, len(acts)-1)]
+		prefix := ""
+		if dec == "always" {
+			prefix = p.Prefix
+		}
+		a.do(func() error { return a.c.Decide(a.root, p.ID, dec, prefix, "") })
+	}
 }
 
 func clamp(n, lo, hi int) int {
@@ -658,7 +719,7 @@ func (a *app) commandKey(k key) (bool, error) {
 
 func (a *app) pickKey(k key) (bool, error) {
 	switch {
-	case k.is("esc") || k.is("ctrl-x") || k.is("ctrl-dot"):
+	case k.is("esc") || k.is("ctrl-x") || k.is("ctrl-s") || k.is("ctrl-dot"):
 		a.mu.Lock()
 		a.pick = false
 		a.mu.Unlock()
@@ -716,9 +777,18 @@ func (a *app) status() {
 	a.notice(fmt.Sprintf("%s · %s · %s · fill %d/%d", m.Mode, m.Agent, m.Model, m.Fill, m.NCtx))
 }
 
-// mouse puts the caret back on the input when the input box is clicked.
+// mouse scrolls on the wheel and puts the caret on the input when its box is
+// clicked.
 func (a *app) mouse(k key) {
 	if !k.Down {
+		return
+	}
+	switch k.Btn {
+	case 64:
+		a.scroll(-3)
+		return
+	case 65:
+		a.scroll(3)
 		return
 	}
 	if k.Y >= a.m.BoxTop && k.Y < a.m.BoxTop+a.m.BoxRows {

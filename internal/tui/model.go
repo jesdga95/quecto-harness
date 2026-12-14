@@ -70,6 +70,8 @@ type Model struct {
 	BoxRows    int
 	CursorRow  int
 	CursorCol  int
+	PermIdx    int
+	QIdx       int
 	Fill       int
 	NCtx       int
 	AnswerNow  bool
@@ -96,6 +98,7 @@ func (m *Model) reset(s Snapshot) {
 	m.Items = nil
 	m.Perm = nil
 	m.Question = nil
+	m.PermIdx, m.QIdx = 0, 0
 	m.Connection = true
 	m.AnswerNow = s.Reply != nil && s.Reply.AnswerNow
 	for _, p := range s.Pending {
@@ -203,12 +206,21 @@ func (m *Model) apply(ev Event) {
 		m.AnswerNow = e.Available
 	case "tool_call":
 		var e struct {
-			ID   string          `json:"id"`
-			Name string          `json:"name"`
-			Args json.RawMessage `json:"args"`
+			ID        string `json:"id"`
+			Name      string `json:"name"`
+			Arguments string `json:"arguments"`
 		}
 		json.Unmarshal(ev.Data, &e)
-		m.Items = append(m.Items, Item{Kind: itemTool, ID: e.ID, Name: e.Name, Args: string(e.Args), Running: true})
+		// The arguments stream in as fragments of the same call, so the id
+		// appends to the row it already opened.
+		if i := m.findTool(e.ID); i >= 0 {
+			m.Items[i].Args += e.Arguments
+			if e.Name != "" {
+				m.Items[i].Name = e.Name
+			}
+			return
+		}
+		m.Items = append(m.Items, Item{Kind: itemTool, ID: e.ID, Name: e.Name, Args: e.Arguments, Running: true})
 	case "tool_start":
 		var e struct {
 			ID   string `json:"id"`
@@ -238,6 +250,7 @@ func (m *Model) apply(ev Event) {
 		var e Pending
 		json.Unmarshal(ev.Data, &e)
 		m.Perm = &e
+		m.PermIdx = 0
 	case "permission_done":
 		var e struct {
 			ID      string `json:"id"`
@@ -261,6 +274,7 @@ func (m *Model) apply(ev Event) {
 		}
 		json.Unmarshal(ev.Data, &e)
 		m.Question = &QuestionCard{ID: e.ID, Ask: e.Ask, Index: e.Index}
+		m.QIdx = 0
 	case "usage":
 		var e struct {
 			Fill int `json:"fill"`
