@@ -397,6 +397,9 @@ func (a *app) agentEditSelect(idx int) {
 		a.mu.Lock()
 		a.m.Model = ag.Model
 		a.mu.Unlock()
+		if a.m.ID == "" && a.project != "" {
+			a.ensureSession()
+		}
 		a.notice("Active agent: " + ag.Name)
 	case 20: // Delete
 		a.pick = false

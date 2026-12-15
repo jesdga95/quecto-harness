@@ -298,12 +298,17 @@ func heroBlock(m Model, w int, th Theme) []string {
 	if m.Version != "" {
 		parts = append(parts, th.Subtle+"v"+m.Version+reset)
 	}
-	if len(parts) > 0 {
+	switch {
+	case m.Agent == "":
+		hint := th.Warn + "No agent configured" + reset + th.Muted + " · " + reset + th.Subtle + "type /agent to connect a model server" + reset
+		hw := utf8.RuneCountInString(strip(hint))
+		out = append(out, "", strings.Repeat(" ", max(0, (w-hw)/2))+hint, "")
+	case len(parts) > 0:
 		sub := strings.Join(parts, th.Muted+" · "+reset)
 		sw := utf8.RuneCountInString(strip(sub))
 		pad := max(0, (w-sw)/2)
 		out = append(out, "", strings.Repeat(" ", pad)+sub, "")
-	} else {
+	default:
 		out = append(out, "")
 	}
 	return out
@@ -862,15 +867,21 @@ func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase in
 		mode = "PLAN"
 		modeCol = th.Warn
 	}
+	modelCol := th.Text
 	model := m.Model
-	if model == "" {
-		model = "no model"
+	switch {
+	case m.Agent == "" && model == "":
+		model = "no agent (/agent)"
+		modelCol = th.Warn
+	case model == "":
+		model = "no model (/model)"
+		modelCol = th.Warn
 	}
 	preset := m.Effort
 	if preset == "" {
 		preset = "auto"
 	}
-	meta := bold + modeCol + mode + reset + th.Muted + " │ " + reset + th.Text + model + reset + th.Muted + " │ " + reset + th.Warn + preset + reset
+	meta := bold + modeCol + mode + reset + th.Muted + " │ " + reset + modelCol + model + reset + th.Muted + " │ " + reset + th.Warn + preset + reset
 	if m.AnswerNow {
 		meta += th.Muted + " │ " + reset + th.Ok + "ctrl+o answer now" + reset
 	}

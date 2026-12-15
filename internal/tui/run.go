@@ -189,15 +189,27 @@ func (a *app) start(ctx context.Context, wanted string) error {
 	if err != nil {
 		return err
 	}
+	a.applyState(state)
 	if len(state.Projects) == 0 {
-		return errors.New("No project: add a folder in the harness settings first")
+		// Clean install with no project yet: open cleanly so the user can
+		// add a folder via /project and configure an agent via /agent.
+		a.mu.Lock()
+		a.m.Connection = true
+		a.editing = true
+		a.follow = true
+		a.mu.Unlock()
+		a.notice("No project yet: run /project to add a folder, and /agent to add a model server")
+		go a.refreshTelemetry()
+		return nil
 	}
 	project, err := pickProject(a.project, state.Projects)
 	if err != nil {
 		return err
 	}
 	a.project = project
-	a.applyState(state)
+	a.mu.Lock()
+	a.m.Project = project
+	a.mu.Unlock()
 	if err := a.list(ctx); err != nil {
 		return err
 	}
@@ -208,7 +220,16 @@ func (a *app) start(ctx context.Context, wanted string) error {
 		} else {
 			s, err := a.c.NewSession(ctx, a.project)
 			if err != nil {
-				return err
+				// Clean install with no agent configured yet: stay open on the
+				// empty hero screen so the user can set up an agent via /agent.
+				a.mu.Lock()
+				a.m.Connection = true
+				a.editing = true
+				a.follow = true
+				a.mu.Unlock()
+				a.notice("No agent configured: run /agent to add a model server")
+				go a.refreshTelemetry()
+				return nil
 			}
 			id = s.ID
 			if err := a.list(ctx); err != nil {
@@ -221,6 +242,28 @@ func (a *app) start(ctx context.Context, wanted string) error {
 	}
 	go a.refreshTelemetry()
 	return nil
+}
+
+// ensureSession opens or creates a session once a project and agent exist.
+func (a *app) ensureSession() bool {
+	if a.m.ID != "" {
+		return true
+	}
+	if a.project == "" {
+		a.noticeErr("No project selected: run /project to add a folder")
+		return false
+	}
+	s, err := a.c.NewSession(a.root, a.project)
+	if err != nil {
+		a.noticeErr(err.Error())
+		return false
+	}
+	_ = a.list(a.root)
+	if err := a.open(a.root, s.ID); err != nil {
+		a.noticeErr(err.Error())
+		return false
+	}
+	return true
 }
 
 func (a *app) applyState(state State) {
@@ -1024,7 +1067,18 @@ func (a *app) send() (bool, error) {
 	if q != nil {
 		a.do(func() error { return a.c.Answer(a.root, q.ID, nil, text) })
 	} else {
-		a.do(func() error { return a.c.Send(a.root, id, text) })
+		if id == "" {
+			if !a.ensureSession() {
+				return false, nil
+			}
+			a.mu.Lock()
+			id = a.m.ID
+			a.mu.Unlock()
+		}
+		if err := a.c.Send(a.root, id, text); err != nil {
+			a.noticeErr(err.Error())
+			return false, nil
+		}
 	}
 	a.mu.Lock()
 	if q == nil {
@@ -1908,6 +1962,10 @@ func (a *app) openMCP() {
 }
 
 func (a *app) openProcesses() {
+	if a.m.ID == "" {
+		a.notice("No active session yet")
+		return
+	}
 	if a.c != nil && a.root != nil {
 		ps, err := a.c.Processes(a.root, a.m.ID)
 		if err != nil {
@@ -2507,6 +2565,9 @@ func (a *app) pickSelect(idx int) {
 		a.mu.Lock()
 		a.m.Model = ag.Model
 		a.mu.Unlock()
+		if a.m.ID == "" && a.project != "" {
+			a.ensureSession()
+		}
 		a.notice("Active agent: " + ag.Name)
 	case "agent-edit":
 		a.agentEditSelect(idx)
@@ -2888,6 +2949,10 @@ func (a *app) compact() {
 	a.mu.Lock()
 	id := a.m.ID
 	a.mu.Unlock()
+	if id == "" {
+		a.notice("No active session to compact")
+		return
+	}
 	a.do(func() error { return a.c.Compact(a.root, id) })
 }
 
@@ -2940,6 +3005,10 @@ func (a *app) setEffort(level string) {
 	a.mu.Lock()
 	id := a.m.ID
 	a.mu.Unlock()
+	if id == "" {
+		a.notice("Configure an agent with /agent first")
+		return
+	}
 	if err := a.c.SetEffort(a.root, id, level); err != nil {
 		a.noticeErr(err.Error())
 		return
@@ -2966,6 +3035,10 @@ func (a *app) setMode(mode string) {
 	a.mu.Lock()
 	id := a.m.ID
 	a.mu.Unlock()
+	if id == "" {
+		a.notice("Configure an agent with /agent first")
+		return
+	}
 	if err := a.c.SetMode(a.root, id, mode); err != nil {
 		a.noticeErr(err.Error())
 		return
