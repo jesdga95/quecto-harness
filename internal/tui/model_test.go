@@ -144,4 +144,41 @@ func TestQuestionNavigationAndMultiSelectToggle(t *testing.T) {
 	}
 }
 
+func TestQuestionLocksInputUntilTypeYourOwnIsSelected(t *testing.T) {
+	a := &app{editing: true}
+	a.m.Question = &QuestionCard{
+		ID:  "ask_1",
+		Ask: "Pick one",
+		Options: []QuestionOption{
+			{Label: "Alpha"},
+			{Label: "Beta"},
+		},
+	}
+	// Typing while on a regular option must not pollute input or unlock custom mode.
+	a.handle(key{Rune: 'x'})
+	if a.input != "" || a.m.QCustom {
+		t.Fatalf("input was not locked on regular option: input=%q custom=%v", a.input, a.m.QCustom)
+	}
+	// Move down to the "Type your own answer" option (index 2) and press Enter.
+	a.handle(key{Name: "down"})
+	a.handle(key{Name: "down"})
+	if a.m.QIdx != 2 {
+		t.Fatalf("expected QIdx=2 for custom option, got %d", a.m.QIdx)
+	}
+	a.handle(key{Name: "enter"})
+	if !a.m.QCustom {
+		t.Fatal("Enter on Type your own answer did not unlock custom mode")
+	}
+	// Now typing works, and Esc returns cleanly to the options list.
+	a.handle(key{Rune: 'o'})
+	a.handle(key{Rune: 'k'})
+	if a.input != "ok" {
+		t.Fatalf("custom answer typing failed: %q", a.input)
+	}
+	a.handle(key{Name: "esc"})
+	if a.m.QCustom || a.input != "" {
+		t.Fatalf("Esc did not exit custom answer mode: custom=%v input=%q", a.m.QCustom, a.input)
+	}
+}
+
 func ptr(n int) *int { return &n }

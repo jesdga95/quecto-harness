@@ -98,6 +98,7 @@ type Model struct {
 	PermIdx    int
 	QIdx       int
 	QChosen    map[int]bool
+	QCustom    bool
 	Fill       int
 	NCtx       int
 	Breakdown  *Breakdown
@@ -133,6 +134,7 @@ func (m *Model) reset(s Snapshot) {
 	m.Question = nil
 	m.PermIdx, m.QIdx = 0, 0
 	m.QChosen = nil
+	m.QCustom = false
 	m.Connection = true
 	m.AnswerNow = s.Reply != nil && s.Reply.AnswerNow
 	for _, p := range s.Pending {
@@ -302,6 +304,7 @@ func (m *Model) apply(ev Event) {
 		if m.Question != nil && (m.Question.CallID == "" || m.Question.CallID == e.ID) {
 			m.Question = nil
 			m.QChosen = nil
+			m.QCustom = false
 		}
 	case "permission":
 		var e Pending
@@ -342,9 +345,11 @@ func (m *Model) apply(ev Event) {
 		m.Question = card
 		m.QIdx = 0
 		m.QChosen = nil
+		m.QCustom = false
 	case "question_done":
 		m.Question = nil
 		m.QChosen = nil
+		m.QCustom = false
 	case "usage":
 		var e struct {
 			Fill      int        `json:"fill"`
@@ -492,6 +497,7 @@ func (m *Model) question(q *Question, entries []Entry) {
 	m.Question = card
 	m.QIdx = 0
 	m.QChosen = nil
+	m.QCustom = false
 }
 
 func fillQuestionFromItems(card *QuestionCard, items []Item) {

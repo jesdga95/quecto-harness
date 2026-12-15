@@ -687,6 +687,13 @@ func (a *app) handle(k key) (bool, error) {
 			idx := int(k.Rune - '1')
 			if idx >= 0 && idx < len(q.Options) {
 				a.answerQuestion(q.ID, []int{idx}, "")
+			} else if idx == len(q.Options) {
+				a.mu.Lock()
+				a.m.QIdx = idx
+				a.m.QCustom = true
+				a.editing = true
+				a.mu.Unlock()
+				a.ping()
 			}
 		}
 	case k.is("ctrl-o"):
@@ -764,7 +771,11 @@ func (a *app) edit(k key) (bool, error) {
 	switch {
 	case k.is("esc"):
 		a.mu.Lock()
-		if a.m.Notice != "" {
+		if a.m.Question != nil && a.m.QCustom {
+			a.m.QCustom = false
+			a.input = ""
+			a.cursor = 0
+		} else if a.m.Notice != "" {
 			a.m.Notice = ""
 		} else {
 			a.editing = false
@@ -773,10 +784,25 @@ func (a *app) edit(k key) (bool, error) {
 		a.ping()
 	case k.is("enter"):
 		a.mu.Lock()
-		card := a.m.Question != nil || a.m.Perm != nil
+		q := a.m.Question
+		perm := a.m.Perm
+		qCustom := a.m.QCustom
 		typed := strings.TrimSpace(a.input) != ""
 		a.mu.Unlock()
-		if card && !typed {
+		if q != nil {
+			if qCustom {
+				if !typed {
+					a.notice("Type your answer first, or press Esc to pick an option")
+					return false, nil
+				}
+				return a.send()
+			}
+			// Never send stray input while a question option is selected;
+			// require choosing an option or explicitly entering "Type your own answer".
+			a.choose()
+			return false, nil
+		}
+		if perm != nil && !typed {
 			a.choose()
 		} else {
 			return a.send()
@@ -936,11 +962,17 @@ func (a *app) edit(k key) (bool, error) {
 		a.mu.Unlock()
 		a.ping()
 	case k.Paste != "":
+		if a.questionLocksInput() {
+			break
+		}
 		clean := strings.ReplaceAll(strings.ReplaceAll(k.Paste, "\r\n", "\n"), "\r", "\n")
 		a.insertText(clean)
 	case k.Rune == ' ' && a.input == "" && a.toggleQuestionOption():
 		// Space toggles the highlighted choice in multi-select questions.
 	case k.Rune != 0:
+		if a.questionLocksInput() {
+			break
+		}
 		a.insertText(string(k.Rune))
 	}
 	return false, nil
@@ -1269,14 +1301,30 @@ func min(a, b int) int {
 	return b
 }
 
+// questionLocksInput keeps the composer locked while a question card is open
+// unless the user explicitly picked "Type your own answer". Typing directly
+// while highlighting "Type your own answer" unlocks it seamlessly.
+func (a *app) questionLocksInput() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.m.Question == nil || a.m.QCustom {
+		return false
+	}
+	if a.m.QIdx == len(a.m.Question.Options) {
+		a.m.QCustom = true
+		return false
+	}
+	return true
+}
+
 // moveSel walks a waiting card's choices horizontally (or question options)
 // and reports whether it handled the key.
 func (a *app) moveSel(d int) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	switch {
-	case a.m.Question != nil && len(a.m.Question.Options) > 0:
-		a.m.QIdx = clamp(a.m.QIdx+d, 0, len(a.m.Question.Options)-1)
+	case a.m.Question != nil && !a.m.QCustom:
+		a.m.QIdx = clamp(a.m.QIdx+d, 0, len(a.m.Question.Options))
 	case a.m.Perm != nil:
 		hi := 2
 		if a.m.Perm.Tool != "bash" && !strings.HasPrefix(a.m.Perm.Tool, "mcp__") {
@@ -1291,13 +1339,13 @@ func (a *app) moveSel(d int) bool {
 }
 
 // moveSelVertical consumes up/down for vertical question option lists when
-// the input is empty; horizontal permission cards never hijack vertical
-// scrolling, and PageUp/PageDown/mouse wheel always scroll the transcript.
+// not typing a custom answer; horizontal permission cards never hijack
+// vertical scrolling, and PageUp/PageDown/mouse wheel always scroll freely.
 func (a *app) moveSelVertical(d int) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.m.Question != nil && len(a.m.Question.Options) > 0 && a.input == "" {
-		a.m.QIdx = clamp(a.m.QIdx+d, 0, len(a.m.Question.Options)-1)
+	if a.m.Question != nil && !a.m.QCustom {
+		a.m.QIdx = clamp(a.m.QIdx+d, 0, len(a.m.Question.Options))
 		a.ping()
 		return true
 	}
@@ -1307,7 +1355,10 @@ func (a *app) moveSelVertical(d int) bool {
 func (a *app) toggleQuestionOption() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.m.Question == nil || !a.m.Question.Multi || len(a.m.Question.Options) == 0 {
+	if a.m.Question == nil || !a.m.Question.Multi || a.m.QCustom || len(a.m.Question.Options) == 0 {
+		return false
+	}
+	if a.m.QIdx >= len(a.m.Question.Options) {
 		return false
 	}
 	if a.m.QChosen == nil {
@@ -1332,6 +1383,7 @@ func (a *app) answerQuestion(id string, options []int, text string) {
 	if a.m.Question != nil && a.m.Question.ID == id {
 		a.m.Question = nil
 		a.m.QChosen = nil
+		a.m.QCustom = false
 	}
 	a.mu.Unlock()
 	a.ping()
@@ -1352,7 +1404,16 @@ func (a *app) choose() {
 	}
 	a.mu.Unlock()
 	switch {
-	case q != nil && len(q.Options) > 0:
+	case q != nil:
+		// Selecting the final "Type your own answer" row unlocks custom input.
+		if qIdx >= len(q.Options) {
+			a.mu.Lock()
+			a.m.QCustom = true
+			a.editing = true
+			a.mu.Unlock()
+			a.ping()
+			return
+		}
 		if len(chosen) == 0 {
 			chosen = []int{clamp(qIdx, 0, len(q.Options)-1)}
 		}

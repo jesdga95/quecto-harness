@@ -758,7 +758,8 @@ func dockBlocks(m Model, w int, th Theme) [][]string {
 				b = append(b, bold+th.Text+l+reset)
 			}
 		}
-		sel := clamp(m.QIdx, 0, max(0, len(q.Options)-1))
+		customIdx := len(q.Options)
+		sel := clamp(m.QIdx, 0, customIdx)
 		for i, o := range q.Options {
 			check := ""
 			if q.Multi {
@@ -769,7 +770,7 @@ func dockBlocks(m Model, w int, th Theme) [][]string {
 				}
 			}
 			line := fmt.Sprintf("%s%d) %s", check, i+1, o.Label)
-			if i == sel {
+			if i == sel && !m.QCustom {
 				b = append(b, th.BgSelect+th.Warn+"▌ "+bold+th.Text+line+" "+reset)
 			} else {
 				b = append(b, "  "+th.Text+line+reset)
@@ -778,10 +779,22 @@ func dockBlocks(m Model, w int, th Theme) [][]string {
 				b = append(b, "     "+th.Subtle+clip(o.Description, max(8, w-6))+reset)
 			}
 		}
-		if q.Multi {
-			b = append(b, th.Subtle+"↑↓ move · Space toggle · Enter submits, or type a custom answer below"+reset)
-		} else {
-			b = append(b, th.Subtle+"↑↓ pick · Enter answers, or type a custom answer below"+reset)
+		customLine := fmt.Sprintf("%d) Type your own answer", customIdx+1)
+		switch {
+		case m.QCustom:
+			b = append(b, th.BgSelect+th.Accent+"▌ "+bold+th.Accent+customLine+" (typing below)"+reset)
+		case sel == customIdx:
+			b = append(b, th.BgSelect+th.Warn+"▌ "+bold+th.Text+customLine+" "+reset)
+		default:
+			b = append(b, "  "+th.Subtle+customLine+reset)
+		}
+		switch {
+		case m.QCustom:
+			b = append(b, th.Subtle+"Type your answer below · Enter sends · Esc returns to options"+reset)
+		case q.Multi:
+			b = append(b, th.Subtle+"↑↓ move · Space toggle · Enter confirms · Ctrl+C stops"+reset)
+		default:
+			b = append(b, th.Subtle+"↑↓ pick · Enter confirms · Ctrl+C stops"+reset)
 		}
 		blocks = append(blocks, b)
 	}
@@ -842,7 +855,15 @@ func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase in
 	var rows []string
 	var row, col int
 	if isEmpty {
-		rows = wrap(placeholder, inner)
+		ph := placeholder
+		if m.Question != nil {
+			if m.QCustom {
+				ph = "Type your custom answer and press Enter (Esc to go back)"
+			} else {
+				ph = `Select an option above, or pick "Type your own answer"`
+			}
+		}
+		rows = wrap(ph, inner)
 		if len(rows) == 0 {
 			rows = []string{""}
 		}
