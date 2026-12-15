@@ -3,6 +3,7 @@ package tui
 import (
 	"bytes"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -136,7 +137,7 @@ func TestToolBlockCoversTheWholeRow(t *testing.T) {
 		if utf8.RuneCountInString(strip(l)) != 40 {
 			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
 		}
-		if !strings.Contains(l, themes[0].Page+strings.Repeat(" ", 4)+reset) {
+		if !strings.Contains(l, themes[0].Page+strings.Repeat(" ", 6)+reset) {
 			t.Fatalf("row touches the right edge: %q", l)
 		}
 	}
@@ -168,4 +169,39 @@ func TestShortRowsTakeThePageColour(t *testing.T) {
 	if !strings.Contains(b.String(), themes[0].Page) {
 		t.Fatal("frame rows carry no page colour")
 	}
+}
+
+func TestCursorSitsAfterTheTypedText(t *testing.T) {
+	var b bytes.Buffer
+	var m Model
+	draw(&b, &m, 40, 12, false, "abc", nil, 0, themes[0])
+	at := regexp.MustCompile(`\x1b\[(\d+);(\d+)H\x1b\[\?25h`).FindStringSubmatch(b.String())
+	if at == nil {
+		t.Fatal("no cursor placed")
+	}
+	body := regexp.MustCompile(`\x1b\[` + at[1] + `;1H(.*?)(\x1b\[\d+;1H|$)`).FindStringSubmatch(b.String())
+	if body == nil {
+		t.Fatal("no row under the cursor")
+	}
+	row := strip(body[1])
+	at2 := strings.Index(row, "abc")
+	if at2 < 0 {
+		t.Fatalf("no typed text on the cursor row: %q", row)
+	}
+	want := strconv.Itoa(utf8.RuneCountInString(row[:at2]) + 3 + 1)
+	if at[2] != want {
+		t.Fatalf("cursor at %s, text ends at %s", at[2], want)
+	}
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var b []byte
+	for n > 0 {
+		b = append([]byte{byte('0' + n%10)}, b...)
+		n /= 10
+	}
+	return string(b)
 }

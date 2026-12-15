@@ -158,7 +158,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 	// The cursor is the terminal's own, so a selection does not copy it.
 	if m.BoxRows > 0 {
 		y := clamp(m.BoxTop+m.CursorRow, 1, h)
-		fmt.Fprintf(out, "\x1b[%d;%dH\x1b[?25h", y, left+3+m.CursorCol)
+		fmt.Fprintf(out, "\x1b[%d;%dH\x1b[?25h", y, left+5+m.CursorCol)
 		return start
 	}
 	io.WriteString(out, "\x1b[?25l")
@@ -209,7 +209,9 @@ func indent(lines []string, n int, page string) []string {
 	if n <= 0 {
 		return lines
 	}
-	pad := page + strings.Repeat(" ", n) + reset
+	// The page colour is put back after the reset, so content that
+	// starts with an escape still sits on the page.
+	pad := page + strings.Repeat(" ", n) + reset + page
 	out := make([]string, len(lines))
 	for i, l := range lines {
 		out[i] = pad + l
@@ -233,7 +235,7 @@ func writeLine(out io.Writer, s string, w int, page string) {
 
 // transcript builds the scrollable rows, with any waiting card after them.
 func transcript(m Model, w int, th Theme) []string {
-	inner := max(1, w-8)
+	inner := max(1, w-12)
 	var lines []string
 	for _, it := range m.Items {
 		bg := ""
@@ -253,8 +255,8 @@ func transcript(m Model, w int, th Theme) []string {
 		if bg != "" {
 			// A card keeps blank rows and side insets inside its colour,
 			// so the text never touches the block edge.
-			body = indent(append([]string{""}, append(body, "")...), 4, th.Page)
-			lines = append(lines, span(body, bg, w, 4, th.Page)...)
+			body = indent(append([]string{""}, append(body, "")...), 6, th.Page)
+			lines = append(lines, span(body, bg, w, 6, th.Page)...)
 			lines = append(lines, "")
 			continue
 		}
@@ -264,9 +266,9 @@ func transcript(m Model, w int, th Theme) []string {
 	if len(lines) == 0 {
 		lines = append(lines, "")
 	}
-	for _, block := range dockBlocks(m, max(1, w-2*boxLeft-3), th) {
-		block = indent(append([]string{""}, append(block, "")...), boxLeft, th.Page)
-		lines = append(lines, span(block, th.BgCard, w, boxLeft+1, th.Page)...)
+	for _, block := range dockBlocks(m, max(1, w-2*boxLeft-5), th) {
+		block = indent(append([]string{""}, append(block, "")...), boxLeft+2, th.Page)
+		lines = append(lines, span(block, th.BgCard, w, boxLeft+3, th.Page)...)
 	}
 	return lines
 }
@@ -395,7 +397,7 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 	}
 	margin := strings.Repeat(" ", left)
 	gap := th.Page + strings.Repeat(" ", 4)
-	inner := max(1, w-2*left-7)
+	inner := max(1, w-2*left-9)
 	empty := input == ""
 	text := input
 	if empty {
@@ -418,7 +420,7 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 			s = strings.ReplaceAll(s, reset, reset+bg)
 		}
 		pad := max(0, inner-utf8.RuneCountInString(strip(s)))
-		return bg + margin + toneFor(m, phase, i, th) + "┃" + fgReset + " " + s + strings.Repeat(" ", pad) + " " + margin + reset + gap
+		return bg + margin + toneFor(m, phase, i, th) + "┃" + fgReset + "   " + s + strings.Repeat(" ", pad) + " " + margin + reset + gap
 	}
 	title := statusLabel(m.Status)
 	dashes := max(0, w-2*left-len(title)-6)
