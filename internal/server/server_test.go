@@ -959,7 +959,35 @@ func TestBusySession(t *testing.T) {
 	}
 	// A queued message can be reworded, and is gone once it is deleted.
 	steerID, _ := steers[0].(map[string]any)["id"].(string)
-	if w := f.do(t, "PUT", "/api/sessions/"+id+"/steers/"+steerID, map[string]string{"text": "once more"}); w.Code != 200 {
+	path := "/api/sessions/" + id + "/steers/" + steerID
+	hold := decode(t, f.do(t, "POST", path+"/hold", map[string]string{}))
+	token, _ := hold["token"].(string)
+	if token == "" || hold["text"] != "again" {
+		t.Fatalf("hold = %v", hold)
+	}
+	snapshot := decode(t, f.do(t, "GET", "/api/sessions/"+id, nil))
+	row := snapshot["steers"].([]any)[0].(map[string]any)
+	if row["editing"] != true || row["token"] != nil {
+		t.Fatalf("reserved row = %v", row)
+	}
+	for _, req := range []struct{ method, path string }{
+		{"POST", path + "/hold"}, {"POST", path + "/now"}, {"DELETE", path}, {"PUT", path},
+	} {
+		if w := f.do(t, req.method, req.path, map[string]string{}); w.Code != http.StatusConflict {
+			t.Errorf("%s %s = %d, want 409", req.method, req.path, w.Code)
+		}
+	}
+	if w := f.do(t, "PUT", path, map[string]string{"token": token}); w.Code != 200 {
+		t.Fatalf("cancel = %d", w.Code)
+	}
+	if w := f.do(t, "PUT", path, map[string]string{}); w.Code != http.StatusBadRequest || decode(t, w)["error"] != "There is no edit to cancel" {
+		t.Errorf("cancel without an edit = %d: %s", w.Code, w.Body.String())
+	}
+	second := decode(t, f.do(t, "POST", path+"/hold", map[string]string{}))
+	if w := f.do(t, "PUT", path, map[string]string{"text": "stale", "token": token}); w.Code != http.StatusConflict {
+		t.Fatalf("stale save = %d, want 409", w.Code)
+	}
+	if w := f.do(t, "PUT", path, map[string]any{"text": "once more", "token": second["token"]}); w.Code != 200 {
 		t.Errorf("edit = %d: %s", w.Code, w.Body.String())
 	}
 	if w := f.do(t, "DELETE", "/api/sessions/"+id+"/steers/"+steerID, nil); w.Code != 200 {

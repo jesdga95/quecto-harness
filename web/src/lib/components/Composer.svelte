@@ -311,12 +311,13 @@
   let held = "";
   let editingId = "";
   $effect(() => {
-    const id = app.editing;
+    const edit = app.editing;
+    const id = edit?.token ?? "";
     if (id === editingId) return;
     untrack(() => {
-      if (id) {
+      if (edit) {
         if (!editingId) held = text;
-        text = app.steers.find((s) => s.id === id)?.text ?? "";
+        text = edit.text;
         field?.focus();
       } else {
         text = held;
@@ -379,7 +380,7 @@
     }
     if (event.key === "Escape" && app.editing) {
       event.preventDefault();
-      cancelSteerEdit();
+      if (!app.editPending) cancelSteerEdit();
       return;
     }
     const bare = !event.shiftKey && !event.repeat && !event.isComposing;
@@ -423,7 +424,7 @@
     {#if app.editing}
       <div class="edit-badge px-2.5 pt-1.5">
         <b>Editing queued message</b>
-        <button onclick={cancelSteerEdit}><X size={11} />Cancel</button>
+        <button disabled={app.editPending} onclick={cancelSteerEdit}><X size={11} />Cancel</button>
       </div>
     {/if}
       {#if files.length > 0}
@@ -496,6 +497,7 @@
         oninput={readMention}
         onclick={readMention}
         onblur={() => (mention = null)}
+        readonly={!!app.editing && app.editPending}
         {disabled}
       ></textarea>
       </div>
@@ -512,7 +514,7 @@
           <!-- Stop keeps its place while a turn runs, and a message typed
                against that turn is sent from the button beside it. -->
           {#if running && !empty}
-            <button class="round" aria-label="Send" onclick={submit}>
+            <button class="round" aria-label={app.editing ? "Save edit" : "Send"} onclick={submit}>
               <ArrowRight />
             </button>
           {/if}
@@ -529,7 +531,7 @@
           {:else}
             <button
               class="round send"
-              aria-label="Send"
+              aria-label={app.editing ? "Save edit" : "Send"}
               onclick={submit}
               disabled={disabled || empty}
             >
