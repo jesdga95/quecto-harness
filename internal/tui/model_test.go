@@ -204,4 +204,17 @@ func TestStatusEntryDecodesContentAndCoalescesRepeats(t *testing.T) {
 	}
 }
 
+func TestStreamErrorNoticeClearsOnProgress(t *testing.T) {
+	var m Model
+	m.reset(Snapshot{ID: "s1"})
+	m.apply(Event{Type: "error", Data: []byte(`{"message":"temporary failure"}`)})
+	if !m.NoticeErr || m.Notice != "temporary failure" {
+		t.Fatalf("expected error notice, got %q err=%v", m.Notice, m.NoticeErr)
+	}
+	m.apply(Event{Type: "delta", Data: []byte(`{"text":"recovered"}`)})
+	if m.Notice != "" || m.NoticeErr {
+		t.Fatalf("error notice stayed stuck after delta: %q err=%v", m.Notice, m.NoticeErr)
+	}
+}
+
 func ptr(n int) *int { return &n }

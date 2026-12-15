@@ -253,12 +253,14 @@ func (m *Model) apply(ev Event) {
 			Text string `json:"text"`
 		}
 		json.Unmarshal(ev.Data, &e)
+		m.clearErrorNotice()
 		m.appendAssistant(e.Text)
 	case "reasoning":
 		var e struct {
 			Text string `json:"text"`
 		}
 		json.Unmarshal(ev.Data, &e)
+		m.clearErrorNotice()
 		m.appendReasoning(e.Text)
 	case "answer_now":
 		var e struct {
@@ -289,6 +291,7 @@ func (m *Model) apply(ev Event) {
 			Name string `json:"name"`
 		}
 		json.Unmarshal(ev.Data, &e)
+		m.clearErrorNotice()
 		if i := m.findTool(e.ID); i >= 0 {
 			m.Items[i].Running = true
 			m.Items[i].Name = e.Name
@@ -454,6 +457,7 @@ func (m *Model) apply(ev Event) {
 		m.Status = "idle"
 		m.AnswerNow = false
 		m.Question = nil
+		m.clearErrorNotice()
 	case "connection":
 		var e struct {
 			Connected bool `json:"connected"`
@@ -464,6 +468,13 @@ func (m *Model) apply(ev Event) {
 		m.proc(ev)
 	case "child":
 		m.child(ev)
+	}
+}
+
+func (m *Model) clearErrorNotice() {
+	if m.NoticeErr {
+		m.Notice = ""
+		m.NoticeErr = false
 	}
 }
 

@@ -426,7 +426,16 @@ func (a *app) stream(ctx context.Context, id string) {
 		}
 		a.mu.Lock()
 		a.m.apply(ev)
+		errStream := ev.Type == "error" && a.m.Notice != ""
+		var ngen int
+		if errStream {
+			a.noticeGen++
+			ngen = a.noticeGen
+		}
 		a.mu.Unlock()
+		if errStream {
+			a.scheduleNoticeClear(ngen, 6*time.Second)
+		}
 		a.ping()
 		if ev.Type == "done" {
 			go a.refreshTelemetry()
@@ -481,6 +490,13 @@ func (a *app) setNotice(text string, isErr bool) {
 	ttl := 3500 * time.Millisecond
 	if isErr {
 		ttl = 6 * time.Second
+	}
+	a.scheduleNoticeClear(gen, ttl)
+}
+
+func (a *app) scheduleNoticeClear(gen int, ttl time.Duration) {
+	if a.dirty == nil {
+		return
 	}
 	time.AfterFunc(ttl, func() {
 		a.mu.Lock()
