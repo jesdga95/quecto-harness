@@ -204,12 +204,12 @@ func span(lines []string, bg string, w, right int, page string) []string {
 	return out
 }
 
-// indent pushes every line of a block right by n columns.
-func indent(lines []string, n int) []string {
+// indent pushes every line of a block right by n page-coloured columns.
+func indent(lines []string, n int, page string) []string {
 	if n <= 0 {
 		return lines
 	}
-	pad := strings.Repeat(" ", n)
+	pad := page + strings.Repeat(" ", n) + reset
 	out := make([]string, len(lines))
 	for i, l := range lines {
 		out[i] = pad + l
@@ -253,19 +253,19 @@ func transcript(m Model, w int, th Theme) []string {
 		if bg != "" {
 			// A card keeps blank rows and side insets inside its colour,
 			// so the text never touches the block edge.
-			body = indent(append([]string{""}, append(body, "")...), 4)
+			body = indent(append([]string{""}, append(body, "")...), 4, th.Page)
 			lines = append(lines, span(body, bg, w, 4, th.Page)...)
 			lines = append(lines, "")
 			continue
 		}
-		lines = append(lines, indent(body, 2)...)
+		lines = append(lines, indent(body, 2, th.Page)...)
 		lines = append(lines, "")
 	}
 	if len(lines) == 0 {
 		lines = append(lines, "")
 	}
 	for _, block := range dockBlocks(m, max(1, w-2*boxLeft-3), th) {
-		block = indent(append([]string{""}, append(block, "")...), boxLeft)
+		block = indent(append([]string{""}, append(block, "")...), boxLeft, th.Page)
 		lines = append(lines, span(block, th.BgCard, w, boxLeft+1, th.Page)...)
 	}
 	return lines
@@ -387,7 +387,9 @@ func dockBlocks(m Model, w int, th Theme) [][]string {
 // text, what the session runs with underneath. It paints its own side margins
 // so a card background reaches both edges.
 func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, card bool, left int) ([]string, int, int) {
-	bg := ""
+	// The field always paints its own background, so the terminal colour
+	// never shows through the box.
+	bg := th.Page
 	if card {
 		bg = th.BgCard
 	}
