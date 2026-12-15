@@ -275,3 +275,20 @@ func TestUserCardKeepsEveryLine(t *testing.T) {
 		t.Fatalf("card rows are not tied to the item: %v", owner)
 	}
 }
+
+func TestScrollHoldsWhileTextGrows(t *testing.T) {
+	var b bytes.Buffer
+	m := Model{Items: []Item{{Kind: itemAssistant, Text: "alpha"}, {Kind: itemAssistant, Text: "beta"}}}
+	first := func() string {
+		b.Reset()
+		draw(&b, &m, 40, 12, false, "", nil, 0, themes[0])
+		rows := regexp.MustCompile(`\x1b\[\d+;1H`).Split(b.String(), -1)[1:]
+		return strip(rows[0])
+	}
+	before := first()
+	m.Items[0].Text = "alpha\nmore\nmore\nmore"
+	after := first()
+	if !strings.Contains(before, "alpha") || !strings.Contains(after, "alpha") {
+		t.Fatalf("top row moved: %q then %q", before, after)
+	}
+}

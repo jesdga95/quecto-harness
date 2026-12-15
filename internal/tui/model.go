@@ -59,6 +59,9 @@ type Model struct {
 	Effort     string
 	Items      []Item
 	RowItem    []int
+	Anchor     int64
+	AnchorIdx  int
+	AnchorOff  int
 	Todos      []Todo
 	Steers     []Steer
 	Perm       *Pending

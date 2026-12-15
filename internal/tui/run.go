@@ -117,6 +117,9 @@ type app struct {
 	editing   bool
 	input     string
 	follow    bool
+	anchor    int64
+	anchorIdx int
+	anchorOff int
 	project   string
 	sessions  []Session
 	sessIdx   int
@@ -296,6 +299,7 @@ func (a *app) draw() {
 	a.mu.Lock()
 	m := a.m
 	m.Follow = a.follow
+	m.Anchor, m.AnchorIdx, m.AnchorOff = a.anchor, a.anchorIdx, a.anchorOff
 	editing, input := a.editing, a.input
 	var over *palette
 	if a.commands {
@@ -317,6 +321,7 @@ func (a *app) draw() {
 	a.m.Scroll = start
 	a.m.BoxTop, a.m.BoxRows = m.BoxTop, m.BoxRows
 	a.m.RowItem = m.RowItem
+	a.m.Anchor, a.m.AnchorOff = m.Anchor, m.AnchorOff
 	a.mu.Unlock()
 }
 
@@ -535,6 +540,7 @@ func (a *app) send() {
 	a.input = ""
 	a.editing = true
 	a.follow = true
+	a.anchor, a.anchorIdx, a.anchorOff = 0, -1, 0
 	a.mu.Unlock()
 	a.ping()
 }
@@ -552,14 +558,35 @@ func (a *app) scroll(n int) {
 	if a.m.Scroll < 0 {
 		a.m.Scroll = 0
 	}
+	a.anchor, a.anchorIdx, a.anchorOff = anchorAt(a.m.RowItem, a.m.Items, a.m.Scroll)
 	a.mu.Unlock()
 	a.ping()
+}
+
+// anchorAt ties a scroll position to an item and an offset from its first row,
+// so streamed output above does not shift what is on screen.
+func anchorAt(rowItem []int, items []Item, at int) (int64, int, int) {
+	if at >= len(rowItem) {
+		at = len(rowItem) - 1
+	}
+	for i := max(0, at); i < len(rowItem); i++ {
+		if id := rowItem[i]; id >= 0 && id < len(items) {
+			return items[id].Seq, id, at - i
+		}
+	}
+	for i := at - 1; i >= 0; i-- {
+		if id := rowItem[i]; id >= 0 && id < len(items) {
+			return items[id].Seq, id, at - i
+		}
+	}
+	return 0, -1, 0
 }
 
 func (a *app) toTop() {
 	a.mu.Lock()
 	a.m.Scroll = 0
 	a.follow = false
+	a.anchor, a.anchorIdx, a.anchorOff = 0, -1, 0
 	a.mu.Unlock()
 	a.ping()
 }
@@ -567,6 +594,7 @@ func (a *app) toTop() {
 func (a *app) toEnd() {
 	a.mu.Lock()
 	a.follow = true
+	a.anchor, a.anchorIdx, a.anchorOff = 0, -1, 0
 	a.mu.Unlock()
 	a.ping()
 }

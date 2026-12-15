@@ -122,6 +122,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 	start := 0
 	var frame []string
 	var frameItem []int
+
 	// RowItem maps a screen row back to the item it draws, so a click
 	// knows what it hit.
 	m.RowItem = make([]int, h)
@@ -138,7 +139,22 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		frameItem = append(frameItem, owner...)
 	} else {
 		start = m.Scroll
-		if m.Follow || start > len(lines)-transRows {
+		switch {
+		case m.Follow:
+			start = len(lines) - transRows
+		case m.Anchor != 0 || m.AnchorIdx >= 0:
+			first := -1
+			if m.Anchor != 0 {
+				first = firstSeq(owner, m.Items, m.Anchor)
+			}
+			if first < 0 {
+				first = firstRow(owner, m.AnchorIdx)
+			}
+			if first >= 0 {
+				start = first + m.AnchorOff
+			}
+		}
+		if start > len(lines)-transRows && !m.Follow {
 			start = len(lines) - transRows
 		}
 		if start < 0 {
@@ -224,6 +240,27 @@ func span(lines []string, bg string, w, left, right int, page string) []string {
 		out[i] = page + strings.Repeat(" ", left) + bg + l + strings.Repeat(" ", pad) + reset + page + strings.Repeat(" ", right) + reset
 	}
 	return out
+}
+
+// firstRow is the first transcript row of one item, or -1 when it is gone.
+func firstRow(owner []int, id int) int {
+	for i, o := range owner {
+		if o == id {
+			return i
+		}
+	}
+	return -1
+}
+
+// firstSeq is the first row of the item with that seq. Seq survives the item
+// being moved, which an index does not.
+func firstSeq(owner []int, items []Item, seq int64) int {
+	for i, o := range owner {
+		if o >= 0 && o < len(items) && items[o].Seq == seq {
+			return i
+		}
+	}
+	return -1
 }
 
 // indent pushes every line of a block right by n page-coloured columns.
