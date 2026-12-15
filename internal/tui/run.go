@@ -164,6 +164,10 @@ type app struct {
 	stop        context.CancelFunc
 	gen         int
 	noticeGen   int
+	quitArm     bool
+	quitGen     int
+	stopArm     bool
+	stopGen     int
 
 	commands       bool
 	query          string
@@ -627,6 +631,18 @@ func (a *app) draw() {
 // handle is one key. It returns true to quit, with an error to print after the
 // terminal is restored.
 func (a *app) handle(k key) (bool, error) {
+	// Global double-tap Ctrl+C quit confirmation: never clears input or closes
+	// open cards/modals on the first press.
+	if k.is("ctrl-c") {
+		return a.handleQuitKey(), nil
+	}
+	if !k.is("mouse") {
+		a.disarmQuit()
+	}
+	// Any key other than Esc disarms a pending double-Esc turn stop.
+	if !k.is("esc") && !k.is("mouse") {
+		a.disarmStop()
+	}
 	if a.promptDlg != nil {
 		return a.promptKey(k)
 	}
@@ -652,14 +668,15 @@ func (a *app) handle(k key) (bool, error) {
 	switch {
 	case k.is("q"):
 		return true, nil
-	case k.is("ctrl-c"):
-		return a.stopOrQuit()
 	case k.is("enter") || k.is("i"):
 		a.mu.Lock()
 		a.editing = true
 		a.mu.Unlock()
 		a.ping()
 	case k.is("esc"):
+		if a.handleStopEsc() {
+			return false, nil
+		}
 		a.mu.Lock()
 		a.m.Notice = ""
 		a.mu.Unlock()
@@ -755,16 +772,116 @@ func (a *app) handle(k key) (bool, error) {
 	return false, nil
 }
 
-func (a *app) stopOrQuit() (bool, error) {
+// handleQuitKey implements double-tap Ctrl+C to quit: the first press arms a
+// short confirmation prompt without erasing input or closing cards/modals, and
+// a second Ctrl+C exits cleanly.
+func (a *app) handleQuitKey() bool {
+	a.mu.Lock()
+	if a.quitArm {
+		a.quitArm = false
+		a.mu.Unlock()
+		return true
+	}
+	a.quitArm = true
+	a.quitGen++
+	gen := a.quitGen
+	a.mu.Unlock()
+	a.setNotice("Press Ctrl+C again to quit", false)
+	if a.dirty != nil {
+		time.AfterFunc(2500*time.Millisecond, func() {
+			a.mu.Lock()
+			if a.quitGen == gen && a.quitArm {
+				a.quitArm = false
+				if a.m.Notice == "Press Ctrl+C again to quit" {
+					a.m.Notice = ""
+				}
+				a.mu.Unlock()
+				a.ping()
+				return
+			}
+			a.mu.Unlock()
+		})
+	}
+	return false
+}
+
+func (a *app) disarmQuit() {
+	a.mu.Lock()
+	if !a.quitArm {
+		a.mu.Unlock()
+		return
+	}
+	a.quitArm = false
+	a.quitGen++
+	if a.m.Notice == "Press Ctrl+C again to quit" {
+		a.m.Notice = ""
+	}
+	a.mu.Unlock()
+	a.ping()
+}
+
+const stopPromptText = "Press Esc again to stop the turn (any other key continues)"
+
+// handleStopEsc implements double-tap Esc to stop an active turn. It returns
+// true when the turn is busy and Esc was consumed for arming or stopping.
+func (a *app) handleStopEsc() bool {
 	a.mu.Lock()
 	busy := a.m.Status != "" && a.m.Status != "idle"
 	id := a.m.ID
-	a.mu.Unlock()
 	if !busy {
-		return true, nil
+		a.stopArm = false
+		a.mu.Unlock()
+		return false
 	}
-	a.do(func() error { return a.c.Stop(a.root, id) })
-	return false, nil
+	if a.stopArm {
+		a.stopArm = false
+		a.stopGen++
+		if a.m.Notice == stopPromptText {
+			a.m.Notice = ""
+		}
+		a.mu.Unlock()
+		if a.c != nil && id != "" {
+			a.do(func() error { return a.c.Stop(a.root, id) })
+		}
+		a.ping()
+		return true
+	}
+	a.stopArm = true
+	a.stopGen++
+	gen := a.stopGen
+	a.mu.Unlock()
+	a.setNotice(stopPromptText, false)
+	if a.dirty != nil {
+		time.AfterFunc(3*time.Second, func() {
+			a.mu.Lock()
+			if a.stopGen == gen && a.stopArm {
+				a.stopArm = false
+				if a.m.Notice == stopPromptText {
+					a.m.Notice = ""
+				}
+				a.mu.Unlock()
+				a.ping()
+				return
+			}
+			a.mu.Unlock()
+		})
+	}
+	return true
+}
+
+func (a *app) disarmStop() {
+	a.mu.Lock()
+	if !a.stopArm {
+		a.mu.Unlock()
+		return
+	}
+	a.stopArm = false
+	a.stopGen++
+	if a.m.Notice == stopPromptText {
+		a.m.Notice = ""
+	}
+	a.mu.Unlock()
+	a.ping()
 }
 
 // edit is one key while the composer is active.
@@ -816,11 +933,22 @@ func (a *app) edit(k key) (bool, error) {
 	switch {
 	case k.is("esc"):
 		a.mu.Lock()
-		if a.m.Question != nil && a.m.QCustom {
+		inCustom := a.m.Question != nil && a.m.QCustom
+		a.mu.Unlock()
+		if inCustom {
+			a.mu.Lock()
 			a.m.QCustom = false
 			a.input = ""
 			a.cursor = 0
-		} else if a.m.Notice != "" {
+			a.mu.Unlock()
+			a.ping()
+			return false, nil
+		}
+		if a.handleStopEsc() {
+			return false, nil
+		}
+		a.mu.Lock()
+		if a.m.Notice != "" {
 			a.m.Notice = ""
 		} else {
 			a.editing = false
@@ -854,28 +982,6 @@ func (a *app) edit(k key) (bool, error) {
 		}
 	case k.is("newline") || k.is("ctrl-j"):
 		a.insertText("\n")
-	case k.is("ctrl-c"):
-		a.mu.Lock()
-		typing := a.input != ""
-		busy := a.m.Status != "" && a.m.Status != "idle"
-		id := a.m.ID
-		if typing {
-			a.input = ""
-			a.cursor = 0
-			a.attachments = nil
-			a.slashIdx = 0
-			a.slashDismissed = false
-		}
-		a.mu.Unlock()
-		if typing {
-			a.ping()
-			return false, nil
-		}
-		if busy {
-			a.do(func() error { return a.c.Stop(a.root, id) })
-			return false, nil
-		}
-		return true, nil
 	case k.is("ctrl-n"):
 		a.newSession()
 	case k.is("shift-tab"):
@@ -2604,9 +2710,9 @@ func (a *app) openHelp() {
 		row("Shift/Alt+Enter", "Insert newline in composer (Ctrl+J also works)"),
 		row("PgUp / PgDn", "Scroll transcript smoothly (mouse wheel works too)"),
 		row("End / Home", "Jump to bottom (re-follow) or top"),
-		row("Esc", "Switch between composer and browse mode, or close modal"),
+		row("Esc (x2 while busy)", "Stop the active turn (first Esc prompts, any other key continues)"),
 		row("Ctrl+O", "Ask thinking turn to answer now"),
-		row("Ctrl+C", "Clear input, stop active turn, or quit when idle"),
+		row("Ctrl+C (x2)", "Confirm and quit TUI (never clears input or options)"),
 		"",
 		head("Browse mode (after Esc)"),
 		row("j / k / ↑ / ↓", "Scroll transcript line by line"),

@@ -86,8 +86,9 @@ quecto /repo  # opens the TUI in /repo
 | `Ctrl+E` | Cycle reasoning effort (`auto`, `off`, `low`, `medium`, `high`, `xhigh`) when input is empty |
 | `Ctrl+N` | Start a new session |
 | `Ctrl+O` | Ask a thinking turn to answer now |
-| `Ctrl+C` | Clear input, stop an active turn, or quit when idle |
-| `Esc` | Dismiss slash menu or notice, or enter browse mode |
+| `Ctrl+C` (twice) | Confirm and quit the TUI without clearing input or open options |
+| `Esc` (twice while busy) | Confirm and stop the running turn (any other key continues) |
+| `Esc` | Dismiss slash menu or notice, close modal, or enter browse mode when idle |
 
 ### Browse mode (after `Esc`)
 

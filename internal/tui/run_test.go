@@ -326,3 +326,69 @@ func TestPickProject(t *testing.T) {
 		t.Fatal("an unlisted folder passed")
 	}
 }
+
+func TestDoubleCtrlCQuitsWithoutClearingInputOrOptions(t *testing.T) {
+	a := &app{
+		editing: true,
+		input:   "important draft",
+		cursor:  15,
+		pick:    true,
+	}
+	quit, _ := a.handle(key{Name: "ctrl-c"})
+	if quit {
+		t.Fatal("first Ctrl+C quit immediately")
+	}
+	if a.input != "important draft" {
+		t.Fatalf("first Ctrl+C wiped input: %q", a.input)
+	}
+	if !a.pick {
+		t.Fatal("first Ctrl+C closed open options")
+	}
+	if !a.quitArm || !strings.Contains(a.m.Notice, "Ctrl+C again") {
+		t.Fatalf("first Ctrl+C did not arm confirmation: arm=%v notice=%q", a.quitArm, a.m.Notice)
+	}
+
+	// Any other key disarms quit confirmation without quitting.
+	a.handle(key{Name: "down"})
+	if a.quitArm {
+		t.Fatal("other key did not disarm quit confirmation")
+	}
+
+	// Two consecutive Ctrl+C presses quit cleanly.
+	quit, _ = a.handle(key{Name: "ctrl-c"})
+	if quit {
+		t.Fatal("re-armed first Ctrl+C quit early")
+	}
+	quit, _ = a.handle(key{Name: "ctrl-c"})
+	if !quit {
+		t.Fatal("second Ctrl+C did not quit")
+	}
+}
+
+func TestDoubleEscArmsAndDisarmsStopWhileBusy(t *testing.T) {
+	a := &app{editing: true}
+	a.m.Status = "running"
+
+	a.handle(key{Name: "esc"})
+	if !a.stopArm || !strings.Contains(a.m.Notice, "Esc again to stop") {
+		t.Fatalf("first Esc while busy did not arm stop: arm=%v notice=%q", a.stopArm, a.m.Notice)
+	}
+	// Any other key continues normally and disarms stop.
+	a.handle(key{Rune: 'a'})
+	if a.stopArm {
+		t.Fatal("typing a key did not disarm stop confirmation")
+	}
+	if a.input != "a" {
+		t.Fatalf("key after armed Esc was dropped: input=%q", a.input)
+	}
+
+	// Re-arm and confirm second Esc disarms and triggers stop path.
+	a.handle(key{Name: "esc"})
+	if !a.stopArm {
+		t.Fatal("Esc did not re-arm stop")
+	}
+	a.handle(key{Name: "esc"})
+	if a.stopArm {
+		t.Fatal("second Esc left stop armed")
+	}
+}

@@ -50,6 +50,8 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 		col := th.Ok
 		if m.NoticeErr {
 			col = th.Red
+		} else if strings.HasPrefix(m.Notice, "Press ") {
+			col = th.Warn
 		}
 		bw := max(12, w-2*left)
 		dockLines = append(dockLines, strings.Repeat(" ", left)+col+"● "+clip(m.Notice, max(4, bw-2))+reset)
@@ -862,9 +864,9 @@ func dockBlocks(m Model, w int, th Theme) [][]string {
 		case m.QCustom:
 			b = append(b, th.Subtle+"Type your answer below · Enter sends · Esc returns to options"+reset)
 		case q.Multi:
-			b = append(b, th.Subtle+"↑↓ move · Space toggle · Enter confirms · Ctrl+C stops"+reset)
+			b = append(b, th.Subtle+"↑↓ move · Space toggle · Enter confirms · Esc x2 stops"+reset)
 		default:
-			b = append(b, th.Subtle+"↑↓ pick · Enter confirms · Ctrl+C stops"+reset)
+			b = append(b, th.Subtle+"↑↓ pick · Enter confirms · Esc x2 stops"+reset)
 		}
 		blocks = append(blocks, b)
 	}
