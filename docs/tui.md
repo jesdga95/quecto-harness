@@ -11,8 +11,8 @@ directly, and adds no TUI framework dependency beyond `golang.org/x/term`.
 
 ## Launch
 
-Start the harness server first (`quecto-harness --no-open` or the OS service), then
-attach from any shell:
+Attach from any shell (if no harness server is running yet, `tui` starts one in the
+background automatically with `--no-open` and writes its logs to `~/.quecto-harness/log/`):
 
 ```sh
 quecto-harness tui [folder]

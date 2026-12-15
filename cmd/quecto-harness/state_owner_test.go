@@ -6,12 +6,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jesdga95/quecto-harness/internal/config"
 )
 
 func TestServeStateHelper(t *testing.T) {
@@ -121,5 +124,47 @@ func TestQuectoNameOpensTheTUI(t *testing.T) {
 	}
 	if plain := aliasArgv([]string{"."}, "quecto-harness"); plain[0] != "." {
 		t.Fatalf("the full name was rewritten: %v", plain)
+	}
+}
+
+func TestDaemonCommandAvoidsQuectoSymlinkLoop(t *testing.T) {
+	cmd := daemonCommand("/opt/homebrew/bin/quecto", "/tmp/qh")
+	if filepath.Base(cmd.Args[0]) == "quecto" {
+		t.Fatalf("daemon Args[0] would loop into tui: %v", cmd.Args)
+	}
+	if len(cmd.Args) < 4 || cmd.Args[1] != "--no-open" || cmd.Args[2] != "--home" || cmd.Args[3] != "/tmp/qh" {
+		t.Fatalf("unexpected daemon args: %v", cmd.Args)
+	}
+}
+
+func TestReadRunningHarnessRejectsStaleURL(t *testing.T) {
+	p := config.DiscoverPathsIn(t.TempDir())
+	if err := p.EnsureDirs(); err != nil {
+		t.Fatal(err)
+	}
+	// Reserve an ephemeral port and close it immediately so nothing listens there.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dead := ln.Addr().String()
+	ln.Close()
+
+	os.WriteFile(p.URL, []byte("http://"+dead+"/?token=tok\n"), 0o600)
+	os.WriteFile(p.Token, []byte("tok\n"), 0o600)
+	if _, _, ok := readRunningHarness(p); ok {
+		t.Fatal("stale URL reported as running")
+	}
+
+	// Now listen on a live port and verify readRunningHarness succeeds.
+	ln2, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln2.Close()
+	os.WriteFile(p.URL, []byte("http://"+ln2.Addr().String()+"/?token=tok\n"), 0o600)
+	base, tok, ok := readRunningHarness(p)
+	if !ok || base != "http://"+ln2.Addr().String() || tok != "tok" {
+		t.Fatalf("live listener gave base=%q tok=%q ok=%v", base, tok, ok)
 	}
 }

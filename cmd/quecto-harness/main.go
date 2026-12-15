@@ -346,21 +346,12 @@ func tuiCmd(argv []string) error {
 			return err
 		}
 	}
-	raw, err := os.ReadFile(p.URL)
-	if err != nil {
-		return fmt.Errorf("No harness is running: start it first, then run tui again (%s)", p.URL)
-	}
-	u, err := neturl.Parse(strings.TrimSpace(string(raw)))
-	if err != nil || u.Host == "" {
-		return fmt.Errorf("The saved URL at %s is unreadable: run quecto-harness open, then tui", p.URL)
-	}
-	token, err := os.ReadFile(p.Token)
-	if err != nil {
-		return fmt.Errorf("Read %s: start the harness once, then tui again", p.Token)
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	base := u.Scheme + "://" + u.Host
+	base, token, err := ensureHarnessRunning(ctx, p)
+	if err != nil {
+		return err
+	}
 	var project string
 	if dir := fs.Arg(0); dir != "" {
 		abs, err := filepath.Abs(dir)
@@ -370,18 +361,113 @@ func tuiCmd(argv []string) error {
 		if real, err := filepath.EvalSymlinks(abs); err == nil {
 			abs = real
 		}
-		project, err = addProject(ctx, base, strings.TrimSpace(string(token)), abs)
+		project, err = addProject(ctx, base, token, abs)
 		if err != nil {
 			return err
 		}
 	}
 	return tui.Run(ctx, tui.Options{
 		Base:      base,
-		Token:     strings.TrimSpace(string(token)),
+		Token:     token,
 		Session:   *session,
 		Project:   project,
 		ThemeFile: filepath.Join(p.Home, "tui-theme"),
 	})
+}
+
+// readRunningHarness returns the saved base URL and token when a harness server
+// is currently listening at that address.
+func readRunningHarness(p config.Paths) (base, token string, ok bool) {
+	rawURL, err := os.ReadFile(p.URL)
+	if err != nil {
+		return "", "", false
+	}
+	u, err := neturl.Parse(strings.TrimSpace(string(rawURL)))
+	if err != nil || u.Host == "" || u.Scheme == "" {
+		return "", "", false
+	}
+	rawTok, err := os.ReadFile(p.Token)
+	if err != nil {
+		return "", "", false
+	}
+	tok := strings.TrimSpace(string(rawTok))
+	if tok == "" {
+		return "", "", false
+	}
+	if !probeHost(u.Host) {
+		return "", "", false
+	}
+	return u.Scheme + "://" + u.Host, tok, true
+}
+
+func probeHost(host string) bool {
+	conn, err := net.DialTimeout("tcp", host, 300*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	conn.Close()
+	return true
+}
+
+// daemonCommand builds the background server invocation. Args[0] is always
+// "quecto-harness" so launching from a "quecto" symlink never loops into tui.
+func daemonCommand(exe, home string) *exec.Cmd {
+	args := []string{"--no-open"}
+	if home != "" {
+		args = append(args, "--home", home)
+	}
+	cmd := exec.Command(exe, args...)
+	cmd.Args[0] = "quecto-harness"
+	detachProc(cmd)
+	return cmd
+}
+
+// ensureHarnessRunning connects to an existing harness or starts one in the
+// background when none is listening (including after a stale url file).
+func ensureHarnessRunning(ctx context.Context, p config.Paths) (string, string, error) {
+	if base, tok, ok := readRunningHarness(p); ok {
+		return base, tok, nil
+	}
+	// Remove a stale URL file from an earlier unclean shutdown before spawning
+	// so we wait strictly for the new process's own URL.
+	_ = os.Remove(p.URL)
+	if err := p.EnsureDirs(); err != nil {
+		return "", "", err
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return "", "", fmt.Errorf("Locate the quecto-harness binary: %w", err)
+	}
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	cmd := daemonCommand(exe, p.Home)
+	outLog, err := os.OpenFile(filepath.Join(p.Log, "harness.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err == nil {
+		defer outLog.Close()
+		cmd.Stdout = outLog
+	}
+	errLog, err := os.OpenFile(filepath.Join(p.Log, "harness.err"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err == nil {
+		defer errLog.Close()
+		cmd.Stderr = errLog
+	}
+	if err := cmd.Start(); err != nil {
+		return "", "", fmt.Errorf("Start the harness in the background: %w", err)
+	}
+	_ = cmd.Process.Release()
+
+	deadline := time.Now().Add(6 * time.Second)
+	for time.Now().Before(deadline) {
+		if ctx.Err() != nil {
+			return "", "", ctx.Err()
+		}
+		if base, tok, ok := readRunningHarness(p); ok {
+			return base, tok, nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return "", "", fmt.Errorf("Started the harness in the background, but it did not answer in time: check %s/harness.err", p.Log)
 }
 
 // addProject puts a folder on the project list and reports the path the server
