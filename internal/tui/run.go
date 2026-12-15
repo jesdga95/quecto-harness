@@ -919,7 +919,7 @@ func (a *app) expand(y int) string {
 			return ""
 		}
 	case itemReasoning:
-		if len(wrap(it.Text, 200)) <= 1 {
+		if len(wrap(it.Text, 60)) <= 1 {
 			return ""
 		}
 	default:

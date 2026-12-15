@@ -81,7 +81,11 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		h = 8
 	}
 	if over != nil {
+		// The window is a card of a fixed width, not a full frame row.
+		bw := min(w-4, 64)
 		frame := paletteFrame(*over, w, h, th)
+		frame = append(frame, "")
+		frame = span(frame, th.BgCard, min(w, bw+2*boxLeft), boxLeft, boxLeft, th.Page)
 		for i := 0; i < h; i++ {
 			var s string
 			if i < len(frame) {
@@ -242,6 +246,8 @@ func writeLine(out io.Writer, s string, w int, page string) {
 	if utf8.RuneCountInString(strip(s)) > w {
 		s = clip(s, w)
 	}
+	// Leading spaces are written plain, so the row opens on the page.
+	io.WriteString(out, page)
 	// A reset inside a row would drop the colour for the rest of it, so
 	// the page is put back after each one.
 	if strings.Contains(s, reset) {
@@ -614,11 +620,11 @@ func paletteFrame(p palette, w, h int, th Theme) []string {
 		head = "▌ " + p.Title
 	}
 	esc := "esc"
-	gap := bw - utf8.RuneCountInString(strip(head)) - len(esc) - 1
+	gap := bw - utf8.RuneCountInString(strip(head)) - len(esc) - len(pad)
 	if gap < 1 {
 		gap = 1
 	}
-	out := []string{"", pad + " " + bold + head + reset + strings.Repeat(" ", gap) + dim + esc + reset, ""}
+	out := []string{"", pad + bold + head + reset + strings.Repeat(" ", gap) + dim + esc + reset, ""}
 	if len(p.Items) == 0 {
 		out = append(out, pad+"  "+dim+"No command matches"+reset)
 		return out
