@@ -6,6 +6,7 @@ import (
 	"io"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -693,6 +694,11 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 		}
 	case itemAssistant:
 		out = append(out, renderMarkdown(it.Text, w, th)...)
+		if it.Footer != nil {
+			if line := renderTurnFooter(*it.Footer, time.Now(), th); line != "" {
+				out = append(out, "", "  "+line)
+			}
+		}
 	case itemReasoning:
 		full := wrap(it.Text, max(8, w-5))
 		if it.Expanded {
@@ -1124,6 +1130,70 @@ func wave(p int, th Theme) string {
 		return th.Mid
 	}
 	return th.Muted
+}
+
+// renderTurnFooter formats the completion telemetry line under the final reply
+// of a turn: mode, model, duration, tok/s and relative age (or formatted date
+// once older than 24 hours).
+func renderTurnFooter(f TurnFooter, now time.Time, th Theme) string {
+	var parts []string
+	mode := "Execute"
+	modeCol := th.Accent
+	if f.Mode == "plan" {
+		mode = "Plan"
+		modeCol = th.Warn
+	}
+	parts = append(parts, modeCol+mode+reset)
+	if f.Model != "" {
+		parts = append(parts, th.Text+f.Model+reset)
+	}
+	if f.Ms > 0 {
+		parts = append(parts, th.Subtle+fmtDurationMs(f.Ms)+reset)
+	}
+	if f.TokPerS > 0 {
+		parts = append(parts, th.Subtle+fmt.Sprintf("%.1f tok/s", f.TokPerS)+reset)
+	}
+	if !f.At.IsZero() {
+		parts = append(parts, th.Subtle+fmtRelativeAge(f.At, now)+reset)
+	}
+	if len(parts) <= 1 {
+		return ""
+	}
+	return strings.Join(parts, th.Muted+" · "+reset)
+}
+
+func fmtDurationMs(ms int64) string {
+	if ms < 1000 {
+		return fmt.Sprintf("%dms", ms)
+	}
+	secs := ms / 1000
+	if secs < 60 {
+		return fmt.Sprintf("%.1fs", float64(ms)/1000.0)
+	}
+	mins := secs / 60
+	remS := secs % 60
+	if mins < 60 {
+		return fmt.Sprintf("%dm %ds", mins, remS)
+	}
+	hrs := mins / 60
+	remM := mins % 60
+	return fmt.Sprintf("%dh %dm", hrs, remM)
+}
+
+// fmtRelativeAge renders how long ago a completion landed: "now" under 1 min,
+// "Nm" under 1 hour, "Nh" under 24 hours, and "Jan 4 5:55AM" from 1 day onward.
+func fmtRelativeAge(at, now time.Time) string {
+	d := now.Sub(at)
+	if d < time.Minute {
+		return "now"
+	}
+	if d < time.Hour {
+		return fmt.Sprintf("%dm", int(d/time.Minute))
+	}
+	if d < 24*time.Hour {
+		return fmt.Sprintf("%dh", int(d/time.Hour))
+	}
+	return at.Local().Format("Jan 2 3:04PM")
 }
 
 func fmtTokens(n int) string {

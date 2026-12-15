@@ -82,10 +82,16 @@ func Run(ctx context.Context, opt Options) error {
 	defer signal.Stop(resize)
 	anim := time.NewTicker(90 * time.Millisecond)
 	defer anim.Stop()
+	ageTick := time.NewTicker(30 * time.Second)
+	defer ageTick.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
+		case <-ageTick.C:
+			if a.hasRecentFooter() {
+				a.ping()
+			}
 		case <-anim.C:
 			a.mu.Lock()
 			s := a.m.Status
@@ -188,6 +194,18 @@ type app struct {
 func (a *app) hasRunningTool() bool {
 	for _, it := range a.m.Items {
 		if (it.Kind == itemTool || it.Kind == itemProc) && it.Running {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *app) hasRecentFooter() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	now := time.Now()
+	for i := len(a.m.Items) - 1; i >= 0; i-- {
+		if f := a.m.Items[i].Footer; f != nil && !f.At.IsZero() && now.Sub(f.At) < 24*time.Hour {
 			return true
 		}
 	}

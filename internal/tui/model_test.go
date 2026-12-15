@@ -217,4 +217,18 @@ func TestStreamErrorNoticeClearsOnProgress(t *testing.T) {
 	}
 }
 
+func TestDoneEventAttachesTurnFooterToAssistantReply(t *testing.T) {
+	var m Model
+	m.reset(Snapshot{ID: "s1", Mode: "execute", Model: "alpha-12b"})
+	m.apply(Event{Type: "delta", Data: []byte(`{"text":"all done"}`)})
+	m.apply(Event{Type: "done", Data: []byte(`{"model":"alpha-12b","ms":4200,"tok_per_s":88.4}`)})
+	if len(m.Items) != 1 || m.Items[0].Footer == nil {
+		t.Fatalf("expected turn footer on assistant item, got %+v", m.Items)
+	}
+	f := m.Items[0].Footer
+	if f.Model != "alpha-12b" || f.Ms != 4200 || f.TokPerS != 88.4 || f.At.IsZero() {
+		t.Fatalf("unexpected footer values: %+v", f)
+	}
+}
+
 func ptr(n int) *int { return &n }

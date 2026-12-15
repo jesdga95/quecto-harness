@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 )
 
@@ -475,5 +476,36 @@ func TestStatusStripShowsTodoContentField(t *testing.T) {
 	got := strip(statusStrip(m, 80, 2, themes[0]))
 	if !strings.Contains(got, "[1/4]") || !strings.Contains(got, "Inspect routes") {
 		t.Fatalf("statusStrip lost todo content: %q", got)
+	}
+}
+
+func TestTurnFooterFormattingAndRelativeAge(t *testing.T) {
+	now := time.Date(2026, time.January, 10, 12, 0, 0, 0, time.Local)
+	if got := fmtRelativeAge(now.Add(-20*time.Second), now); got != "now" {
+		t.Fatalf("20s ago = %q, want now", got)
+	}
+	if got := fmtRelativeAge(now.Add(-2*time.Minute), now); got != "2m" {
+		t.Fatalf("2m ago = %q, want 2m", got)
+	}
+	if got := fmtRelativeAge(now.Add(-3*time.Hour), now); got != "3h" {
+		t.Fatalf("3h ago = %q, want 3h", got)
+	}
+	older := time.Date(2026, time.January, 4, 5, 55, 0, 0, time.Local)
+	if got := fmtRelativeAge(older, now); got != "Jan 4 5:55AM" {
+		t.Fatalf("days ago = %q, want Jan 4 5:55AM", got)
+	}
+	if got := fmtDurationMs(89000); got != "1m 29s" {
+		t.Fatalf("89000ms = %q, want 1m 29s", got)
+	}
+	line := strip(renderTurnFooter(TurnFooter{
+		Mode:    "execute",
+		Model:   "alpha-12b",
+		Ms:      89000,
+		TokPerS: 160.6,
+		At:      now.Add(-10 * time.Second),
+	}, now, themes[0]))
+	want := "Execute · alpha-12b · 1m 29s · 160.6 tok/s · now"
+	if line != want {
+		t.Fatalf("turn footer = %q, want %q", line, want)
 	}
 }

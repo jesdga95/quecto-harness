@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const apiBase = "/api"
@@ -202,6 +203,7 @@ type Entry struct {
 	Permission  *PermissionEntry `json:"permission"`
 	Attachments []Attachment     `json:"attachments"`
 	From        string           `json:"from"`
+	At          time.Time        `json:"at"`
 	Meta        map[string]any   `json:"meta"`
 }
 

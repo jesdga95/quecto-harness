@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // ItemKind is what one transcript row is.
@@ -20,6 +21,15 @@ const (
 	itemProc
 	itemReport
 )
+
+// TurnFooter holds completion stats attached to the final reply of a turn.
+type TurnFooter struct {
+	Mode    string
+	Model   string
+	Ms      int64
+	TokPerS float64
+	At      time.Time
+}
 
 // Item is one transcript row. Tool rows carry the call beside its output.
 type Item struct {
@@ -39,6 +49,7 @@ type Item struct {
 	Expanded    bool
 	Repeat      int
 	Attachments []Attachment
+	Footer      *TurnFooter
 }
 
 // QuestionCard is one waiting ask_user_question or exit_plan_mode call.
@@ -186,7 +197,13 @@ func (m *Model) entry(e Entry) {
 			m.Items = append(m.Items, Item{Kind: itemReasoning, ID: fmt.Sprint("r", e.Seq), Seq: int64(e.Seq), Text: e.Reasoning})
 		}
 		if e.Content != "" {
-			m.Items = append(m.Items, Item{Kind: itemAssistant, ID: fmt.Sprint("a", e.Seq), Seq: int64(e.Seq), Text: e.Content})
+			m.Items = append(m.Items, Item{
+				Kind:   itemAssistant,
+				ID:     fmt.Sprint("a", e.Seq),
+				Seq:    int64(e.Seq),
+				Text:   e.Content,
+				Footer: turnFooterFromMeta(e.Meta, e.At, m.Mode, m.Model),
+			})
 		}
 		for i, c := range e.ToolCalls {
 			id := c.ID
@@ -459,10 +476,36 @@ func (m *Model) apply(ev Event) {
 		m.Notice = e.Message
 		m.NoticeErr = true
 	case "done":
+		var e struct {
+			Model   string  `json:"model"`
+			Ms      int64   `json:"ms"`
+			TokPerS float64 `json:"tok_per_s"`
+		}
+		json.Unmarshal(ev.Data, &e)
 		m.Status = "idle"
 		m.AnswerNow = false
 		m.Question = nil
 		m.clearErrorNotice()
+		modelName := e.Model
+		if modelName == "" {
+			modelName = m.Model
+		}
+		// Attach completion telemetry to the last assistant reply of this turn.
+		for i := len(m.Items) - 1; i >= 0; i-- {
+			if m.Items[i].Kind == itemUser {
+				break
+			}
+			if m.Items[i].Kind == itemAssistant {
+				m.Items[i].Footer = &TurnFooter{
+					Mode:    nonEmpty(m.Mode, "execute"),
+					Model:   modelName,
+					Ms:      e.Ms,
+					TokPerS: e.TokPerS,
+					At:      time.Now(),
+				}
+				break
+			}
+		}
 	case "connection":
 		var e struct {
 			Connected bool `json:"connected"`
@@ -682,6 +725,44 @@ func boolMeta(meta map[string]any, key string) bool {
 		return false
 	}
 	v, _ := meta[key].(bool)
+	return v
+}
+
+func turnFooterFromMeta(meta map[string]any, at time.Time, fallbackMode, fallbackModel string) *TurnFooter {
+	if meta == nil {
+		return nil
+	}
+	ms := int64(floatMeta(meta, "ms"))
+	rate := floatMeta(meta, "tok_per_s")
+	model := stringMeta(meta, "model")
+	if ms == 0 && rate == 0 && model == "" && countMeta(meta, "requests") == 0 {
+		return nil
+	}
+	if model == "" {
+		model = fallbackModel
+	}
+	return &TurnFooter{
+		Mode:    nonEmpty(fallbackMode, "execute"),
+		Model:   model,
+		Ms:      ms,
+		TokPerS: rate,
+		At:      at,
+	}
+}
+
+func floatMeta(meta map[string]any, key string) float64 {
+	if meta == nil {
+		return 0
+	}
+	v, _ := meta[key].(float64)
+	return v
+}
+
+func stringMeta(meta map[string]any, key string) string {
+	if meta == nil {
+		return ""
+	}
+	v, _ := meta[key].(string)
 	return v
 }
 
