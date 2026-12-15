@@ -91,23 +91,68 @@ func failure(status int, raw []byte) error {
 
 // State is the opening read: projects, agents, models and the active configuration.
 type State struct {
-	Projects []string    `json:"projects"`
-	Agents   []Agent     `json:"agents"`
-	Models   []ModelInfo `json:"models"`
-	Config   Config      `json:"config"`
-	Version  string      `json:"version"`
+	Projects  []string       `json:"projects"`
+	Agents    []Agent        `json:"agents"`
+	Models    []ModelInfo    `json:"models"`
+	Protocols []ProtocolInfo `json:"protocols"`
+	Config    Config         `json:"config"`
+	Version   string         `json:"version"`
+}
+
+type ProtocolInfo struct {
+	Name    string `json:"name"`
+	Label   string `json:"label"`
+	Hint    string `json:"hint"`
+	Default bool   `json:"default"`
 }
 
 type Agent struct {
-	ID          string `json:"id"`
+	ID                string   `json:"id"`
+	Name              string   `json:"name"`
+	Enabled           bool     `json:"enabled"`
+	Calls             []string `json:"calls"`
+	URL               string   `json:"url"`
+	Key               string   `json:"key"`
+	Protocol          string   `json:"protocol"`
+	Model             string   `json:"model"`
+	Effort            string   `json:"effort"`
+	PreserveReasoning bool     `json:"preserve_reasoning"`
+	Temperature       *float64 `json:"temperature"`
+	TopP              *float64 `json:"top_p"`
+	TopK              *int     `json:"top_k"`
+	RepeatPenalty     *float64 `json:"repeat_penalty"`
+	MaxTokens         *int     `json:"max_tokens"`
+	MaxContext        *int     `json:"max_context"`
+	Seed              *int     `json:"seed"`
+	Concurrency       int      `json:"concurrency"`
+	Description       string   `json:"description"`
+	Instructions      string   `json:"instructions"`
+}
+
+type AgentProbe struct {
+	Mode        string      `json:"mode"`
+	Build       string      `json:"build"`
+	Autoload    bool        `json:"autoload"`
+	DetectError string      `json:"detect_error"`
+	Models      []ModelInfo `json:"models"`
+	ModelsError string      `json:"models_error"`
+}
+
+type MCPProbeTool struct {
 	Name        string `json:"name"`
-	Enabled     bool   `json:"enabled"`
-	URL         string `json:"url"`
-	Protocol    string `json:"protocol"`
-	Model       string `json:"model"`
-	Effort      string `json:"effort"`
-	MaxContext  *int   `json:"max_context"`
 	Description string `json:"description"`
+}
+
+type MCPProbe struct {
+	OK     bool   `json:"ok"`
+	Error  string `json:"error"`
+	Server struct {
+		Name     string `json:"name"`
+		Version  string `json:"version"`
+		Protocol string `json:"protocol"`
+	} `json:"server"`
+	Tools []MCPProbeTool `json:"tools"`
+	Notes []string       `json:"notes"`
 }
 
 type ModelInfo struct {
@@ -353,6 +398,32 @@ func (c *Client) SelectAgent(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodPost, "/agents/"+url.PathEscape(id)+"/select", map[string]any{}, nil)
 }
 
+func (c *Client) CreateAgent(ctx context.Context, body map[string]any) (Agent, error) {
+	var out struct {
+		Saved Agent `json:"saved"`
+	}
+	err := c.do(ctx, http.MethodPost, "/agents", body, &out)
+	return out.Saved, err
+}
+
+func (c *Client) UpdateAgent(ctx context.Context, id string, patch map[string]any) (Agent, error) {
+	var out struct {
+		Saved Agent `json:"saved"`
+	}
+	err := c.do(ctx, http.MethodPut, "/agents/"+url.PathEscape(id), patch, &out)
+	return out.Saved, err
+}
+
+func (c *Client) DeleteAgent(ctx context.Context, id string) error {
+	return c.do(ctx, http.MethodDelete, "/agents/"+url.PathEscape(id), nil, nil)
+}
+
+func (c *Client) ProbeAgent(ctx context.Context, id string) (AgentProbe, error) {
+	var out AgentProbe
+	err := c.do(ctx, http.MethodPost, "/agents/probe?refresh=1", map[string]any{"agent": id}, &out)
+	return out, err
+}
+
 func (c *Client) UpdateAgentModel(ctx context.Context, id, model string) error {
 	return c.do(ctx, http.MethodPut, "/agents/"+url.PathEscape(id), map[string]any{"model": model}, nil)
 }
@@ -429,6 +500,27 @@ func (c *Client) SetMCP(ctx context.Context, servers []MCPServer) ([]MCPServer, 
 	}
 	err := c.do(ctx, http.MethodPut, "/mcp", map[string]any{"servers": servers}, &out)
 	return out.Servers, err
+}
+
+func (c *Client) ProbeMCP(ctx context.Context, srv MCPServer) (MCPProbe, error) {
+	var out MCPProbe
+	body := map[string]any{
+		"name":           srv.Name,
+		"enabled":        srv.Enabled,
+		"transport":      srv.Transport,
+		"command":        srv.Command,
+		"args":           srv.Args,
+		"env":            srv.Env,
+		"cwd":            srv.Cwd,
+		"url":            srv.URL,
+		"headers":        srv.Headers,
+		"timeout_s":      srv.TimeoutS,
+		"read_only":      srv.ReadOnly,
+		"allow":          srv.Allow,
+		"disabled_tools": srv.Disabled,
+	}
+	err := c.do(ctx, http.MethodPost, "/mcp/probe", body, &out)
+	return out, err
 }
 
 func (c *Client) Processes(ctx context.Context, sessionID string) ([]BackgroundProc, error) {

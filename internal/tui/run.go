@@ -123,17 +123,21 @@ type app struct {
 	root    context.Context
 	homeDir string
 
-	agentID   string
-	agentName string
-	effort    string
-	projects  []string
-	agents    []Agent
-	models    []ModelInfo
-	cfg       Config
-	allowlist []string
-	mcpList   []MCPServer
-	procs     []BackgroundProc
-	toolsDbg  *ToolsDebug
+	agentID     string
+	agentName   string
+	effort      string
+	projects    []string
+	agents      []Agent
+	models      []ModelInfo
+	protocols   []ProtocolInfo
+	cfg         Config
+	allowlist   []string
+	mcpList     []MCPServer
+	procs       []BackgroundProc
+	toolsDbg    *ToolsDebug
+	editAgentID string
+	editMCPIdx  int
+	mcpKVKind   string
 
 	phase     int
 	theme     Theme
@@ -222,6 +226,9 @@ func (a *app) applyState(state State) {
 	a.projects = state.Projects
 	a.agents = state.Agents
 	a.models = state.Models
+	if len(state.Protocols) > 0 {
+		a.protocols = state.Protocols
+	}
 	a.cfg = state.Config
 	a.agentID = state.Config.Agent
 	a.agentName, a.effort = "", ""
@@ -1355,9 +1362,23 @@ func (a *app) buildPickPalette() palette {
 		}
 	case "agent":
 		return palette{
-			Title:  "Agents",
-			Items:  a.agentItems(),
-			Footer: "↑↓ move · Enter select · Esc close",
+			Title:    "Agents",
+			Subtitle: "Manage model endpoints, sampling and instructions",
+			Items:    a.agentItems(),
+			Footer:   "Enter select · e edit · t probe · d delete · Esc close",
+		}
+	case "agent-edit":
+		name := "Agent"
+		sub := ""
+		if ag := a.editingAgent(); ag != nil {
+			name = "Edit agent · " + ag.Name
+			sub = nonEmpty(ag.URL, "Configure URL, protocol and model")
+		}
+		return palette{
+			Title:    name,
+			Subtitle: sub,
+			Items:    a.agentEditItems(),
+			Footer:   "↑↓ move · Enter edit or toggle · Esc back",
 		}
 	case "effort":
 		return palette{
@@ -1399,7 +1420,38 @@ func (a *app) buildPickPalette() palette {
 			Title:    "MCP servers",
 			Subtitle: "Configured in ~/.quecto-harness/mcp.json",
 			Items:    a.mcpItems(),
-			Footer:   "↑↓ move · Enter toggle enabled · r refresh · Esc close",
+			Footer:   "Enter toggle · e edit · t probe · d delete · r refresh · Esc close",
+		}
+	case "mcp-edit":
+		title := "Edit MCP server"
+		sub := ""
+		if srv := a.editingMCP(); srv != nil {
+			title = "Edit MCP · " + srv.Name
+			sub = nonEmpty(srv.Transport, "stdio")
+			if srv.Error != "" {
+				sub += " · " + srv.Error
+			} else if srv.Problem != "" {
+				sub += " · " + srv.Problem
+			}
+		}
+		return palette{
+			Title:    title,
+			Subtitle: sub,
+			Items:    a.mcpEditItems(),
+			Footer:   "↑↓ move · Enter edit or toggle · Esc back",
+		}
+	case "mcp-kv":
+		title := "MCP environment"
+		if a.mcpKVKind == "headers" {
+			title = "MCP HTTP headers"
+		}
+		if srv := a.editingMCP(); srv != nil {
+			title += " · " + srv.Name
+		}
+		return palette{
+			Title:  title,
+			Items:  a.mcpKVItems(),
+			Footer: "Enter add or edit · d delete · Esc back",
 		}
 	case "processes":
 		return palette{
@@ -1486,7 +1538,8 @@ func (a *app) modelItems() []command {
 }
 
 func (a *app) agentItems() []command {
-	out := make([]command, 0, len(a.agents))
+	out := make([]command, 0, len(a.agents)+1)
+	out = append(out, command{Name: "+ Create new agent", Badge: "new", Hint: "Register a new model server endpoint in config.json"})
 	for _, ag := range a.agents {
 		badge := ag.Model
 		if !ag.Enabled {
@@ -1496,7 +1549,7 @@ func (a *app) agentItems() []command {
 			Name:   ag.Name,
 			Badge:  clip(badge, 24),
 			Active: ag.ID == a.agentID,
-			Hint:   ag.URL,
+			Hint:   nonEmpty(ag.URL, "(no URL set)"),
 		})
 	}
 	return out
@@ -1596,7 +1649,8 @@ func (a *app) settingsItems() []command {
 }
 
 func (a *app) mcpItems() []command {
-	out := make([]command, 0, len(a.mcpList))
+	out := make([]command, 0, len(a.mcpList)+1)
+	out = append(out, command{Name: "+ Add MCP server", Badge: "new", Hint: "Add a stdio or HTTP MCP server to mcp.json"})
 	for _, s := range a.mcpList {
 		st := s.State
 		if !s.Enabled {
@@ -1724,7 +1778,7 @@ func (a *app) openAgents() {
 	a.pickIdx = 0
 	for i, ag := range a.agents {
 		if ag.ID == a.agentID {
-			a.pickIdx = i
+			a.pickIdx = i + 1
 			break
 		}
 	}
@@ -2197,6 +2251,17 @@ func (a *app) pickKey(k key) (bool, error) {
 
 	switch {
 	case k.is("esc") || k.is("ctrl-x") || k.is("ctrl-p") || k.is("ctrl-s") || k.is("ctrl-dot"):
+		switch a.pickKind {
+		case "agent-edit":
+			a.openAgents()
+			return false, nil
+		case "mcp-kv":
+			a.openMCPEdit(a.editMCPIdx)
+			return false, nil
+		case "mcp-edit":
+			a.openMCP()
+			return false, nil
+		}
 		a.mu.Lock()
 		if a.pickKind == "theme" && a.prevTheme.Name != "" {
 			a.theme = a.prevTheme
@@ -2247,6 +2312,36 @@ func (a *app) pickKey(k key) (bool, error) {
 				a.models = ms
 			}
 		}
+	case !searchable && k.is("e"):
+		switch a.pickKind {
+		case "agent":
+			if a.pickIdx > 0 && a.pickIdx-1 < len(a.agents) {
+				a.openAgentEdit(a.agents[a.pickIdx-1].ID)
+				return false, nil
+			}
+		case "mcp":
+			if a.pickIdx > 0 && a.pickIdx-1 < len(a.mcpList) {
+				a.openMCPEdit(a.pickIdx - 1)
+				return false, nil
+			}
+		}
+	case !searchable && k.is("t"):
+		switch a.pickKind {
+		case "agent":
+			if a.pickIdx > 0 && a.pickIdx-1 < len(a.agents) {
+				ag := a.agents[a.pickIdx-1]
+				a.pick = false
+				a.probeAgentView(&ag)
+				return false, nil
+			}
+		case "mcp":
+			if a.pickIdx > 0 && a.pickIdx-1 < len(a.mcpList) {
+				srv := a.mcpList[a.pickIdx-1]
+				a.pick = false
+				a.probeMCPView(srv)
+				return false, nil
+			}
+		}
 	case !searchable && (k.is("d") || k.is("backspace") || k.is("x")):
 		a.pickDelete(a.pickIdx)
 	case !searchable && k.is("a") && a.pickKind == "projects":
@@ -2268,6 +2363,21 @@ func (a *app) pickKey(k key) (bool, error) {
 
 func (a *app) pickDelete(idx int) {
 	switch a.pickKind {
+	case "agent":
+		if idx <= 0 || idx-1 >= len(a.agents) {
+			return
+		}
+		ag := a.agents[idx-1]
+		a.pick = false
+		a.deleteAgentConfirm(ag)
+	case "mcp":
+		if idx <= 0 || idx-1 >= len(a.mcpList) {
+			return
+		}
+		a.pick = false
+		a.deleteMCPConfirm(idx - 1)
+	case "mcp-kv":
+		a.mcpKVDelete(idx)
 	case "":
 		if idx <= 0 || idx-1 >= len(a.sessions) {
 			return
@@ -2355,11 +2465,15 @@ func (a *app) pickSelect(idx int) {
 		a.notice("Model set to " + chosen)
 		go a.refreshState()
 	case "agent":
-		if idx < 0 || idx >= len(a.agents) {
+		if idx == 0 {
+			a.createAgentPrompt()
+			return
+		}
+		if idx-1 < 0 || idx-1 >= len(a.agents) {
 			a.pick = false
 			return
 		}
-		ag := a.agents[idx]
+		ag := a.agents[idx-1]
 		a.pick = false
 		if err := a.c.SelectAgent(a.root, ag.ID); err != nil {
 			a.noticeErr(err.Error())
@@ -2370,6 +2484,8 @@ func (a *app) pickSelect(idx int) {
 		a.m.Model = ag.Model
 		a.mu.Unlock()
 		a.notice("Active agent: " + ag.Name)
+	case "agent-edit":
+		a.agentEditSelect(idx)
 	case "effort":
 		a.pick = false
 		if idx >= 0 && idx < len(effortLevels) {
@@ -2447,11 +2563,15 @@ func (a *app) pickSelect(idx int) {
 	case "settings":
 		a.editSetting(idx)
 	case "mcp":
-		if idx < 0 || idx >= len(a.mcpList) {
+		if idx == 0 {
+			a.createMCPPrompt()
+			return
+		}
+		if idx-1 < 0 || idx-1 >= len(a.mcpList) {
 			return
 		}
 		next := append([]MCPServer(nil), a.mcpList...)
-		next[idx].Enabled = !next[idx].Enabled
+		next[idx-1].Enabled = !next[idx-1].Enabled
 		updated, err := a.c.SetMCP(a.root, next)
 		if err != nil {
 			a.noticeErr(err.Error())
@@ -2459,6 +2579,10 @@ func (a *app) pickSelect(idx int) {
 		}
 		a.mcpList = updated
 		go a.refreshTelemetry()
+	case "mcp-edit":
+		a.mcpEditSelect(idx)
+	case "mcp-kv":
+		a.mcpKVSelect(idx)
 	case "processes":
 		if idx < 0 || idx >= len(a.procs) {
 			return
