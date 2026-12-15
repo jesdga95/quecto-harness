@@ -41,16 +41,16 @@ var themes = []Theme{
 		Edge: "\x1b[38;5;180m", Teal: "\x1b[38;5;144m", Vivid: "\x1b[38;5;220m",
 		Mid: "\x1b[38;5;178m", Muted: "\x1b[38;5;95m", Warn: "\x1b[38;5;214m",
 		Red: "\x1b[38;5;167m", Ok: "\x1b[38;5;108m", Accent: "\x1b[38;5;180m",
-		BgCode: "\x1b[48;5;236m", BgThink: "\x1b[48;5;235m",
-		BgUser: "\x1b[48;5;237m", BgCard: "\x1b[48;5;237m",
+		BgCode: "\x1b[48;5;232m", BgThink: "\x1b[48;5;232m",
+		BgUser: "\x1b[48;5;233m", BgCard: "\x1b[48;5;233m",
 	},
 	{
 		Name: "quecto",
 		Edge: "\x1b[38;5;110m", Teal: "\x1b[38;5;73m", Vivid: "\x1b[38;5;51m",
 		Mid: "\x1b[38;5;45m", Muted: "\x1b[38;5;37m", Warn: "\x1b[33m",
 		Red: "\x1b[31m", Ok: "\x1b[32m", Accent: "\x1b[34m",
-		BgCode: "\x1b[48;5;236m", BgThink: "\x1b[48;5;235m",
-		BgUser: "\x1b[48;5;237m", BgCard: "\x1b[48;5;237m",
+		BgCode: "\x1b[48;5;235m", BgThink: "\x1b[48;5;234m",
+		BgUser: "\x1b[48;5;236m", BgCard: "\x1b[48;5;236m",
 	},
 }
 
@@ -62,6 +62,9 @@ func themeByName(name string) Theme {
 	}
 	return themes[0]
 }
+
+// boxLeft is the side margin of the input box and of a waiting card.
+const boxLeft = 2
 
 const placeholder = `Ask anything... "What is the test stack of this project?"`
 
@@ -87,7 +90,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		io.WriteString(out, "\x1b[?25l")
 		return 0
 	}
-	left := 3
+	left := boxLeft
 	if empty(*m) {
 		bw := min(w-4, 88)
 		left = max(1, (w-bw)/2)
@@ -225,7 +228,7 @@ func writeLine(out io.Writer, s string, w int) {
 
 // transcript builds the scrollable rows, with any waiting card after them.
 func transcript(m Model, w int, th Theme) []string {
-	inner := max(1, w-7)
+	inner := max(1, w-8)
 	var lines []string
 	for _, it := range m.Items {
 		bg := ""
@@ -246,7 +249,7 @@ func transcript(m Model, w int, th Theme) []string {
 			// A card keeps blank rows and side insets inside its colour,
 			// so the text never touches the block edge.
 			body = indent(append([]string{""}, append(body, "")...), 4)
-			lines = append(lines, span(body, bg, w, 3)...)
+			lines = append(lines, span(body, bg, w, 4)...)
 			lines = append(lines, "")
 			continue
 		}
@@ -256,9 +259,9 @@ func transcript(m Model, w int, th Theme) []string {
 	if len(lines) == 0 {
 		lines = append(lines, "")
 	}
-	for _, block := range dockBlocks(m, max(1, w-8), th) {
-		block = indent(append([]string{""}, append(block, "")...), 3)
-		lines = append(lines, span(block, th.BgCard, w, 3)...)
+	for _, block := range dockBlocks(m, max(1, w-2*boxLeft-3), th) {
+		block = indent(append([]string{""}, append(block, "")...), boxLeft)
+		lines = append(lines, span(block, th.BgCard, w, boxLeft+1)...)
 	}
 	return lines
 }

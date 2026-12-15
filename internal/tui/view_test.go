@@ -121,6 +121,9 @@ func TestCardBoxPaintsBothMargins(t *testing.T) {
 		if utf8.RuneCountInString(strip(l)) != 40 {
 			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
 		}
+		if !strings.HasSuffix(strip(l), strings.Repeat(" ", 4)) {
+			t.Fatalf("row touches the right edge: %q", strip(l))
+		}
 	}
 }
 
@@ -135,6 +138,9 @@ func TestToolBlockCoversTheWholeRow(t *testing.T) {
 		found = true
 		if utf8.RuneCountInString(strip(l)) != 40 {
 			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
+		}
+		if !strings.HasSuffix(strip(l), strings.Repeat(" ", 4)) {
+			t.Fatalf("row touches the right edge: %q", strip(l))
 		}
 	}
 	if !found {
