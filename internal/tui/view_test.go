@@ -80,8 +80,8 @@ func TestFieldCapsAtSixteenRows(t *testing.T) {
 }
 
 func TestSpanPaintsTheWholeWidth(t *testing.T) {
-	line := span([]string{"code"}, themes[0].BgCode, 20, 2, themes[0].Page)[0]
-	if !strings.HasPrefix(line, themes[0].BgCode) {
+	line := span([]string{"code"}, themes[0].BgCode, 20, 0, 2, themes[0].Page)[0]
+	if !strings.Contains(line, themes[0].BgCode) {
 		t.Fatal("the line has no background")
 	}
 	if utf8.RuneCountInString(strip(line)) != 20 {
@@ -116,7 +116,7 @@ func TestCardBoxPaintsBothMargins(t *testing.T) {
 		if !strings.HasPrefix(l, bg+strings.Repeat(" ", 2)) {
 			t.Fatalf("no card background on the margin: %q", l)
 		}
-		if !strings.HasSuffix(l, themes[0].Page+strings.Repeat(" ", 4)) {
+		if !strings.HasSuffix(l, themes[0].Page+" ") {
 			t.Fatalf("no page gap on the right: %q", l)
 		}
 		if utf8.RuneCountInString(strip(l)) != 40 {
@@ -130,14 +130,14 @@ func TestToolBlockCoversTheWholeRow(t *testing.T) {
 	bg := themes[0].BgCode
 	found := false
 	for _, l := range transcript(m, 40, themes[0]) {
-		if !strings.HasPrefix(l, bg) {
+		if !strings.Contains(l, bg) {
 			continue
 		}
 		found = true
 		if utf8.RuneCountInString(strip(l)) != 40 {
 			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
 		}
-		if !strings.Contains(l, themes[0].Page+strings.Repeat(" ", 6)+reset) {
+		if !strings.Contains(l, reset+themes[0].Page+" "+reset) {
 			t.Fatalf("row touches the right edge: %q", l)
 		}
 	}

@@ -184,22 +184,22 @@ func empty(m Model) bool {
 
 // span paints a block on a background, over the whole frame width. The block
 // owns the left margin so the colour reaches the screen edge.
-func span(lines []string, bg string, w, right int, page string) []string {
+func span(lines []string, bg string, w, left, right int, page string) []string {
 	if bg == "" || len(lines) == 0 {
 		return lines
 	}
 	out := make([]string, len(lines))
 	for i, l := range lines {
-		if utf8.RuneCountInString(strip(l)) > w-right {
-			l = clip(l, w-right)
+		if utf8.RuneCountInString(strip(l)) > w-left-right {
+			l = clip(l, w-left-right)
 		}
 		// A reset inside a line would drop the colour for the rest of
 		// it, so the background is put back after each one.
 		if bg != "" {
 			l = strings.ReplaceAll(l, reset, reset+bg)
 		}
-		pad := max(0, w-right-utf8.RuneCountInString(strip(l)))
-		out[i] = bg + l + strings.Repeat(" ", pad) + reset + page + strings.Repeat(" ", right) + reset
+		pad := max(0, w-left-right-utf8.RuneCountInString(strip(l)))
+		out[i] = page + strings.Repeat(" ", left) + bg + l + strings.Repeat(" ", pad) + reset + page + strings.Repeat(" ", right) + reset
 	}
 	return out
 }
@@ -224,6 +224,11 @@ func writeLine(out io.Writer, s string, w int, page string) {
 	if utf8.RuneCountInString(strip(s)) > w {
 		s = clip(s, w)
 	}
+	// A reset inside a row would drop the colour for the rest of it, so
+	// the page is put back after each one.
+	if strings.Contains(s, reset) {
+		s = strings.ReplaceAll(s, reset, reset+page)
+	}
 	io.WriteString(out, s)
 	// The rest of the row takes the page colour, so a block never floats
 	// on whatever background the terminal happens to use.
@@ -235,7 +240,7 @@ func writeLine(out io.Writer, s string, w int, page string) {
 
 // transcript builds the scrollable rows, with any waiting card after them.
 func transcript(m Model, w int, th Theme) []string {
-	inner := max(1, w-12)
+	inner := max(1, w-2)
 	var lines []string
 	for _, it := range m.Items {
 		bg := ""
@@ -255,8 +260,8 @@ func transcript(m Model, w int, th Theme) []string {
 		if bg != "" {
 			// A card keeps blank rows and side insets inside its colour,
 			// so the text never touches the block edge.
-			body = indent(append([]string{""}, append(body, "")...), 6, th.Page)
-			lines = append(lines, span(body, bg, w, 6, th.Page)...)
+			body = indent(append([]string{""}, append(body, "")...), 1, th.Page)
+			lines = append(lines, span(body, bg, w, 0, 1, th.Page)...)
 			lines = append(lines, "")
 			continue
 		}
@@ -266,9 +271,9 @@ func transcript(m Model, w int, th Theme) []string {
 	if len(lines) == 0 {
 		lines = append(lines, "")
 	}
-	for _, block := range dockBlocks(m, max(1, w-2*boxLeft-5), th) {
+	for _, block := range dockBlocks(m, max(1, w-2*boxLeft-3), th) {
 		block = indent(append([]string{""}, append(block, "")...), boxLeft+2, th.Page)
-		lines = append(lines, span(block, th.BgCard, w, boxLeft+3, th.Page)...)
+		lines = append(lines, span(block, th.BgCard, w, boxLeft, boxLeft+1, th.Page)...)
 	}
 	return lines
 }
@@ -396,8 +401,8 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 		bg = th.BgCard
 	}
 	margin := strings.Repeat(" ", left)
-	gap := th.Page + strings.Repeat(" ", 4)
-	inner := max(1, w-2*left-9)
+	gap := th.Page + " "
+	inner := max(1, w-2*left-6)
 	empty := input == ""
 	text := input
 	if empty {
@@ -423,7 +428,7 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 		return bg + margin + toneFor(m, phase, i, th) + "┃" + fgReset + "   " + s + strings.Repeat(" ", pad) + " " + margin + reset + gap
 	}
 	title := statusLabel(m.Status)
-	dashes := max(0, w-2*left-len(title)-6)
+	dashes := max(0, w-2*left-len(title)-3)
 	top := bg + margin + toneFor(m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + margin + reset + gap
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
@@ -458,7 +463,7 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 	meta := th.Accent + mode + reset + dim + " │ " + reset + model + dim + " │ " + reset + th.Warn + preset + reset
 	out = append(out, line("", len(rows)+1))
 	out = append(out, line(meta, len(rows)+2))
-	out = append(out, bg+margin+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w-2*left-4)+margin+reset+gap)
+	out = append(out, bg+margin+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w-2*left-1)+margin+reset+gap)
 	return out, row, col
 }
 
