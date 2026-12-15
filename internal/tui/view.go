@@ -256,7 +256,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	// Place the terminal's own cursor inside the composer field.
 	if m.BoxRows > 0 {
 		y := clamp(m.BoxTop+m.CursorRow, 1, h)
-		x := clamp(left+5+m.CursorCol, 1, w)
+		x := clamp(left+3+m.CursorCol, 1, w)
 		fmt.Fprintf(&buf, "\x1b[%d;%dH\x1b[?25h\x1b[?2026l", y, x)
 		_, _ = out.Write(buf.Bytes())
 		return start
@@ -849,7 +849,7 @@ func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase in
 	}
 	margin := strings.Repeat(" ", left)
 	gap := reset + th.Page + strings.Repeat(" ", left)
-	inner := max(1, w-2*left-5)
+	inner := max(1, w-2*left-3)
 
 	isEmpty := input == ""
 	var rows []string
@@ -863,10 +863,13 @@ func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase in
 				ph = `Select an option above, or pick "Type your own answer"`
 			}
 		}
-		rows = wrap(ph, inner)
+		// Keep two leading spaces before the placeholder so a block cursor at
+		// column 0 sits beside the text instead of covering the first letter.
+		rows = wrap(ph, max(1, inner-2))
 		if len(rows) == 0 {
 			rows = []string{""}
 		}
+		rows[0] = "  " + rows[0]
 		row = 1
 		col = 0
 	} else {
@@ -887,7 +890,7 @@ func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase in
 		}
 		s = strings.ReplaceAll(s, reset, reset+bg)
 		pad := max(0, inner-utf8.RuneCountInString(strip(s)))
-		return th.Page + margin + bg + toneFor(m, phase, i, th) + "┃" + fgReset + "   " + s + strings.Repeat(" ", pad) + " " + reset + gap
+		return th.Page + margin + bg + toneFor(m, phase, i, th) + "┃" + fgReset + " " + s + strings.Repeat(" ", pad) + " " + reset + gap
 	}
 
 	title := statusLabel(m.Status)
