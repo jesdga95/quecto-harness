@@ -50,7 +50,7 @@ func Run(ctx context.Context, opt Options) error {
 		width:       width,
 		height:      height,
 		dirty:       make(chan struct{}, 1),
-		keys:        make(chan key),
+		keys:        make(chan key, 512),
 		root:        ctx,
 		project:     opt.Project,
 		homeDir:     homeDir,
@@ -107,16 +107,119 @@ func Run(ctx context.Context, opt Options) error {
 			a.size()
 			a.draw()
 		case <-a.dirty:
+			// Prioritise any queued input before redrawing so trackpad scroll
+			// bursts never build a backlog of stale frames.
+			select {
+			case k, ok := <-a.keys:
+				if !ok {
+					return nil
+				}
+				if quit, err := a.drainKeys(k); quit {
+					return err
+				}
+			default:
+			}
 			a.draw()
 		case k, ok := <-a.keys:
 			if !ok {
 				return nil
 			}
-			if quit, err := a.handle(k); quit {
+			if quit, err := a.drainKeys(k); quit {
 				return err
 			}
+			// Drain dirty signal and paint exactly once for the whole batch.
+			select {
+			case <-a.dirty:
+			default:
+			}
+			a.draw()
 		}
 	}
+}
+
+// drainKeys handles the first key plus every already-queued key in a.keys,
+// coalescing rapid mouse-wheel bursts so scrolling tracks the finger 1:1 with
+// zero trailing momentum backlog.
+func (a *app) drainKeys(first key) (bool, error) {
+	batch := []key{first}
+	for len(batch) < 256 {
+		select {
+		case next, ok := <-a.keys:
+			if !ok {
+				return true, nil
+			}
+			batch = append(batch, next)
+		default:
+			goto run
+		}
+	}
+run:
+	for i := 0; i < len(batch); i++ {
+		k := batch[i]
+		// Coalesce consecutive wheel events targeting the same pane/direction.
+		if isWheelKey(k) {
+			inBox := a.m.BoxRows > 0 && k.Y >= a.m.BoxTop && k.Y < a.m.BoxTop+a.m.BoxRows
+			delta := wheelDir(k)
+			ticks := 1
+			for i+1 < len(batch) && isWheelKey(batch[i+1]) {
+				nextInBox := a.m.BoxRows > 0 && batch[i+1].Y >= a.m.BoxTop && batch[i+1].Y < a.m.BoxTop+a.m.BoxRows
+				if nextInBox != inBox {
+					break
+				}
+				delta += wheelDir(batch[i+1])
+				ticks++
+				i++
+			}
+			if delta == 0 {
+				continue
+			}
+			step := delta
+			if ticks == 1 {
+				// Single wheel notch moves 2 rows; multi-tick trackpad bursts
+				// move 1 row per tick (capped per frame) for crisp 1:1 control.
+				step = delta * 2
+			}
+			step = clamp(step, -10, 10)
+			a.applyWheel(inBox, step)
+			continue
+		}
+		if quit, err := a.handle(k); quit {
+			return true, err
+		}
+	}
+	return false, nil
+}
+
+func isWheelKey(k key) bool {
+	if !k.is("mouse") || !k.Down {
+		return false
+	}
+	btn := k.Btn &^ (4 | 8 | 16)
+	return btn == 64 || btn == 65
+}
+
+func wheelDir(k key) int {
+	if (k.Btn &^ (4 | 8 | 16)) == 64 {
+		return -1
+	}
+	return 1
+}
+
+func (a *app) applyWheel(inBox bool, delta int) {
+	if a.viewModal != nil {
+		v := a.viewModal
+		vis := clamp(a.height-10, 4, 34)
+		v.Scroll = clamp(v.Scroll+delta, 0, max(0, len(v.Lines)-vis))
+		return
+	}
+	if a.commands || a.pick || a.promptDlg != nil {
+		return
+	}
+	if inBox && !a.drawer.Open && a.m.InputTotal > a.m.InputVis {
+		a.scrollInput(delta)
+		return
+	}
+	a.scroll(delta)
 }
 
 // app is the whole running screen.
@@ -643,6 +746,9 @@ func (a *app) draw() {
 	a.inputScroll = m.InputScroll
 	a.m.RowItem = m.RowItem
 	a.m.Owner = m.Owner
+	if a.m.ID == m.ID && len(m.itemCache) <= len(a.m.Items) {
+		a.m.itemCache = m.itemCache
+	}
 	a.mu.Unlock()
 }
 
@@ -3563,17 +3669,17 @@ func (a *app) mouse(k key) {
 	switch k.Btn &^ (4 | 8 | 16) {
 	case 64:
 		if inBox && !a.drawer.Open && a.m.InputTotal > a.m.InputVis {
-			a.scrollInput(-3)
+			a.scrollInput(-2)
 			return
 		}
-		a.scroll(-3)
+		a.scroll(-2)
 		return
 	case 65:
 		if inBox && !a.drawer.Open && a.m.InputTotal > a.m.InputVis {
-			a.scrollInput(3)
+			a.scrollInput(2)
 			return
 		}
-		a.scroll(3)
+		a.scroll(2)
 		return
 	}
 	if a.m.StripRow > 0 && k.Y == a.m.StripRow {

@@ -64,6 +64,27 @@ type QuestionCard struct {
 	Options []QuestionOption
 }
 
+// itemCacheEntry caches the rendered rows of one transcript item so scrolling,
+// typing and live streaming never re-parse markdown or re-wrap hundreds of
+// unchanged historical items on every frame.
+type itemCacheEntry struct {
+	kind     ItemKind
+	w        int
+	theme    string
+	textLen  int
+	argsLen  int
+	outLen   int
+	attLen   int
+	expanded bool
+	running  bool
+	repeat   int
+	outcome  string
+	hasFoot  bool
+	footAge  string
+	phase    int
+	rows     []string
+}
+
 // Model is everything the screen draws. It changes from stream frames and
 // harness state reads.
 type Model struct {
@@ -86,6 +107,7 @@ type Model struct {
 	Banner       []string
 
 	Items         []Item
+	itemCache     []itemCacheEntry
 	RowItem       []int
 	Owner         []int
 	TotalRows     int
@@ -150,6 +172,7 @@ func (m *Model) reset(s Snapshot) {
 	m.Compact = s.Compactable
 	m.LastSeq = s.LastSeq
 	m.Items = nil
+	m.itemCache = nil
 	m.Perm = nil
 	m.Question = nil
 	m.PermIdx, m.QIdx = 0, 0

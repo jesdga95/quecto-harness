@@ -89,6 +89,17 @@ func (b *byteReader) ReadByteTimeout(d time.Duration) (byte, bool) {
 		v, err := b.br.ReadByte()
 		return v, err == nil
 	}
+	// Fast path: avoid allocating a timer when bytes are already buffered
+	// (e.g. during rapid trackpad wheel bursts or bracketed pastes).
+	select {
+	case v, ok := <-b.ch:
+		if !ok {
+			b.eof = true
+			return 0, false
+		}
+		return v, true
+	default:
+	}
 	t := time.NewTimer(d)
 	defer t.Stop()
 	select {

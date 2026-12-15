@@ -90,8 +90,8 @@ func TestMouseWheelHitTestsComposerVsTranscript(t *testing.T) {
 	// Wheel UP over the composer scrolls ONLY the composer.
 	a.handle(key{Name: "mouse", Btn: 64, X: 20, Y: a.m.BoxTop + 2, Down: true})
 	a.draw()
-	if a.inputScroll != inputBottom-3 {
-		t.Fatalf("wheel over composer did not scroll composer: got %d want %d", a.inputScroll, inputBottom-3)
+	if a.inputScroll != inputBottom-2 {
+		t.Fatalf("wheel over composer did not scroll composer: got %d want %d", a.inputScroll, inputBottom-2)
 	}
 	if !a.follow || a.m.Scroll != chatBottom {
 		t.Fatalf("wheel over composer touched transcript: follow=%v scroll=%d", a.follow, a.m.Scroll)
@@ -101,8 +101,8 @@ func TestMouseWheelHitTestsComposerVsTranscript(t *testing.T) {
 	inputNow := a.inputScroll
 	a.handle(key{Name: "mouse", Btn: 64, X: 20, Y: 4, Down: true})
 	a.draw()
-	if a.m.Scroll != chatBottom-3 {
-		t.Fatalf("wheel over transcript did not scroll transcript: got %d want %d", a.m.Scroll, chatBottom-3)
+	if a.m.Scroll != chatBottom-2 {
+		t.Fatalf("wheel over transcript did not scroll transcript: got %d want %d", a.m.Scroll, chatBottom-2)
 	}
 	if a.inputScroll != inputNow {
 		t.Fatalf("wheel over transcript touched composer scroll: got %d want %d", a.inputScroll, inputNow)

@@ -94,7 +94,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	var lines []string
 	var owner []int
 	if !blank {
-		lines, owner = transcript(*m, w, phase, th)
+		lines, owner = transcriptCached(m, w, phase, th)
 	}
 
 	start := 0
@@ -599,10 +599,24 @@ func writeLine(out io.Writer, s string, w int, page string) {
 	}
 }
 
-// transcript builds the scrollable rows and the item each belongs to.
-// Waiting permission/question cards live in the bottom dock, not here.
+// transcript builds the scrollable rows without caching (used by callers with
+// a value Model).
 func transcript(m Model, w int, phase int, th Theme) ([]string, []int) {
+	return transcriptCached(&m, w, phase, th)
+}
+
+// transcriptCached builds the scrollable rows using per-item caching so long
+// conversations scroll at sub-millisecond frame times.
+func transcriptCached(m *Model, w int, phase int, th Theme) ([]string, []int) {
 	inner := max(1, w-7)
+	now := time.Now()
+	if cap(m.itemCache) < len(m.Items) {
+		grown := make([]itemCacheEntry, len(m.Items))
+		copy(grown, m.itemCache)
+		m.itemCache = grown
+	} else {
+		m.itemCache = m.itemCache[:len(m.Items)]
+	}
 	var lines []string
 	var owner []int
 	add := func(text []string, of int) {
@@ -616,6 +630,36 @@ func transcript(m Model, w int, phase int, th Theme) ([]string, []int) {
 		owner = append(owner, -1)
 	}
 	for i, it := range m.Items {
+		footAge := ""
+		if it.Footer != nil && !it.Footer.At.IsZero() {
+			footAge = fmtRelativeAge(it.Footer.At, now)
+		}
+		spinPhase := 0
+		if it.Running {
+			spinPhase = phase % len(spinnerFrames)
+		}
+		c := &m.itemCache[i]
+		hit := len(c.rows) > 0 &&
+			c.kind == it.Kind &&
+			c.w == w &&
+			c.theme == th.Name &&
+			c.textLen == len(it.Text) &&
+			c.argsLen == len(it.Args) &&
+			c.outLen == len(it.Output) &&
+			c.attLen == len(it.Attachments) &&
+			c.expanded == it.Expanded &&
+			c.running == it.Running &&
+			c.repeat == it.Repeat &&
+			c.outcome == it.Outcome &&
+			c.hasFoot == (it.Footer != nil) &&
+			c.footAge == footAge &&
+			c.phase == spinPhase
+		if hit {
+			add(c.rows, i)
+			gap()
+			continue
+		}
+
 		bg := ""
 		switch it.Kind {
 		case itemUser, itemReport:
@@ -631,15 +675,34 @@ func transcript(m Model, w int, phase int, th Theme) ([]string, []int) {
 		}
 		body := itemLines(it, wItem, phase, th)
 		if len(body) == 0 {
+			c.rows = nil
 			continue
 		}
+		var rendered []string
 		if bg != "" {
 			body = indent(append([]string{""}, append(body, "")...), 1, bg)
-			add(span(body, bg, w, boxLeft, boxLeft, th.Page), i)
-			gap()
-			continue
+			rendered = span(body, bg, w, boxLeft, boxLeft, th.Page)
+		} else {
+			rendered = indent(body, 2, th.Page)
 		}
-		add(indent(body, 2, th.Page), i)
+		*c = itemCacheEntry{
+			kind:     it.Kind,
+			w:        w,
+			theme:    th.Name,
+			textLen:  len(it.Text),
+			argsLen:  len(it.Args),
+			outLen:   len(it.Output),
+			attLen:   len(it.Attachments),
+			expanded: it.Expanded,
+			running:  it.Running,
+			repeat:   it.Repeat,
+			outcome:  it.Outcome,
+			hasFoot:  it.Footer != nil,
+			footAge:  footAge,
+			phase:    spinPhase,
+			rows:     rendered,
+		}
+		add(rendered, i)
 		gap()
 	}
 	if len(lines) == 0 {

@@ -392,3 +392,46 @@ func TestDoubleEscArmsAndDisarmsStopWhileBusy(t *testing.T) {
 		t.Fatal("second Esc left stop armed")
 	}
 }
+
+func TestDrainKeysCoalescesTrackpadBurstAndCachesLongTranscript(t *testing.T) {
+	var out bytes.Buffer
+	a := &app{
+		out:         &out,
+		width:       100,
+		height:      30,
+		theme:       themes[0],
+		editing:     true,
+		follow:      true,
+		inputFollow: true,
+		anchorIdx:   -1,
+		histIdx:     -1,
+		keys:        make(chan key, 512),
+	}
+	for i := 0; i < 400; i++ {
+		a.m.Items = append(a.m.Items, Item{
+			Kind: itemAssistant,
+			Text: "Paragraph with **bold** and `inline code` to simulate a large conversation.",
+		})
+	}
+	a.draw()
+	bottom := a.m.Scroll
+	if len(a.m.itemCache) != 400 {
+		t.Fatalf("expected 400 cached items, got %d", len(a.m.itemCache))
+	}
+
+	// Queue 40 wheel-up events at once (trackpad burst) + 1 reverse wheel-down.
+	for i := 0; i < 39; i++ {
+		a.keys <- key{Name: "mouse", Btn: 64, X: 20, Y: 5, Down: true}
+	}
+	if quit, err := a.drainKeys(key{Name: "mouse", Btn: 64, X: 20, Y: 5, Down: true}); quit || err != nil {
+		t.Fatalf("drainKeys failed: quit=%v err=%v", quit, err)
+	}
+	// All 40 ticks were drained in one batch and clamped to a smooth max per-frame step.
+	if len(a.keys) != 0 {
+		t.Fatalf("keys channel still has %d unconsumed events", len(a.keys))
+	}
+	a.draw()
+	if a.m.Scroll != bottom-10 {
+		t.Fatalf("expected burst clamped to -10 rows, got scroll=%d (bottom=%d)", a.m.Scroll, bottom)
+	}
+}
