@@ -441,3 +441,34 @@ func TestToastAlignsWithCenteredComposer(t *testing.T) {
 		t.Fatalf("toast column %d does not align with composer column %d", noticeCol, boxCol)
 	}
 }
+
+func TestToolOutputSanitizesCarriageReturnsAndControlChars(t *testing.T) {
+	m := Model{Items: []Item{{
+		Kind:   itemTool,
+		Name:   "bash",
+		Args:   `{"command":"curl -s -D - http://localhost"}`,
+		Output: "HTTP/1.1 307 Temporary Redirect\r\nlocation: /en\r\n\x1b[31mred\x1b[0m\r\n",
+	}}}
+	rows, _ := transcript(m, 60, 0, themes[0])
+	joined := strings.Join(rows, "\n")
+	if strings.Contains(joined, "\r") {
+		t.Fatalf("tool card kept raw carriage return: %q", joined)
+	}
+	plain := strip(joined)
+	if !strings.Contains(plain, "HTTP/1.1 307 Temporary Redirect") || !strings.Contains(plain, "location: /en") {
+		t.Fatalf("sanitized tool output missing headers:\n%s", plain)
+	}
+}
+
+func TestStatusStripShowsTodoContentField(t *testing.T) {
+	m := Model{Todos: []Todo{
+		{Content: "Step one", Status: "completed"},
+		{Content: "Inspect routes", Status: "in_progress"},
+		{Content: "Write report", Status: "pending"},
+		{Content: "Ship fix", Status: "pending"},
+	}}
+	got := strip(statusStrip(m, 80, 2, themes[0]))
+	if !strings.Contains(got, "[1/4]") || !strings.Contains(got, "Inspect routes") {
+		t.Fatalf("statusStrip lost todo content: %q", got)
+	}
+}

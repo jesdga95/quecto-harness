@@ -42,7 +42,7 @@ func renderMarkdown(text string, w int, th Theme) []string {
 			continue
 		}
 		if inCode {
-			expanded := expand(line)
+			expanded := sanitizeText(line)
 			if utf8.RuneCountInString(expanded) > w-5 {
 				for _, seg := range hardWrap(expanded, w-5) {
 					out = append(out, "  "+th.Muted+"│ "+reset+th.Text+seg+reset)
@@ -411,15 +411,16 @@ func formatToolCall(name, rawArgs string) (label, summary, detail string) {
 
 // styleDiffLine colours one unified diff line.
 func styleDiffLine(l string, w int, th Theme) string {
-	s := clip(expand(l), w)
+	clean := sanitizeText(l)
+	s := clip(clean, w)
 	switch {
-	case strings.HasPrefix(l, "+++") || strings.HasPrefix(l, "---") || strings.HasPrefix(l, "diff --git"):
+	case strings.HasPrefix(clean, "+++") || strings.HasPrefix(clean, "---") || strings.HasPrefix(clean, "diff --git"):
 		return bold + th.Edge + s + reset
-	case strings.HasPrefix(l, "@@"):
+	case strings.HasPrefix(clean, "@@"):
 		return th.Accent + s + reset
-	case strings.HasPrefix(l, "+"):
+	case strings.HasPrefix(clean, "+"):
 		return th.Ok + s + reset
-	case strings.HasPrefix(l, "-"):
+	case strings.HasPrefix(clean, "-"):
 		return th.Red + s + reset
 	default:
 		return th.Subtle + s + reset

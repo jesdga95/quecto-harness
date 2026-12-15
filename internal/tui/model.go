@@ -203,6 +203,8 @@ func (m *Model) entry(e Entry) {
 		m.Items = append(m.Items, Item{Kind: itemCompaction, ID: fmt.Sprint("c", e.Seq), Seq: int64(e.Seq), Text: fmt.Sprintf("Compacted %d messages into %d. %s", before, after, e.Content)})
 	case "status":
 		m.Items = append(m.Items, Item{Kind: itemStatus, ID: fmt.Sprint("s", e.Seq), Seq: int64(e.Seq), Text: e.Content})
+	case "error":
+		m.Items = append(m.Items, Item{Kind: itemStatus, ID: fmt.Sprint("e", e.Seq), Seq: int64(e.Seq), Text: e.Content, Outcome: "error"})
 	}
 }
 

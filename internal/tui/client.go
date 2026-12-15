@@ -233,8 +233,16 @@ type Attachment struct {
 }
 
 type Todo struct {
-	Text   string `json:"text"`
-	Status string `json:"status"`
+	Content string `json:"content"`
+	Text    string `json:"text"`
+	Status  string `json:"status"`
+}
+
+func (t Todo) label() string {
+	if t.Content != "" {
+		return t.Content
+	}
+	return t.Text
 }
 
 type Pending struct {

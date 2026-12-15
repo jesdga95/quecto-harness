@@ -380,20 +380,20 @@ func statusStrip(m Model, w, left int, th Theme) string {
 			if td.Status == "done" || td.Status == "completed" {
 				done++
 			} else if active == "" && td.Status == "in_progress" {
-				active = td.Text
+				active = td.label()
 			}
 		}
 		if active == "" {
 			for _, td := range m.Todos {
 				if td.Status != "done" && td.Status != "completed" {
-					active = td.Text
+					active = td.label()
 					break
 				}
 			}
 		}
 		seg := th.Accent + fmt.Sprintf("▸ [%d/%d]", done, len(m.Todos)) + reset
 		if active != "" {
-			seg += " " + th.Text + clip(active, max(12, w/2)) + reset
+			seg += " " + th.Text + clip(sanitizeText(active), max(12, w/2)) + reset
 		}
 		parts = append(parts, seg)
 	}
@@ -670,14 +670,16 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 			state = th.Warn + " running" + reset
 		} else if it.Exit != nil && *it.Exit != 0 {
 			icon = th.Red + "✗" + reset
+		} else if strings.HasPrefix(it.Output, "not run:") {
+			icon = th.Warn + "⊘" + reset
 		}
 		label, summary, detail := formatToolCall(it.Name, it.Args)
-		head := icon + " " + bold + th.Accent + clip(label, max(6, w/3)) + reset
+		head := icon + " " + bold + th.Accent + clip(sanitizeText(label), max(6, w/3)) + reset
 		if summary != "" {
-			head += " " + th.Text + clip(summary, max(8, w-utf8.RuneCountInString(label)-16)) + reset
+			head += " " + th.Text + clip(sanitizeText(summary), max(8, w-utf8.RuneCountInString(label)-16)) + reset
 		}
 		if detail != "" {
-			head += " " + th.Subtle + clip(detail, max(6, w/4)) + reset
+			head += " " + th.Subtle + clip(sanitizeText(detail), max(6, w/4)) + reset
 		}
 		head += state
 		out = append(out, head)
@@ -692,7 +694,7 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 				if diffMode {
 					out = append(out, th.Muted+"  │ "+reset+styleDiffLine(l, max(4, w-5), th))
 				} else {
-					out = append(out, th.Muted+"  │ "+reset+th.Text+clip(expand(l), max(4, w-5))+reset)
+					out = append(out, th.Muted+"  │ "+reset+th.Text+clip(sanitizeText(l), max(4, w-5))+reset)
 				}
 			}
 			if show < len(body) {
@@ -710,24 +712,40 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 		if it.Outcome == "deny" || it.Outcome == "denied" {
 			col = th.Red
 		}
-		out = append(out, th.Warn+"⚿ "+clip(it.Name+" "+it.Text, max(8, w-12))+reset+" "+col+it.Outcome+reset)
+		out = append(out, th.Warn+"⚿ "+clip(sanitizeText(it.Name+" "+it.Text), max(8, w-12))+reset+" "+col+it.Outcome+reset)
 	case itemCompaction:
-		out = append(out, th.Muted+"─── "+th.Subtle+clip(it.Text, max(8, w-8))+th.Muted+" ───"+reset)
+		out = append(out, th.Muted+"─── "+th.Subtle+clip(sanitizeText(it.Text), max(8, w-8))+th.Muted+" ───"+reset)
 	case itemStatus:
-		out = append(out, th.Subtle+clip(it.Text, max(8, w-2))+reset)
+		col := th.Subtle
+		lead := ""
+		lower := strings.ToLower(it.Text)
+		if it.Outcome == "error" {
+			col = th.Red
+			lead = "✗ "
+		} else if strings.Contains(lower, "limit") || strings.Contains(lower, "interrupted") || strings.Contains(lower, "stopped") || strings.Contains(lower, "failed") {
+			col = th.Warn
+			lead = "◆ "
+		}
+		for i, wl := range wrap(sanitizeText(it.Text), max(8, w-4)) {
+			if i == 0 {
+				out = append(out, col+lead+wl+reset)
+			} else {
+				out = append(out, col+"  "+wl+reset)
+			}
+		}
 	case itemProc:
 		icon := th.Ok + "▸" + reset
 		if it.Running {
 			icon = th.Warn + spinnerFrames[phase%len(spinnerFrames)] + reset
 		}
-		out = append(out, icon+" "+th.Accent+"shell "+clip(it.ID, 10)+reset+th.Subtle+" "+it.Text+reset)
+		out = append(out, icon+" "+th.Accent+"shell "+clip(it.ID, 10)+reset+th.Subtle+" "+sanitizeText(it.Text)+reset)
 		body := lines(it.Output)
 		show := len(body)
 		if !it.Expanded && show > 6 {
 			show = 6
 		}
 		for _, l := range body[:show] {
-			out = append(out, th.Muted+"  │ "+reset+th.Subtle+clip(expand(l), max(4, w-5))+reset)
+			out = append(out, th.Muted+"  │ "+reset+th.Subtle+clip(sanitizeText(l), max(4, w-5))+reset)
 		}
 		if show < len(body) {
 			out = append(out, th.Muted+"  │ "+reset+th.Subtle+fmt.Sprintf("… %d more lines", len(body)-show)+reset)
@@ -1088,6 +1106,23 @@ func shortProject(p string, w int) string {
 	return clip(s, w)
 }
 
+// sanitizeText strips terminal escape sequences and control characters (such as
+// raw carriage returns from HTTP headers) and expands tabs, so untrusted tool
+// output can never move the cursor or break card backgrounds.
+func sanitizeText(s string) string {
+	s = strip(s)
+	s = expand(s)
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		if r < 0x20 || r == 0x7f {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
 // expand turns tabs into spaces on a stop of eight.
 func expand(s string) string {
 	if !strings.Contains(s, "\t") {
@@ -1114,9 +1149,11 @@ func wrap(s string, w int) []string {
 	if w < 1 {
 		w = 1
 	}
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	s = strings.ReplaceAll(s, "\r", "")
 	var out []string
 	for _, para := range strings.Split(s, "\n") {
-		para = strings.ReplaceAll(para, "\t", "  ")
+		para = sanitizeText(para)
 		if para == "" {
 			out = append(out, "")
 			continue
@@ -1191,6 +1228,8 @@ func firstLine(s string) string {
 }
 
 func lines(s string) []string {
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	s = strings.ReplaceAll(s, "\r", "")
 	return strings.Split(strings.TrimRight(s, "\n"), "\n")
 }
 
