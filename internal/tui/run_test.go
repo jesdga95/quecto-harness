@@ -60,7 +60,7 @@ func TestClickIgnoresShortCards(t *testing.T) {
 func TestScrollAnchorsOnTheTopItem(t *testing.T) {
 	a := &app{}
 	a.m.Items = []Item{{Kind: itemAssistant, Text: "a", Seq: 4}, {Kind: itemAssistant, Text: "b", Seq: 9}}
-	a.m.RowItem = []int{0, 0, -1, 1, 1}
+	a.m.Owner = []int{0, 0, -1, 1, 1}
 	a.m.Scroll = 3
 	a.scroll(0)
 	if a.anchor != 9 || a.anchorIdx != 1 || a.anchorOff != 0 {

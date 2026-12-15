@@ -124,7 +124,9 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 	var frameItem []int
 
 	// RowItem maps a screen row back to the item it draws, so a click
-	// knows what it hit.
+	// knows what it hit. Owner does the same over the whole transcript,
+	// which is what a scroll position indexes.
+	m.Owner = owner
 	m.RowItem = make([]int, h)
 	for i := range m.RowItem {
 		m.RowItem[i] = -1

@@ -59,6 +59,7 @@ type Model struct {
 	Effort     string
 	Items      []Item
 	RowItem    []int
+	Owner      []int
 	Anchor     int64
 	AnchorIdx  int
 	AnchorOff  int

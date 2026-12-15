@@ -341,6 +341,7 @@ func (a *app) draw() {
 	a.m.Scroll = start
 	a.m.BoxTop, a.m.BoxRows = m.BoxTop, m.BoxRows
 	a.m.RowItem = m.RowItem
+	a.m.Owner = m.Owner
 	a.m.Anchor, a.m.AnchorOff = m.Anchor, m.AnchorOff
 	a.mu.Unlock()
 }
@@ -575,10 +576,13 @@ func (a *app) scroll(n int) {
 	a.mu.Lock()
 	a.follow = false
 	a.m.Scroll += n
+	if a.m.Scroll >= len(a.m.Owner) {
+		a.m.Scroll = len(a.m.Owner) - 1
+	}
 	if a.m.Scroll < 0 {
 		a.m.Scroll = 0
 	}
-	a.anchor, a.anchorIdx, a.anchorOff = anchorAt(a.m.RowItem, a.m.Items, a.m.Scroll)
+	a.anchor, a.anchorIdx, a.anchorOff = anchorAt(a.m.Owner, a.m.Items, a.m.Scroll)
 	a.mu.Unlock()
 	a.ping()
 }
