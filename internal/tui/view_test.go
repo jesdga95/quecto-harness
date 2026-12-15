@@ -113,10 +113,10 @@ func TestCardBoxPaintsBothMargins(t *testing.T) {
 	box, _, _ := inputBox(m, 40, true, "hi", 0, themes[0], true, boxLeft)
 	bg := themes[0].BgCard
 	for _, l := range box[:len(box)-2] {
-		if !strings.HasPrefix(l, bg+strings.Repeat(" ", 2)) {
+		if !strings.HasPrefix(l, themes[0].Page+strings.Repeat(" ", 2)+bg) {
 			t.Fatalf("no card background on the margin: %q", l)
 		}
-		if !strings.HasSuffix(l, themes[0].Page+" ") {
+		if !strings.HasSuffix(l, themes[0].Page+"  ") {
 			t.Fatalf("no page gap on the right: %q", l)
 		}
 		if utf8.RuneCountInString(strip(l)) != 40 {
@@ -137,7 +137,7 @@ func TestToolBlockCoversTheWholeRow(t *testing.T) {
 		if utf8.RuneCountInString(strip(l)) != 40 {
 			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
 		}
-		if !strings.Contains(l, reset+themes[0].Page+" "+reset) {
+		if !strings.Contains(l, reset+themes[0].Page+"  ") {
 			t.Fatalf("row touches the right edge: %q", l)
 		}
 	}
@@ -204,4 +204,32 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return string(b)
+}
+
+func TestBlockIsASquareCard(t *testing.T) {
+	m := Model{Items: []Item{{Kind: itemTool, Name: "bash", Args: `{"command":"ls"}`, Output: "a.go"}}}
+	bg := themes[0].BgCode
+	page := themes[0].Page
+	rows := 0
+	for _, l := range transcript(m, 40, themes[0]) {
+		if !strings.Contains(l, bg) {
+			continue
+		}
+		rows++
+		if !strings.HasPrefix(l, page+"  "+bg) {
+			t.Fatalf("left margin is not page: %q", l)
+		}
+		if !strings.HasPrefix(strip(l), "  ") {
+			t.Fatalf("card starts too far left: %q", strip(l))
+		}
+		if !strings.HasSuffix(l, page+"  "+reset) {
+			t.Fatalf("right margin is not page: %q", l)
+		}
+		if utf8.RuneCountInString(strip(l)) != 40 {
+			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
+		}
+	}
+	if rows < 3 {
+		t.Fatalf("only %d rows of card", rows)
+	}
 }

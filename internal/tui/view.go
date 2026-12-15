@@ -240,7 +240,7 @@ func writeLine(out io.Writer, s string, w int, page string) {
 
 // transcript builds the scrollable rows, with any waiting card after them.
 func transcript(m Model, w int, th Theme) []string {
-	inner := max(1, w-2)
+	inner := max(1, w-5)
 	var lines []string
 	for _, it := range m.Items {
 		bg := ""
@@ -260,8 +260,8 @@ func transcript(m Model, w int, th Theme) []string {
 		if bg != "" {
 			// A card keeps blank rows and side insets inside its colour,
 			// so the text never touches the block edge.
-			body = indent(append([]string{""}, append(body, "")...), 1, th.Page)
-			lines = append(lines, span(body, bg, w, 0, 1, th.Page)...)
+			body = indent(append([]string{""}, append(body, "")...), 1, bg)
+			lines = append(lines, span(body, bg, w, boxLeft, boxLeft, th.Page)...)
 			lines = append(lines, "")
 			continue
 		}
@@ -273,7 +273,7 @@ func transcript(m Model, w int, th Theme) []string {
 	}
 	for _, block := range dockBlocks(m, max(1, w-2*boxLeft-3), th) {
 		block = indent(append([]string{""}, append(block, "")...), boxLeft+2, th.Page)
-		lines = append(lines, span(block, th.BgCard, w, boxLeft, boxLeft+1, th.Page)...)
+		lines = append(lines, span(block, th.BgCard, w, boxLeft, boxLeft, th.Page)...)
 	}
 	return lines
 }
@@ -401,8 +401,8 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 		bg = th.BgCard
 	}
 	margin := strings.Repeat(" ", left)
-	gap := th.Page + " "
-	inner := max(1, w-2*left-6)
+	gap := reset + th.Page + strings.Repeat(" ", left)
+	inner := max(1, w-2*left-5)
 	empty := input == ""
 	text := input
 	if empty {
@@ -425,11 +425,11 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 			s = strings.ReplaceAll(s, reset, reset+bg)
 		}
 		pad := max(0, inner-utf8.RuneCountInString(strip(s)))
-		return bg + margin + toneFor(m, phase, i, th) + "┃" + fgReset + "   " + s + strings.Repeat(" ", pad) + " " + margin + reset + gap
+		return th.Page + margin + bg + toneFor(m, phase, i, th) + "┃" + fgReset + "   " + s + strings.Repeat(" ", pad) + " " + reset + gap
 	}
 	title := statusLabel(m.Status)
-	dashes := max(0, w-2*left-len(title)-3)
-	top := bg + margin + toneFor(m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + margin + reset + gap
+	dashes := max(0, w-2*left-len(title)-2)
+	top := th.Page + margin + bg + toneFor(m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + reset + gap
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
 	for i, r := range rows {
@@ -463,7 +463,7 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 	meta := th.Accent + mode + reset + dim + " │ " + reset + model + dim + " │ " + reset + th.Warn + preset + reset
 	out = append(out, line("", len(rows)+1))
 	out = append(out, line(meta, len(rows)+2))
-	out = append(out, bg+margin+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w-2*left-1)+margin+reset+gap)
+	out = append(out, th.Page+margin+bg+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w-2*left-2)+reset+gap)
 	return out, row, col
 }
 
