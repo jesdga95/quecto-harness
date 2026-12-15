@@ -220,13 +220,23 @@ func transcript(m Model, w int, th Theme) []string {
 		case itemTool, itemProc:
 			bg = th.BgCode
 		}
-		lines = append(lines, span(itemLines(it, w, th), bg, w)...)
+		body := itemLines(it, w, th)
+		if bg != "" {
+			// The block owns a blank row above and below it, so the
+			// background reads as one card, not one stripe per row.
+			body = append([]string{""}, append(body, "")...)
+			lines = append(lines, span(body, bg, w)...)
+			lines = append(lines, "")
+			continue
+		}
+		lines = append(lines, body...)
 		lines = append(lines, "")
 	}
 	if len(lines) == 0 {
 		lines = append(lines, "")
 	}
 	for _, block := range dockBlocks(m, w, th) {
+		block = append([]string{""}, append(block, "")...)
 		lines = append(lines, span(block, th.BgCard, w)...)
 	}
 	if m.Notice != "" {
