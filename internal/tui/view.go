@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 	"unicode/utf8"
 )
@@ -660,10 +661,32 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 		}
 		for k, l := range body {
 			if k == 0 {
-				out = append(out, th.Edge+"┃"+reset+" "+bold+th.Text+l+reset+who)
+				out = append(out, th.Edge+"┃"+reset+" "+bold+styleComposerText(l, th)+boldOff+who)
 				continue
 			}
-			out = append(out, th.Edge+"┃"+reset+" "+th.Text+l+reset)
+			out = append(out, th.Edge+"┃"+reset+" "+styleComposerText(l, th))
+		}
+		if len(it.Attachments) > 0 {
+			var chips []string
+			for _, att := range it.Attachments {
+				base := filepath.Base(att.Path)
+				if base == "" || base == "." {
+					base = att.Path
+				}
+				if att.Refused != "" {
+					chips = append(chips, th.Red+"✗ "+clip(base, 24)+" ("+clip(att.Refused, 24)+")"+reset)
+					continue
+				}
+				badge := "file"
+				badgeCol := th.Accent
+				if att.Kind == "image" || isImagePath(att.Path) {
+					badge = "img"
+					badgeCol = th.Warn
+				}
+				chips = append(chips, th.BgSelect+bold+badgeCol+" "+badge+" "+boldOff+reset+" "+th.Subtle+clip(base, 28)+reset)
+			}
+			out = append(out, th.Edge+"┃"+reset)
+			out = append(out, th.Edge+"┃"+reset+" "+strings.Join(chips, "   "))
 		}
 	case itemAssistant:
 		out = append(out, renderMarkdown(it.Text, w, th)...)
@@ -951,11 +974,27 @@ func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase in
 				col += 2
 			}
 		}
-		content := th.Text + r + reset
+		content := styleComposerText(r, th)
 		if isEmpty {
 			content = th.Subtle + r + reset
 		}
 		out = append(out, line(content, i+1))
+	}
+
+	if len(m.PendingAttach) > 0 {
+		var chips []string
+		for _, pa := range m.PendingAttach {
+			badge := "file"
+			bCol := th.Accent
+			if pa.IsImage {
+				badge = "img"
+				bCol = th.Warn
+			}
+			chips = append(chips, th.BgSelect+bold+bCol+" "+badge+" "+boldOff+reset+" "+th.Subtle+clip(pa.Name, 22)+reset)
+		}
+		out = append(out, line(strings.Join(chips, "  "), len(rows)+1))
+	} else {
+		out = append(out, line("", len(rows)+1))
 	}
 
 	mode := "EXECUTE"
@@ -982,7 +1021,6 @@ func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase in
 	if m.AnswerNow {
 		meta += th.Muted + " │ " + reset + th.Ok + "ctrl+o answer now" + reset
 	}
-	out = append(out, line("", len(rows)+1))
 	out = append(out, line(meta, len(rows)+2))
 	out = append(out, th.Page+margin+bg+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", max(1, w-2*left))+reset+gap)
 	return out, row, col

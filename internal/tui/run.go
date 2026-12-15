@@ -145,10 +145,12 @@ type app struct {
 	themePath string
 	mu        sync.Mutex
 	m         Model
-	editing   bool
-	input     string
-	cursor    int
-	history   []string
+	editing        bool
+	input          string
+	cursor         int
+	attachments    []pendingAttach
+	attachSeq      int
+	history        []string
 	histIdx   int
 	follow    bool
 	anchorIdx int
@@ -543,6 +545,7 @@ func (a *app) draw() {
 	m := a.m
 	m.Follow = a.follow
 	m.AnchorIdx, m.AnchorOff = a.anchorIdx, a.anchorOff
+	m.PendingAttach = append([]pendingAttach(nil), a.attachments...)
 	editing, input, cursor := a.editing, a.input, a.cursor
 	var over *overlay
 	var slash *slashMenuState
@@ -834,6 +837,7 @@ func (a *app) edit(k key) (bool, error) {
 		if typing {
 			a.input = ""
 			a.cursor = 0
+			a.attachments = nil
 			a.slashIdx = 0
 			a.slashDismissed = false
 		}
@@ -867,6 +871,10 @@ func (a *app) edit(k key) (bool, error) {
 			a.cursor = utf8.RuneCountInString(a.input)
 			a.mu.Unlock()
 			a.ping()
+		}
+	case k.is("ctrl-v"):
+		if !a.questionLocksInput() {
+			a.pasteFromClipboard()
 		}
 	case k.is("ctrl-o"):
 		a.answerNow()
@@ -942,6 +950,7 @@ func (a *app) edit(k key) (bool, error) {
 			r = append(r[:a.cursor-1], r[a.cursor:]...)
 			a.input = string(r)
 			a.cursor--
+			a.pruneRemovedAttachmentsLocked()
 			a.slashIdx = 0
 			a.slashDismissed = false
 		}
@@ -953,6 +962,7 @@ func (a *app) edit(k key) (bool, error) {
 		if a.cursor >= 0 && a.cursor < len(r) {
 			r = append(r[:a.cursor], r[a.cursor+1:]...)
 			a.input = string(r)
+			a.pruneRemovedAttachmentsLocked()
 			a.slashIdx = 0
 			a.slashDismissed = false
 		}
@@ -970,6 +980,7 @@ func (a *app) edit(k key) (bool, error) {
 			a.input = ""
 			a.cursor = 0
 		}
+		a.pruneRemovedAttachmentsLocked()
 		a.slashIdx = 0
 		a.slashDismissed = false
 		a.mu.Unlock()
@@ -980,12 +991,19 @@ func (a *app) edit(k key) (bool, error) {
 		if a.cursor >= 0 && a.cursor < len(r) {
 			a.input = string(r[:a.cursor])
 		}
+		a.pruneRemovedAttachmentsLocked()
 		a.slashIdx = 0
 		a.slashDismissed = false
 		a.mu.Unlock()
 		a.ping()
 	case k.Paste != "":
 		if a.questionLocksInput() {
+			break
+		}
+		if dropped := extractDroppedPaths(k.Paste); len(dropped) > 0 {
+			for _, p := range dropped {
+				a.attachLocalPath(p, filepath.Base(p))
+			}
 			break
 		}
 		clean := strings.ReplaceAll(strings.ReplaceAll(k.Paste, "\r\n", "\n"), "\r", "\n")
@@ -1056,8 +1074,93 @@ func (a *app) deleteWordBack() {
 	}
 	a.input = string(append(r[:start], r[pos:]...))
 	a.cursor = start
+	a.pruneRemovedAttachmentsLocked()
 	a.mu.Unlock()
 	a.ping()
+}
+
+func (a *app) pruneRemovedAttachmentsLocked() {
+	if len(a.attachments) == 0 {
+		return
+	}
+	kept := a.attachments[:0]
+	for _, att := range a.attachments {
+		if strings.Contains(a.input, att.Tag) {
+			kept = append(kept, att)
+		}
+	}
+	a.attachments = kept
+	if len(a.attachments) == 0 {
+		a.attachSeq = 0
+	}
+}
+
+func (a *app) attachLocalPath(path, displayName string) {
+	img := isImagePath(path)
+	a.mu.Lock()
+	a.attachSeq++
+	kind := "File"
+	if img {
+		kind = "Image"
+	}
+	tag := fmt.Sprintf("[%s %d]", kind, a.attachSeq)
+	if displayName == "" {
+		displayName = filepath.Base(path)
+	}
+	a.attachments = append(a.attachments, pendingAttach{
+		Tag:     tag,
+		Name:    displayName,
+		Path:    path,
+		IsImage: img,
+	})
+	// Add a surrounding space when attaching next to existing text.
+	ins := tag + " "
+	if a.cursor > 0 {
+		r := []rune(a.input)
+		if a.cursor <= len(r) && !unicode.IsSpace(r[a.cursor-1]) {
+			ins = " " + ins
+		}
+	}
+	a.mu.Unlock()
+	a.insertText(ins)
+}
+
+// pasteFromClipboard reads an image or file from the host clipboard, stores
+// image bytes in the local harness uploads folder (~/.quecto-harness/uploads),
+// and attaches the local path to the current message. Falls back to text paste.
+func (a *app) pasteFromClipboard() {
+	if a.root == nil {
+		return
+	}
+	if name, data, ok := readClipboardImage(a.root); ok {
+		if a.c == nil {
+			a.noticeErr("No harness connection for local image upload")
+			return
+		}
+		saved, err := a.c.PasteUpload(a.root, name, data)
+		if err != nil {
+			a.noticeErr(err.Error())
+			return
+		}
+		a.attachLocalPath(saved, name)
+		return
+	}
+	if filePath, ok := readClipboardFile(a.root); ok {
+		a.attachLocalPath(filePath, filepath.Base(filePath))
+		return
+	}
+	if txt, ok := readClipboardText(a.root); ok {
+		if dropped := extractDroppedPaths(txt); len(dropped) > 0 {
+			for _, p := range dropped {
+				a.attachLocalPath(p, filepath.Base(p))
+			}
+			return
+		}
+		clean := strings.ReplaceAll(strings.ReplaceAll(txt, "\r\n", "\n"), "\r", "\n")
+		a.insertText(clean)
+		return
+	}
+	a.notice("Clipboard is empty")
 }
 
 func (a *app) recallHistory(dir int) bool {
@@ -1099,8 +1202,9 @@ func (a *app) send() (bool, error) {
 	a.mu.Lock()
 	id, text := a.m.ID, strings.TrimSpace(a.input)
 	q := a.m.Question
+	pending := append([]pendingAttach(nil), a.attachments...)
 	a.mu.Unlock()
-	if text == "" && q == nil {
+	if text == "" && len(pending) == 0 && q == nil {
 		a.mu.Lock()
 		a.editing = false
 		a.mu.Unlock()
@@ -1108,7 +1212,7 @@ func (a *app) send() (bool, error) {
 		return false, nil
 	}
 	// Handle slash commands directly from the composer.
-	if q == nil && strings.HasPrefix(text, "/") {
+	if q == nil && len(pending) == 0 && strings.HasPrefix(text, "/") {
 		a.mu.Lock()
 		a.input = ""
 		a.cursor = 0
@@ -1124,6 +1228,16 @@ func (a *app) send() (bool, error) {
 			a.history = a.history[len(a.history)-100:]
 		}
 	}
+	var attachPaths []string
+	var sentAtts []Attachment
+	for _, pa := range pending {
+		attachPaths = append(attachPaths, pa.Path)
+		kind := "file"
+		if pa.IsImage {
+			kind = "image"
+		}
+		sentAtts = append(sentAtts, Attachment{Path: pa.Name, Kind: kind})
+	}
 	if q != nil {
 		a.answerQuestion(q.ID, nil, text)
 	} else {
@@ -1135,17 +1249,19 @@ func (a *app) send() (bool, error) {
 			id = a.m.ID
 			a.mu.Unlock()
 		}
-		if err := a.c.Send(a.root, id, text); err != nil {
+		if err := a.c.Send(a.root, id, text, attachPaths...); err != nil {
 			a.noticeErr(err.Error())
 			return false, nil
 		}
 	}
 	a.mu.Lock()
 	if q == nil {
-		a.m.Items = append(a.m.Items, Item{Kind: itemUser, Text: text})
+		a.m.Items = append(a.m.Items, Item{Kind: itemUser, Text: text, Attachments: sentAtts})
 	}
 	a.input = ""
 	a.cursor = 0
+	a.attachments = nil
+	a.attachSeq = 0
 	a.histIdx = -1
 	a.slashIdx = 0
 	a.slashDismissed = false
@@ -1194,6 +1310,26 @@ func (a *app) runSlash(raw string) bool {
 		a.openModels()
 	case "agent", "agents":
 		a.openAgents()
+	case "attach":
+		if arg == "" {
+			a.openPrompt("Attach file or image", "Enter a local file path to attach.", "", func(v string) {
+				if paths := extractDroppedPaths(v); len(paths) > 0 {
+					for _, p := range paths {
+						a.attachLocalPath(p, filepath.Base(p))
+					}
+				} else {
+					a.noticeErr("File not found: " + strings.TrimSpace(v))
+				}
+			})
+		} else if paths := extractDroppedPaths(arg); len(paths) > 0 {
+			for _, p := range paths {
+				a.attachLocalPath(p, filepath.Base(p))
+			}
+		} else {
+			a.noticeErr("File not found: " + arg)
+		}
+	case "paste":
+		a.pasteFromClipboard()
 	case "perm", "perms", "permissions":
 		a.openPermissions()
 	case "allowlist", "allow":
@@ -2360,6 +2496,7 @@ func (a *app) openHelp() {
 		row("Ctrl+S", "Switch, rename or delete sessions"),
 		row("Ctrl+G", "Open Git diff & status viewer"),
 		row("Ctrl+T / ↓", "Open activity drawer (Todos, Subagents, Shells)"),
+		row("Ctrl+V / drop", "Paste clipboard image/file locally or drag-drop a file"),
 		row("Ctrl+E", "Cycle reasoning effort (when input is empty)"),
 		row("Shift+Tab", "Toggle Plan / Execute mode"),
 		row("Shift/Alt+Enter", "Insert newline in composer (Ctrl+J also works)"),

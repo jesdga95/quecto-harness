@@ -82,6 +82,7 @@ quecto /repo  # opens the TUI in /repo
 | `Ctrl+S` | Open session switcher (open, rename with `r`, delete with `d`) |
 | `Ctrl+G` | Open Git diff and working tree status viewer |
 | `Ctrl+T`, `Down` (empty at bottom) | Open tabbed activity drawer (`Todos`, `Subagents`, `Shells`) |
+| `Ctrl+V`, drag-and-drop | Paste clipboard image/file into local uploads or attach dropped files (`[Image N]` / `[File N]`) |
 | `Ctrl+E` | Cycle reasoning effort (`auto`, `off`, `low`, `medium`, `high`, `xhigh`) when input is empty |
 | `Ctrl+N` | Start a new session |
 | `Ctrl+O` | Ask a thinking turn to answer now |

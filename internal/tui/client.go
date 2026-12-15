@@ -599,9 +599,26 @@ func (c *Client) Transcript(ctx context.Context, id string) (Snapshot, error) {
 	return s, err
 }
 
-// Send posts a message. A turn already running takes it as a steer.
-func (c *Client) Send(ctx context.Context, id, text string) error {
-	return c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(id)+"/message", map[string]any{"text": text, "attachments": []string{}}, nil)
+// Send posts a message with optional local file attachments. A turn already
+// running takes it as a steer.
+func (c *Client) Send(ctx context.Context, id, text string, attachments ...string) error {
+	if attachments == nil {
+		attachments = []string{}
+	}
+	return c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(id)+"/message", map[string]any{"text": text, "attachments": attachments}, nil)
+}
+
+// PasteUpload stores pasted image or file bytes in the harness's local uploads
+// directory (~/.quecto-harness/uploads) and returns the saved path.
+func (c *Client) PasteUpload(ctx context.Context, name string, data []byte) (string, error) {
+	var out struct {
+		Path string `json:"path"`
+	}
+	err := c.do(ctx, http.MethodPost, "/fs/paste", map[string]string{
+		"name": name,
+		"data": encodeBase64(data),
+	}, &out)
+	return out.Path, err
 }
 
 func (c *Client) Resend(ctx context.Context, id string, seq int64) error {

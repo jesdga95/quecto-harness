@@ -23,21 +23,22 @@ const (
 
 // Item is one transcript row. Tool rows carry the call beside its output.
 type Item struct {
-	Kind      ItemKind
-	ID        string
-	Seq       int64
-	Text      string
-	Name      string
-	Args      string
-	Output    string
-	Exit      *int
-	Truncated bool
-	Running   bool
-	Outcome   string
-	Agent     string
-	Steer     bool
-	Expanded  bool
-	Repeat    int
+	Kind        ItemKind
+	ID          string
+	Seq         int64
+	Text        string
+	Name        string
+	Args        string
+	Output      string
+	Exit        *int
+	Truncated   bool
+	Running     bool
+	Outcome     string
+	Agent       string
+	Steer       bool
+	Expanded    bool
+	Repeat      int
+	Attachments []Attachment
 }
 
 // QuestionCard is one waiting ask_user_question or exit_plan_mode call.
@@ -80,9 +81,10 @@ type Model struct {
 	ViewRows   int
 	AnchorIdx  int
 	AnchorOff  int
-	Todos      []Todo
-	Steers     []Steer
-	Perm       *Pending
+	Todos         []Todo
+	Steers        []Steer
+	PendingAttach []pendingAttach
+	Perm          *Pending
 	Question   *QuestionCard
 	Connection bool
 	Notice     string
@@ -163,15 +165,16 @@ func (m *Model) entry(e Entry) {
 	switch e.Kind {
 	case "user":
 		text := e.Content
-		for _, a := range e.Attachments {
-			if a.Refused != "" {
-				text += fmt.Sprintf("\n[%s not sent: %s]", a.Path, a.Refused)
-			} else {
-				text += "\n[" + a.Path + "]"
-			}
-		}
-		if text != "" {
-			m.Items = append(m.Items, Item{Kind: itemUser, ID: fmt.Sprint("u", e.Seq), Seq: int64(e.Seq), Text: text, Agent: e.From, Steer: boolMeta(e.Meta, "steer")})
+		if text != "" || len(e.Attachments) > 0 {
+			m.Items = append(m.Items, Item{
+				Kind:        itemUser,
+				ID:          fmt.Sprint("u", e.Seq),
+				Seq:         int64(e.Seq),
+				Text:        text,
+				Agent:       e.From,
+				Steer:       boolMeta(e.Meta, "steer"),
+				Attachments: e.Attachments,
+			})
 		}
 	case "assistant":
 		if e.Reasoning != "" {

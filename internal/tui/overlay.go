@@ -71,6 +71,7 @@ type slashMenuState struct {
 var slashCommands = []slashCmd{
 	{Name: "/agent", Desc: "Switch active agent"},
 	{Name: "/allowlist", Desc: "Manage permanently allowed prefixes"},
+	{Name: "/attach", HasArgs: true, Desc: "Attach a local file or image path"},
 	{Name: "/compact", Desc: "Summarize older turns to free context"},
 	{Name: "/context", Desc: "Inspect context window and token breakdown"},
 	{Name: "/diff", Desc: "Open Git diff and status viewer"},
@@ -81,6 +82,7 @@ var slashCommands = []slashCmd{
 	{Name: "/memory", Desc: "View saved harness memory notes"},
 	{Name: "/model", Desc: "Switch model on the active agent"},
 	{Name: "/new", Desc: "Start a new session"},
+	{Name: "/paste", Desc: "Paste clipboard image or file locally (Ctrl+V)"},
 	{Name: "/perm", Desc: "Change permission policy (ask, allowlist, full)"},
 	{Name: "/plan", Desc: "Switch session to Plan mode"},
 	{Name: "/project", Desc: "Switch active project folder"},
