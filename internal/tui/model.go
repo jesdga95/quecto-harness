@@ -36,6 +36,7 @@ type Item struct {
 	Outcome   string
 	Agent     string
 	Steer     bool
+	Expanded  bool
 }
 
 // QuestionCard is one waiting ask_user_question call.
@@ -57,6 +58,7 @@ type Model struct {
 	Model      string
 	Effort     string
 	Items      []Item
+	RowItem    []int
 	Todos      []Todo
 	Steers     []Steer
 	Perm       *Pending

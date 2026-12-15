@@ -129,7 +129,7 @@ func TestToolBlockCoversTheWholeRow(t *testing.T) {
 	m := Model{Items: []Item{{Kind: itemTool, Name: "bash", Args: `{"command":"ls"}`, Output: "a.go"}}}
 	bg := themes[0].BgCode
 	found := false
-	for _, l := range transcript(m, 40, themes[0]) {
+	for _, l := range firstOf(transcript(m, 40, themes[0])) {
 		if !strings.Contains(l, bg) {
 			continue
 		}
@@ -211,7 +211,7 @@ func TestBlockIsASquareCard(t *testing.T) {
 	bg := themes[0].BgCode
 	page := themes[0].Page
 	rows := 0
-	for _, l := range transcript(m, 40, themes[0]) {
+	for _, l := range firstOf(transcript(m, 40, themes[0])) {
 		if !strings.Contains(l, bg) {
 			continue
 		}
@@ -231,5 +231,47 @@ func TestBlockIsASquareCard(t *testing.T) {
 	}
 	if rows < 3 {
 		t.Fatalf("only %d rows of card", rows)
+	}
+}
+
+func firstOf(lines []string, _ []int) []string { return lines }
+
+func TestWrapBreaksOnSpaces(t *testing.T) {
+	for _, l := range wrap("the quick brown fox jumps over the lazy dog again and again", 20) {
+		if utf8.RuneCountInString(l) > 20 {
+			t.Fatalf("line is %d wide: %q", utf8.RuneCountInString(l), l)
+		}
+		if strings.HasPrefix(l, " ") || strings.HasSuffix(l, " ") {
+			t.Fatalf("line keeps a stray space: %q", l)
+		}
+	}
+	wide := wrap("abcdefghijklmnopqrstuvwxyz", 10)
+	if len(wide) != 3 || wide[0] != "abcdefghij" {
+		t.Fatalf("a long word does not hard break: %q", wide)
+	}
+}
+
+func TestWrapKeepsBlankLines(t *testing.T) {
+	if got := wrap("a\n\nb", 10); len(got) != 3 || got[1] != "" {
+		t.Fatalf("blank line lost: %q", got)
+	}
+}
+
+func TestUserCardKeepsEveryLine(t *testing.T) {
+	m := Model{Items: []Item{{Kind: itemUser, Text: "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"}}}
+	lines, owner := transcript(m, 40, themes[0])
+	text := strip(strings.Join(lines, ""))
+	for _, w := range []string{"alpha", "lambda", "mu"} {
+		if !strings.Contains(text, w) {
+			t.Fatalf("%q is missing from the card", w)
+		}
+	}
+	for _, l := range lines {
+		if utf8.RuneCountInString(strip(l)) > 40 {
+			t.Fatalf("row overflows: %q", strip(l))
+		}
+	}
+	if owner[1] != 0 {
+		t.Fatalf("card rows are not tied to the item: %v", owner)
 	}
 }

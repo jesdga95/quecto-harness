@@ -316,6 +316,7 @@ func (a *app) draw() {
 	a.mu.Lock()
 	a.m.Scroll = start
 	a.m.BoxTop, a.m.BoxRows = m.BoxTop, m.BoxRows
+	a.m.RowItem = m.RowItem
 	a.mu.Unlock()
 }
 
@@ -892,7 +893,40 @@ func (a *app) mouse(k key) {
 		a.editing = true
 		a.mu.Unlock()
 		a.ping()
+		return
 	}
+	if a.expand(k.Y) != "" {
+		a.ping()
+	}
+}
+
+// expand folds or unfolds the card drawn on row y. It reports the item row it
+// touched, or "" when the row is not part of an expandable card.
+func (a *app) expand(y int) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if y < 1 || y > len(a.m.RowItem) {
+		return ""
+	}
+	i := a.m.RowItem[y-1]
+	if i < 0 || i >= len(a.m.Items) {
+		return ""
+	}
+	it := &a.m.Items[i]
+	switch it.Kind {
+	case itemTool, itemProc:
+		if len(lines(it.Output)) <= 8 {
+			return ""
+		}
+	case itemReasoning:
+		if len(wrap(it.Text, 200)) <= 1 {
+			return ""
+		}
+	default:
+		return ""
+	}
+	it.Expanded = !it.Expanded
+	return fmt.Sprint(i)
 }
 
 func (a *app) togglePlan() {

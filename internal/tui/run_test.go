@@ -31,3 +31,28 @@ func TestSessionPickStillOpensSessions(t *testing.T) {
 		t.Fatalf("items %+v", items)
 	}
 }
+
+func TestClickExpandsAToolCard(t *testing.T) {
+	a := &app{}
+	a.m.Items = []Item{{Kind: itemTool, Name: "bash", Output: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10"}}
+	a.m.RowItem = []int{0, 0, 0}
+	if id := a.expand(2); id == "" {
+		t.Fatal("the click did not hit the card")
+	}
+	if !a.m.Items[0].Expanded {
+		t.Fatal("the card did not expand")
+	}
+	a.expand(2)
+	if a.m.Items[0].Expanded {
+		t.Fatal("the card did not fold back")
+	}
+}
+
+func TestClickIgnoresShortCards(t *testing.T) {
+	a := &app{}
+	a.m.Items = []Item{{Kind: itemTool, Name: "bash", Output: "1"}}
+	a.m.RowItem = []int{0}
+	if a.expand(1) != "" || a.m.Items[0].Expanded {
+		t.Fatal("a short card expanded")
+	}
+}

@@ -107,20 +107,31 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		transRows = 1
 	}
 	var lines []string
+	var owner []int
 	if !blank {
-		lines = transcript(*m, w, th)
+		lines, owner = transcript(*m, w, th)
 	}
 	if m.Notice != "" {
 		lines = append(lines, "", th.Red+clip(m.Notice, w-4)+reset)
+		owner = append(owner, -1, -1)
 	}
 	start := 0
 	var frame []string
+	var frameItem []int
+	// RowItem maps a screen row back to the item it draws, so a click
+	// knows what it hit.
+	m.RowItem = make([]int, h)
+	for i := range m.RowItem {
+		m.RowItem[i] = -1
+	}
 	if blank {
-		above := (h - len(box) - 2 - len(lines)) / 2
+		above := max(0, (h-len(box)-2-len(lines))/2)
 		for i := 0; i < above; i++ {
 			frame = append(frame, "")
+			frameItem = append(frameItem, -1)
 		}
 		frame = append(frame, lines...)
+		frameItem = append(frameItem, owner...)
 	} else {
 		start = m.Scroll
 		if m.Follow || start > len(lines)-transRows {
@@ -133,9 +144,16 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		for i := start; i < start+transRows; i++ {
 			if i < len(lines) {
 				frame = append(frame, lines[i])
+				frameItem = append(frameItem, owner[i])
 				continue
 			}
 			frame = append(frame, "")
+			frameItem = append(frameItem, -1)
+		}
+	}
+	for i := range frame {
+		if i < len(frameItem) {
+			m.RowItem[i] = frameItem[i]
 		}
 	}
 	m.BoxTop = len(frame) + 1
@@ -238,11 +256,23 @@ func writeLine(out io.Writer, s string, w int, page string) {
 	io.WriteString(out, "\x1b[K")
 }
 
-// transcript builds the scrollable rows, with any waiting card after them.
-func transcript(m Model, w int, th Theme) []string {
+// transcript builds the scrollable rows and the item each belongs to, with
+// any waiting card after them. A row without an item carries -1.
+func transcript(m Model, w int, th Theme) ([]string, []int) {
 	inner := max(1, w-5)
 	var lines []string
-	for _, it := range m.Items {
+	var owner []int
+	add := func(text []string, of int) {
+		lines = append(lines, text...)
+		for range text {
+			owner = append(owner, of)
+		}
+	}
+	gap := func() {
+		lines = append(lines, "")
+		owner = append(owner, -1)
+	}
+	for i, it := range m.Items {
 		bg := ""
 		switch it.Kind {
 		case itemUser, itemReport:
@@ -261,21 +291,21 @@ func transcript(m Model, w int, th Theme) []string {
 			// A card keeps blank rows and side insets inside its colour,
 			// so the text never touches the block edge.
 			body = indent(append([]string{""}, append(body, "")...), 1, bg)
-			lines = append(lines, span(body, bg, w, boxLeft, boxLeft, th.Page)...)
-			lines = append(lines, "")
+			add(span(body, bg, w, boxLeft, boxLeft, th.Page), i)
+			gap()
 			continue
 		}
-		lines = append(lines, indent(body, 2, th.Page)...)
-		lines = append(lines, "")
+		add(indent(body, 2, th.Page), i)
+		gap()
 	}
 	if len(lines) == 0 {
-		lines = append(lines, "")
+		gap()
 	}
 	for _, block := range dockBlocks(m, max(1, w-2*boxLeft-3), th) {
 		block = indent(append([]string{""}, append(block, "")...), boxLeft+2, th.Page)
-		lines = append(lines, span(block, th.BgCard, w, boxLeft, boxLeft, th.Page)...)
+		add(span(block, th.BgCard, w, boxLeft, boxLeft, th.Page), -1)
 	}
-	return lines
+	return lines, owner
 }
 
 func itemLines(it Item, w int, th Theme) []string {
@@ -289,18 +319,36 @@ func itemLines(it Item, w int, th Theme) []string {
 		if it.Steer {
 			who += dim + " steered" + reset
 		}
-		out = append(out, th.Accent+bold+"❯ "+reset+th.Accent+clip(firstLine(it.Text), w-2)+reset+who)
-		for _, l := range wrap(dropFirst(it.Text), w-2) {
-			out = append(out, "  "+l)
+		body := wrap(it.Text, w-4)
+		if len(body) == 0 {
+			body = []string{""}
+		}
+		for k, l := range body {
+			if k == 0 {
+				out = append(out, th.Teal+"┃"+reset+" "+bold+l+reset+who)
+				continue
+			}
+			out = append(out, th.Teal+"┃"+reset+"  "+l)
 		}
 	case itemAssistant:
 		for _, l := range wrap(it.Text, w-2) {
 			out = append(out, "  "+l)
 		}
 	case itemReasoning:
+		full := wrap(it.Text, w-4)
+		if it.Expanded {
+			for k, l := range full {
+				mark := "    "
+				if k == 0 {
+					mark = "… "
+				}
+				out = append(out, dim+mark+reset+dim+l+reset)
+			}
+			break
+		}
 		out = append(out, dim+"… "+reset+dim+clip(firstLine(it.Text), w-3)+reset)
-		for _, l := range wrap(dropFirst(it.Text), w-4) {
-			out = append(out, dim+"    "+l+reset)
+		if len(full) > 1 {
+			out = append(out, dim+fmt.Sprintf("    … %d more lines", len(full)-1)+reset)
 		}
 	case itemTool:
 		mark := th.Warn + "●" + reset
@@ -311,11 +359,15 @@ func itemLines(it Item, w int, th Theme) []string {
 		out = append(out, mark+" "+bold+clip(it.Name, w-4)+reset+dim+" "+clip(oneLine(it.Args), max(1, w/3))+reset+state)
 		if it.Output != "" {
 			body := lines(it.Output)
-			if len(body) > 8 {
-				body = append(body[:8], dim+fmt.Sprintf("… %d more lines", len(body)-8)+reset)
+			show := len(body)
+			if !it.Expanded && show > 8 {
+				show = 8
 			}
-			for _, l := range body {
+			for _, l := range body[:show] {
 				out = append(out, dim+"  │ "+reset+clip(expand(l), w-4))
+			}
+			if show < len(body) {
+				out = append(out, dim+"  │ "+reset+fmt.Sprintf("… %d more lines", len(body)-show)+reset)
 			}
 		}
 		if it.Exit != nil && *it.Exit != 0 {
@@ -332,8 +384,16 @@ func itemLines(it Item, w int, th Theme) []string {
 		out = append(out, dim+clip(it.Text, w-2)+reset)
 	case itemProc:
 		out = append(out, th.Accent+"▸ shell "+clip(it.ID, 10)+reset+dim+" "+it.Text+reset)
-		for _, l := range lines2(it.Output, 6) {
+		body := lines(it.Output)
+		show := len(body)
+		if !it.Expanded && show > 6 {
+			show = 6
+		}
+		for _, l := range body[:show] {
 			out = append(out, dim+"  │ "+clip(expand(l), w-4)+reset)
+		}
+		if show < len(body) {
+			out = append(out, dim+fmt.Sprintf("  │ … %d more lines", len(body)-show)+reset)
 		}
 	}
 	return out
@@ -617,6 +677,8 @@ func expand(s string) string {
 	return b.String()
 }
 
+// wrap breaks a paragraph on spaces, and only inside a word when the word is
+// wider than the frame.
 func wrap(s string, w int) []string {
 	if w < 1 {
 		w = 1
@@ -624,12 +686,25 @@ func wrap(s string, w int) []string {
 	var out []string
 	for _, para := range strings.Split(s, "\n") {
 		para = strings.ReplaceAll(para, "\t", "  ")
-		for utf8.RuneCountInString(para) > w {
+		if para == "" {
+			out = append(out, "")
+			continue
+		}
+		for {
+			if utf8.RuneCountInString(para) <= w {
+				out = append(out, para)
+				break
+			}
 			cut := runeCut(para, w)
-			out = append(out, para[:cut])
+			head := para[:cut]
+			if at := strings.LastIndexByte(head, ' '); at > 0 {
+				out = append(out, strings.TrimRight(head[:at], " "))
+				para = strings.TrimLeft(para[at:], " ")
+				continue
+			}
+			out = append(out, head)
 			para = strings.TrimLeft(para[cut:], " ")
 		}
-		out = append(out, para)
 	}
 	return out
 }
@@ -693,14 +768,6 @@ func dropFirst(s string) string {
 
 func lines(s string) []string {
 	return strings.Split(strings.TrimRight(s, "\n"), "\n")
-}
-
-func lines2(s string, n int) []string {
-	l := lines(s)
-	if len(l) > n {
-		return l[len(l)-n:]
-	}
-	return l
 }
 
 func oneLine(s string) string {
