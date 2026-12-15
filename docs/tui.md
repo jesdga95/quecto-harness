@@ -45,9 +45,15 @@ quecto /repo  # opens the TUI in /repo
   headers (`$ command`, `read path`, `edit path` with coloured diffs), collapses long
   thoughts and tool outputs (click or press `e` to expand) and keeps a scrollbar on
   the right edge.
-- **Pinned permission and question dock.** Waiting permission and question cards stay
-  pinned above the composer rather than scrolling away with the transcript, so you can
-  scroll up through code or diffs before deciding.
+- **Pinned permission and question dock.** Waiting permission, `ask_user_question` and
+  `exit_plan_mode` cards stay pinned above the composer rather than scrolling away with
+  the transcript, so you can scroll up through code or diffs before deciding. Question
+  cards support multi-step questions, multi-select (`Space` to toggle) and an explicit
+  `Type your own answer` option, keeping the composer locked against accidental sends
+  until an option or custom answer mode is chosen.
+- **Clean-install onboarding.** Launching `quecto-harness tui` against a fresh harness
+  with no project or agent configured yet opens directly onto the home screen and guides
+  you to `/project` and `/agent` without requiring a browser.
 - **Inline slash menu and floating modals.** Typing `/` in the composer opens a
   live-filtered autocomplete menu directly above the input box. Centered dialogs
   (`Ctrl+P`, `Ctrl+S`, `Ctrl+G`, `/agent`, `/mcp`, `/settings`, `/context`, `/theme`)
