@@ -69,10 +69,11 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	hasCard := m.Perm != nil || m.Question != nil
 	var box []string
 	var crow, ccol int
+	var cvis bool
 	if len(drawerRows) > 0 {
 		box = drawerRows
 	} else {
-		box, crow, ccol = inputBoxAt(*m, w, editing, input, cursor, phase, th, hasCard, left)
+		box, crow, ccol, cvis = inputBoxAt(m, w, h, editing, input, cursor, phase, th, hasCard, left)
 	}
 
 	// Header takes 2 rows (bar + thin rule) when a conversation is open.
@@ -179,7 +180,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	for blank && len(frame) < h-2 {
 		frame = append(frame, "")
 	}
-	m.BoxRows, m.CursorRow, m.CursorCol = len(box), crow, ccol
+	m.BoxRows, m.CursorRow, m.CursorCol, m.CursorVisible = len(box), crow, ccol, cvis
 
 	// Key hints and context indicator sit on the penultimate row.
 	frame = append(frame, footer(*m, w, th), "")
@@ -269,8 +270,8 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 		return start
 	}
 
-	// Place the terminal's own cursor inside the composer field.
-	if len(drawerRows) == 0 && m.BoxRows > 0 {
+	// Place the terminal's own cursor inside the composer field when visible.
+	if len(drawerRows) == 0 && m.BoxRows > 0 && m.CursorVisible {
 		y := clamp(m.BoxTop+m.CursorRow, 1, h)
 		x := clamp(left+3+m.CursorCol, 1, w)
 		fmt.Fprintf(&buf, "\x1b[%d;%dH\x1b[?25h\x1b[?2026l", y, x)
@@ -906,23 +907,26 @@ func dockBlocks(m Model, w int, th Theme) [][]string {
 
 // inputBox keeps compatibility with callers that place the cursor at the end.
 func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, card bool, left int) ([]string, int, int) {
-	return inputBoxAt(m, w, editing, input, utf8.RuneCountInString(input), phase, th, card, left)
+	m.InputFollow = true
+	box, row, col, _ := inputBoxAt(&m, w, 48, editing, input, utf8.RuneCountInString(input), phase, th, card, left)
+	return box, row, col
 }
 
-// inputBoxAt draws the composer with accurate wrapped cursor coordinates for
-// any rune cursor offset inside input.
-func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase int, th Theme, card bool, left int) ([]string, int, int) {
+// inputBoxAt draws the composer with an independent scrollable viewport, mini
+// scrollbar when text overflows, and exact wrapped cursor coordinates.
+func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phase int, th Theme, card bool, left int) ([]string, int, int, bool) {
 	bg := th.BgCard
 	if !card {
 		bg = th.BgUser
 	}
 	margin := strings.Repeat(" ", left)
 	gap := reset + th.Page + strings.Repeat(" ", left)
-	inner := max(1, w-2*left-3)
+	inner := composerInnerWidth(w, left)
+	maxVis := composerMaxVis(h)
 
 	isEmpty := input == ""
 	var rows []string
-	var row, col int
+	var curRow0, col int
 	if isEmpty {
 		ph := placeholder
 		if m.Question != nil {
@@ -939,46 +943,75 @@ func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase in
 			rows = []string{""}
 		}
 		rows[0] = "  " + rows[0]
-		row = 1
+		curRow0 = 0
 		col = 0
+		m.InputTotal = len(rows)
+		m.InputVis = len(rows)
+		m.InputScroll = 0
 	} else {
-		rows, row, col = wrapWithCursor(input, cursor, inner)
+		vlines := layoutComposer(input, inner)
+		curRow0, col = cursorInLayout(vlines, cursor)
+		rows = make([]string, len(vlines))
+		for i, vl := range vlines {
+			rows[i] = vl.Text
+		}
+		m.InputTotal = len(rows)
+		vis := min(len(rows), maxVis)
+		m.InputVis = vis
+		maxScroll := max(0, len(rows)-vis)
+		sc := clamp(m.InputScroll, 0, maxScroll)
+		if m.InputFollow {
+			if curRow0 < sc {
+				sc = curRow0
+			} else if curRow0 >= sc+vis {
+				sc = curRow0 - vis + 1
+			}
+			sc = clamp(sc, 0, maxScroll)
+		}
+		m.InputScroll = sc
+		rows = rows[sc : sc+vis]
 	}
 
-	clipped := false
-	if len(rows) > 16 {
-		drop := len(rows) - 16
-		rows = rows[drop:]
-		row = max(1, row-drop)
-		clipped = true
+	showBar := !isEmpty && m.InputTotal > m.InputVis
+	thumbTop, thumbBot := scrollThumb(m.InputScroll, m.InputVis, m.InputTotal)
+	cvis := isEmpty || (curRow0 >= m.InputScroll && curRow0 < m.InputScroll+len(rows))
+	row := 1
+	if !isEmpty {
+		row = clamp(curRow0-m.InputScroll+1, 1, max(1, len(rows)))
 	}
 
-	line := func(s string, i int) string {
+	line := func(s string, i int, sb string) string {
 		if utf8.RuneCountInString(strip(s)) > inner {
 			s = clip(s, inner)
 		}
 		s = strings.ReplaceAll(s, reset, reset+bg)
 		pad := max(0, inner-utf8.RuneCountInString(strip(s)))
-		return th.Page + margin + bg + toneFor(m, phase, i, th) + "┃" + fgReset + " " + s + strings.Repeat(" ", pad) + " " + reset + gap
+		endCh := " "
+		if sb != "" {
+			endCh = sb
+		}
+		return th.Page + margin + bg + toneFor(*m, phase, i, th) + "┃" + fgReset + " " + s + strings.Repeat(" ", pad) + endCh + reset + gap
 	}
 
 	title := statusLabel(m.Status)
 	dashes := max(0, w-2*left-len(title)-2)
-	top := th.Page + margin + bg + toneFor(m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + reset + gap
+	top := th.Page + margin + bg + toneFor(*m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + reset + gap
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
 	for i, r := range rows {
-		if clipped && i == 0 {
-			r = "… " + r
-			if row == 1 {
-				col += 2
-			}
-		}
 		content := styleComposerText(r, th)
 		if isEmpty {
 			content = th.Subtle + r + reset
 		}
-		out = append(out, line(content, i+1))
+		sb := ""
+		if showBar {
+			if i >= thumbTop && i < thumbBot {
+				sb = th.Edge + "┃" + fgReset
+			} else {
+				sb = th.Muted + "│" + fgReset
+			}
+		}
+		out = append(out, line(content, i+1, sb))
 	}
 
 	if len(m.PendingAttach) > 0 {
@@ -992,9 +1025,9 @@ func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase in
 			}
 			chips = append(chips, th.BgSelect+bold+bCol+" "+badge+" "+boldOff+reset+" "+th.Subtle+clip(pa.Name, 22)+reset)
 		}
-		out = append(out, line(strings.Join(chips, "  "), len(rows)+1))
+		out = append(out, line(strings.Join(chips, "  "), len(rows)+1, ""))
 	} else {
-		out = append(out, line("", len(rows)+1))
+		out = append(out, line("", len(rows)+1, ""))
 	}
 
 	mode := "EXECUTE"
@@ -1021,84 +1054,24 @@ func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase in
 	if m.AnswerNow {
 		meta += th.Muted + " │ " + reset + th.Ok + "ctrl+o answer now" + reset
 	}
-	out = append(out, line(meta, len(rows)+2))
-	out = append(out, th.Page+margin+bg+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", max(1, w-2*left))+reset+gap)
-	return out, row, col
+	if showBar {
+		meta += th.Muted + " │ " + reset + th.Subtle + fmt.Sprintf("L%d/%d", curRow0+1, m.InputTotal) + reset
+	}
+	out = append(out, line(meta, len(rows)+2, ""))
+	out = append(out, th.Page+margin+bg+toneFor(*m, phase, len(rows)+3, th)+strings.Repeat("▔", max(1, w-2*left))+reset+gap)
+	return out, row, col, cvis
 }
 
 // wrapWithCursor wraps multiline input and reports the 1-based row and 0-based
 // column of the rune offset cursor.
 func wrapWithCursor(input string, cursor, w int) ([]string, int, int) {
-	if w < 1 {
-		w = 1
+	vlines := layoutComposer(input, w)
+	r0, col := cursorInLayout(vlines, cursor)
+	rows := make([]string, len(vlines))
+	for i, vl := range vlines {
+		rows[i] = vl.Text
 	}
-	runes := []rune(input)
-	cursor = clamp(cursor, 0, len(runes))
-
-	var rows []string
-	crow, ccol := 1, 0
-	found := false
-
-	pos := 0
-	paras := strings.Split(input, "\n")
-	for pi, para := range paras {
-		pr := []rune(para)
-		pLen := len(pr)
-		if pLen == 0 {
-			rows = append(rows, "")
-			if !found && cursor == pos {
-				crow, ccol, found = len(rows), 0, true
-			}
-			pos++
-			continue
-		}
-		offset := 0
-		for offset < pLen {
-			rem := pLen - offset
-			take := rem
-			nextOffset := pLen
-			if rem > w {
-				take = w
-				nextOffset = offset + w
-				// Break on last space when possible.
-				for k := offset + w; k > offset; k-- {
-					if pr[k-1] == ' ' {
-						take = k - offset
-						nextOffset = k
-						break
-					}
-				}
-			}
-			seg := string(pr[offset : offset+take])
-			rows = append(rows, strings.TrimRight(seg, " "))
-			lineStart := pos + offset
-			lineEnd := pos + nextOffset
-			if !found && cursor >= lineStart && cursor <= lineEnd {
-				// If cursor is right at a soft wrap boundary, place it on the
-				// next line unless this is the very end of the paragraph.
-				if cursor == lineEnd && nextOffset < pLen {
-					// Wait for next visual line.
-				} else {
-					crow = len(rows)
-					ccol = min(w, cursor-lineStart)
-					found = true
-				}
-			}
-			offset = nextOffset
-		}
-		pos += pLen
-		if pi < len(paras)-1 {
-			pos++ // newline rune
-		}
-	}
-	if len(rows) == 0 {
-		rows = []string{""}
-	}
-	if !found {
-		crow = len(rows)
-		ccol = utf8.RuneCountInString(rows[len(rows)-1])
-	}
-	return rows, crow, ccol
+	return rows, r0 + 1, col
 }
 
 // statusLabel is what the input corner names the turn is doing.

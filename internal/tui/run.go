@@ -55,9 +55,10 @@ func Run(ctx context.Context, opt Options) error {
 		project:   opt.Project,
 		homeDir:   homeDir,
 		themePath: opt.ThemeFile,
-		theme:     themes[0],
-		anchorIdx: -1,
-		histIdx:   -1,
+		theme:       themes[0],
+		anchorIdx:   -1,
+		histIdx:     -1,
+		inputFollow: true,
 	}
 	a.m.Banner = loadBanner(homeDir)
 	fmt.Fprint(a.out, "\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[?1000h\x1b[?1006h")
@@ -148,6 +149,8 @@ type app struct {
 	editing     bool
 	input       string
 	cursor      int
+	inputScroll int
+	inputFollow bool
 	attachments []pendingAttach
 	attachSeq   int
 	history     []string
@@ -561,6 +564,8 @@ func (a *app) draw() {
 	m := a.m
 	m.Follow = a.follow
 	m.AnchorIdx, m.AnchorOff = a.anchorIdx, a.anchorOff
+	m.InputScroll = a.inputScroll
+	m.InputFollow = a.inputFollow
 	m.PendingAttach = append([]pendingAttach(nil), a.attachments...)
 	editing, input, cursor := a.editing, a.input, a.cursor
 	var over *overlay
@@ -610,6 +615,10 @@ func (a *app) draw() {
 	a.m.BoxTop, a.m.BoxRows = m.BoxTop, m.BoxRows
 	a.m.DockTop, a.m.DockRows = m.DockTop, m.DockRows
 	a.m.StripRow = m.StripRow
+	a.m.InputScroll = m.InputScroll
+	a.m.InputTotal = m.InputTotal
+	a.m.InputVis = m.InputVis
+	a.inputScroll = m.InputScroll
 	a.m.RowItem = m.RowItem
 	a.m.Owner = m.Owner
 	a.mu.Unlock()
@@ -902,19 +911,13 @@ func (a *app) edit(k key) (bool, error) {
 		if a.input == "" {
 			a.toEnd()
 		} else {
-			a.mu.Lock()
-			a.cursor = utf8.RuneCountInString(a.input)
-			a.mu.Unlock()
-			a.ping()
+			a.moveInputLineEdge(1)
 		}
 	case k.is("home") || k.is("ctrl-a"):
 		if a.input == "" && k.is("home") {
 			a.toTop()
 		} else {
-			a.mu.Lock()
-			a.cursor = 0
-			a.mu.Unlock()
-			a.ping()
+			a.moveInputLineEdge(-1)
 		}
 	case k.is("left"):
 		if a.input == "" && a.moveSel(-1) {
@@ -922,6 +925,7 @@ func (a *app) edit(k key) (bool, error) {
 		}
 		a.mu.Lock()
 		a.cursor = max(0, a.cursor-1)
+		a.inputFollow = true
 		a.mu.Unlock()
 		a.ping()
 	case k.is("right"):
@@ -930,6 +934,7 @@ func (a *app) edit(k key) (bool, error) {
 		}
 		a.mu.Lock()
 		a.cursor = min(utf8.RuneCountInString(a.input), a.cursor+1)
+		a.inputFollow = true
 		a.mu.Unlock()
 		a.ping()
 	case k.is("word-left"):
@@ -938,6 +943,9 @@ func (a *app) edit(k key) (bool, error) {
 		a.moveWord(1)
 	case k.is("up"):
 		if a.moveSelVertical(-1) {
+			break
+		}
+		if a.moveInputVertical(-1) {
 			break
 		}
 		if a.input == "" && a.follow && a.recallHistory(-1) {
@@ -949,6 +957,9 @@ func (a *app) edit(k key) (bool, error) {
 		a.scroll(-1)
 	case k.is("down"):
 		if a.moveSelVertical(1) {
+			break
+		}
+		if a.moveInputVertical(1) {
 			break
 		}
 		if a.histIdx >= 0 && a.recallHistory(1) {
@@ -966,6 +977,7 @@ func (a *app) edit(k key) (bool, error) {
 			r = append(r[:a.cursor-1], r[a.cursor:]...)
 			a.input = string(r)
 			a.cursor--
+			a.inputFollow = true
 			a.pruneRemovedAttachmentsLocked()
 			a.slashIdx = 0
 			a.slashDismissed = false
@@ -978,6 +990,7 @@ func (a *app) edit(k key) (bool, error) {
 		if a.cursor >= 0 && a.cursor < len(r) {
 			r = append(r[:a.cursor], r[a.cursor+1:]...)
 			a.input = string(r)
+			a.inputFollow = true
 			a.pruneRemovedAttachmentsLocked()
 			a.slashIdx = 0
 			a.slashDismissed = false
@@ -1046,9 +1059,79 @@ func (a *app) insertText(s string) {
 	out = append(out, r[pos:]...)
 	a.input = string(out)
 	a.cursor = pos + len(ins)
+	a.inputFollow = true
 	a.histIdx = -1
 	a.slashIdx = 0
 	a.slashDismissed = false
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) composerLeft() int {
+	if empty(a.m) {
+		bw := min(max(24, a.width)-4, 84)
+		return max(1, (max(24, a.width)-bw)/2)
+	}
+	return boxLeft
+}
+
+func (a *app) composerInner() int {
+	w := a.width
+	if w < 24 {
+		w = 80
+	}
+	return composerInnerWidth(w, a.composerLeft())
+}
+
+// moveInputVertical moves the cursor up or down across wrapped lines inside
+// the composer. Whenever non-empty text is being edited (and not browsing
+// history), it owns Up/Down so editing never hijacks the chat transcript.
+func (a *app) moveInputVertical(dir int) bool {
+	a.mu.Lock()
+	if a.input == "" || a.histIdx >= 0 {
+		a.mu.Unlock()
+		return false
+	}
+	vlines := layoutComposer(a.input, a.composerInner())
+	row, col := cursorInLayout(vlines, a.cursor)
+	if dir < 0 && row > 0 {
+		a.cursor = runeAtLayout(vlines, row-1, col)
+	} else if dir > 0 && row < len(vlines)-1 {
+		a.cursor = runeAtLayout(vlines, row+1, col)
+	}
+	a.inputFollow = true
+	a.mu.Unlock()
+	a.ping()
+	return true
+}
+
+func (a *app) moveInputLineEdge(dir int) {
+	a.mu.Lock()
+	vlines := layoutComposer(a.input, a.composerInner())
+	row, _ := cursorInLayout(vlines, a.cursor)
+	if dir < 0 {
+		if a.cursor == vlines[row].Start {
+			a.cursor = 0
+		} else {
+			a.cursor = vlines[row].Start
+		}
+	} else {
+		if a.cursor == vlines[row].End {
+			a.cursor = utf8.RuneCountInString(a.input)
+		} else {
+			a.cursor = vlines[row].End
+		}
+	}
+	a.inputFollow = true
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) scrollInput(n int) {
+	a.mu.Lock()
+	maxSc := max(0, a.m.InputTotal-a.m.InputVis)
+	a.inputScroll = clamp(a.inputScroll+n, 0, maxSc)
+	a.inputFollow = false
 	a.mu.Unlock()
 	a.ping()
 }
@@ -1073,6 +1156,7 @@ func (a *app) moveWord(dir int) {
 		}
 	}
 	a.cursor = pos
+	a.inputFollow = true
 	a.mu.Unlock()
 	a.ping()
 }
@@ -1276,6 +1360,8 @@ func (a *app) send() (bool, error) {
 	}
 	a.input = ""
 	a.cursor = 0
+	a.inputScroll = 0
+	a.inputFollow = true
 	a.attachments = nil
 	a.attachSeq = 0
 	a.histIdx = -1
@@ -3342,16 +3428,27 @@ func (a *app) setMode(mode string) {
 	a.ping()
 }
 
-// mouse scrolls on the wheel, focuses the composer on click and expands cards.
+// mouse routes wheel events to whichever pane the pointer hovers over (composer
+// when overflowing, drawer when open, otherwise the transcript) and places the
+// composer caret on click.
 func (a *app) mouse(k key) {
 	if !k.Down {
 		return
 	}
+	inBox := a.m.BoxRows > 0 && k.Y >= a.m.BoxTop && k.Y < a.m.BoxTop+a.m.BoxRows
 	switch k.Btn &^ (4 | 8 | 16) {
 	case 64:
+		if inBox && !a.drawer.Open && a.m.InputTotal > a.m.InputVis {
+			a.scrollInput(-3)
+			return
+		}
 		a.scroll(-3)
 		return
 	case 65:
+		if inBox && !a.drawer.Open && a.m.InputTotal > a.m.InputVis {
+			a.scrollInput(3)
+			return
+		}
 		a.scroll(3)
 		return
 	}
@@ -3359,10 +3456,20 @@ func (a *app) mouse(k key) {
 		a.openDefaultDrawer()
 		return
 	}
-	if k.Y >= a.m.BoxTop && k.Y < a.m.BoxTop+a.m.BoxRows {
+	if inBox {
 		a.mu.Lock()
 		if !a.drawer.Open {
 			a.editing = true
+			if a.input != "" {
+				// Box row 0 is the top border; text rows start at BoxTop+1.
+				localRow := k.Y - (a.m.BoxTop + 1)
+				if localRow >= 0 && localRow < a.m.InputVis {
+					vlines := layoutComposer(a.input, a.composerInner())
+					col := max(0, k.X-(a.composerLeft()+3))
+					a.cursor = runeAtLayout(vlines, a.inputScroll+localRow, col)
+					a.inputFollow = true
+				}
+			}
 		}
 		a.mu.Unlock()
 		a.ping()

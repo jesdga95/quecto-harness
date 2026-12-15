@@ -115,21 +115,26 @@ func TestPaletteListsAndMarksTheCursor(t *testing.T) {
 	}
 }
 
-func TestFieldCapsAtSixteenRows(t *testing.T) {
+func TestFieldCapsAndShowsScrollbarOnOverflow(t *testing.T) {
 	box, _, _ := inputBox(Model{}, 40, true, strings.Repeat("a", 2000), 0, themes[0], false, 0)
 	n := 0
+	hasBar := false
 	for _, l := range box[1:] {
-		body := strings.TrimSpace(strings.TrimPrefix(strip(l), "┃"))
-		if body != "" && strings.Trim(body, "a… ▌") == "" {
+		plain := strip(l)
+		if strings.HasSuffix(plain, "┃") || strings.HasSuffix(plain, "│") {
+			hasBar = true
+		}
+		body := strings.TrimSpace(strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(plain, "┃"), "┃"), "│"))
+		if body != "" && strings.Trim(body, "a ") == "" {
 			n++
 		}
 	}
-	if n != 16 {
-		t.Fatalf("field drew %d rows, want 16", n)
+	want := composerMaxVis(48)
+	if n != want {
+		t.Fatalf("field drew %d rows, want %d", n, want)
 	}
-	first := strings.TrimSpace(strings.TrimPrefix(strip(box[1]), "┃"))
-	if !strings.HasPrefix(first, "…") {
-		t.Fatalf("cut field does not mark itself: %q", first)
+	if !hasBar {
+		t.Fatal("overflowing composer lacks mini scrollbar")
 	}
 }
 

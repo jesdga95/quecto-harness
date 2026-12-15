@@ -99,6 +99,11 @@ type Model struct {
 	StripRow      int
 	CursorRow     int
 	CursorCol     int
+	CursorVisible bool
+	InputScroll   int
+	InputFollow   bool
+	InputTotal    int
+	InputVis      int
 	PermIdx       int
 	QIdx          int
 	QChosen       map[int]bool
