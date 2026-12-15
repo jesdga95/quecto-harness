@@ -741,21 +741,48 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 func dockBlocks(m Model, w int, th Theme) [][]string {
 	var blocks [][]string
 	if m.Question != nil {
+		q := m.Question
 		var b []string
-		b = append(b, bold+th.Warn+"⚿ Question"+reset)
-		if m.Question.Ask != "" {
-			for _, l := range wrap(m.Question.Ask, max(8, w-2)) {
-				b = append(b, th.Text+l+reset)
+		head := "⚿ Question"
+		if q.Plan {
+			head = "⚿ Plan approval"
+		} else if q.Total > 1 {
+			head = fmt.Sprintf("⚿ Question %d of %d", q.Index+1, q.Total)
+		}
+		if q.Multi {
+			head += " (multi-select)"
+		}
+		b = append(b, bold+th.Warn+head+reset)
+		if q.Ask != "" {
+			for _, l := range wrap(q.Ask, max(8, w-2)) {
+				b = append(b, bold+th.Text+l+reset)
 			}
 		}
-		for i, o := range m.Question.Option {
-			if i == clamp(m.QIdx, 0, len(m.Question.Option)-1) {
-				b = append(b, th.Warn+"▌ "+reset+bold+th.Text+fmt.Sprintf("%d) %s", i+1, o)+reset)
+		sel := clamp(m.QIdx, 0, max(0, len(q.Options)-1))
+		for i, o := range q.Options {
+			check := ""
+			if q.Multi {
+				if m.QChosen[i] {
+					check = "[x] "
+				} else {
+					check = "[ ] "
+				}
+			}
+			line := fmt.Sprintf("%s%d) %s", check, i+1, o.Label)
+			if i == sel {
+				b = append(b, th.BgSelect+th.Warn+"▌ "+bold+th.Text+line+" "+reset)
 			} else {
-				b = append(b, "  "+th.Subtle+fmt.Sprintf("%d) %s", i+1, o)+reset)
+				b = append(b, "  "+th.Text+line+reset)
+			}
+			if o.Description != "" {
+				b = append(b, "     "+th.Subtle+clip(o.Description, max(8, w-6))+reset)
 			}
 		}
-		b = append(b, th.Subtle+"↑↓ pick · Enter answers, or type below"+reset)
+		if q.Multi {
+			b = append(b, th.Subtle+"↑↓ move · Space toggle · Enter submits, or type a custom answer below"+reset)
+		} else {
+			b = append(b, th.Subtle+"↑↓ pick · Enter answers, or type a custom answer below"+reset)
+		}
 		blocks = append(blocks, b)
 	}
 	if m.Perm != nil {

@@ -356,8 +356,19 @@ func formatToolCall(name, rawArgs string) (label, summary, detail string) {
 	case name == "ask_user_question":
 		label = "question"
 		if parsed {
-			summary = str("question", "ask")
+			if rawQs, ok := args["questions"].([]any); ok && len(rawQs) > 0 {
+				if first, ok := rawQs[0].(map[string]any); ok {
+					if q, ok := first["question"].(string); ok {
+						summary = oneLine(q)
+					}
+				}
+				if len(rawQs) > 1 {
+					detail = fmt.Sprintf("%d questions", len(rawQs))
+				}
+			}
 		}
+	case name == "exit_plan_mode":
+		label = "plan approval"
 	case name == "write_plan":
 		label = "plan"
 		if parsed {

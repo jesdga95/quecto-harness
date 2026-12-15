@@ -39,12 +39,16 @@ type Item struct {
 	Expanded  bool
 }
 
-// QuestionCard is one waiting ask_user_question call.
+// QuestionCard is one waiting ask_user_question or exit_plan_mode call.
 type QuestionCard struct {
-	ID     string
-	Ask    string
-	Index  int
-	Option []string
+	ID      string
+	CallID  string
+	Ask     string
+	Index   int
+	Total   int
+	Multi   bool
+	Plan    bool
+	Options []QuestionOption
 }
 
 // Model is everything the screen draws. It changes from stream frames and
@@ -93,6 +97,7 @@ type Model struct {
 	CursorCol  int
 	PermIdx    int
 	QIdx       int
+	QChosen    map[int]bool
 	Fill       int
 	NCtx       int
 	Breakdown  *Breakdown
@@ -127,6 +132,7 @@ func (m *Model) reset(s Snapshot) {
 	m.Perm = nil
 	m.Question = nil
 	m.PermIdx, m.QIdx = 0, 0
+	m.QChosen = nil
 	m.Connection = true
 	m.AnswerNow = s.Reply != nil && s.Reply.AnswerNow
 	for _, p := range s.Pending {
@@ -293,6 +299,10 @@ func (m *Model) apply(ev Event) {
 			m.Items[i].Truncated = e.Truncated
 			m.Items[i].Running = false
 		}
+		if m.Question != nil && (m.Question.CallID == "" || m.Question.CallID == e.ID) {
+			m.Question = nil
+			m.QChosen = nil
+		}
 	case "permission":
 		var e Pending
 		json.Unmarshal(ev.Data, &e)
@@ -314,21 +324,27 @@ func (m *Model) apply(ev Event) {
 			}
 		}
 	case "question":
+		// The SSE frame names the tool call in "id" and the open question id
+		// to POST answers to in "ask".
 		var e struct {
-			ID      string   `json:"id"`
-			Ask     string   `json:"ask"`
-			Index   int      `json:"index"`
-			Options []string `json:"options"`
+			ID    string `json:"id"`
+			Ask   string `json:"ask"`
+			Index int    `json:"index"`
 		}
 		json.Unmarshal(ev.Data, &e)
-		card := &QuestionCard{ID: e.ID, Ask: e.Ask, Index: e.Index, Option: e.Options}
-		if card.Ask == "" || len(card.Option) == 0 {
-			fillQuestionFromItems(card, m.Items)
+		askID := e.Ask
+		callID := e.ID
+		if askID == "" {
+			askID = e.ID
 		}
+		card := &QuestionCard{ID: askID, CallID: callID, Index: e.Index}
+		fillQuestionFromItems(card, m.Items)
 		m.Question = card
 		m.QIdx = 0
+		m.QChosen = nil
 	case "question_done":
 		m.Question = nil
+		m.QChosen = nil
 	case "usage":
 		var e struct {
 			Fill      int        `json:"fill"`
@@ -451,61 +467,92 @@ func (m *Model) appendReasoning(text string) {
 }
 
 func (m *Model) question(q *Question, entries []Entry) {
-	card := &QuestionCard{ID: q.ID, Index: q.Index}
+	card := &QuestionCard{
+		ID:      q.ID,
+		CallID:  q.CallID,
+		Ask:     q.Text,
+		Index:   q.Index,
+		Multi:   q.Multi,
+		Options: q.Options,
+	}
 	fillQuestionFromItems(card, m.Items)
-	if card.Ask == "" {
-		// Fall back to raw entries when tool calls did not populate yet.
+	if card.Ask == "" || len(card.Options) == 0 {
 		for i := len(entries) - 1; i >= 0; i-- {
 			for _, tc := range entries[i].ToolCalls {
-				if tc.Function.Name == "ask_user_question" {
-					parseQuestionArgs(card, tc.Function.Arguments)
+				if (q.CallID != "" && tc.ID == q.CallID) || tc.Function.Name == "ask_user_question" || tc.Function.Name == "exit_plan_mode" {
+					applyQuestionTool(card, tc.Function.Name, tc.Function.Arguments)
 					break
 				}
 			}
-			if card.Ask != "" {
+			if card.Ask != "" && len(card.Options) > 0 {
 				break
 			}
 		}
 	}
 	m.Question = card
+	m.QIdx = 0
+	m.QChosen = nil
 }
 
 func fillQuestionFromItems(card *QuestionCard, items []Item) {
+	if card.CallID != "" {
+		for i := len(items) - 1; i >= 0; i-- {
+			if items[i].Kind == itemTool && items[i].ID == card.CallID {
+				applyQuestionTool(card, items[i].Name, items[i].Args)
+				return
+			}
+		}
+	}
 	for i := len(items) - 1; i >= 0; i-- {
-		if items[i].Kind == itemTool && items[i].Name == "ask_user_question" {
-			parseQuestionArgs(card, items[i].Args)
+		if items[i].Kind == itemTool && (items[i].Name == "ask_user_question" || items[i].Name == "exit_plan_mode") {
+			applyQuestionTool(card, items[i].Name, items[i].Args)
 			return
 		}
 	}
 }
 
-func parseQuestionArgs(card *QuestionCard, raw string) {
-	var body struct {
-		Question string `json:"question"`
-		Ask      string `json:"ask"`
-		Options  []any  `json:"options"`
-	}
-	if json.Unmarshal([]byte(raw), &body) != nil {
-		return
-	}
-	if card.Ask == "" {
-		if body.Question != "" {
-			card.Ask = body.Question
-		} else {
-			card.Ask = body.Ask
+func applyQuestionTool(card *QuestionCard, toolName, raw string) {
+	if toolName == "exit_plan_mode" {
+		card.Plan = true
+		if card.Ask == "" {
+			card.Ask = "Approve the plan and switch to Execute mode?"
 		}
-	}
-	if len(card.Option) == 0 {
-		for _, o := range body.Options {
-			switch v := o.(type) {
-			case string:
-				card.Option = append(card.Option, v)
-			case map[string]any:
-				if lbl, ok := v["label"].(string); ok && lbl != "" {
-					card.Option = append(card.Option, lbl)
-				}
+		if len(card.Options) == 0 {
+			card.Options = []QuestionOption{
+				{Label: "Approve and execute"},
+				{Label: "Keep planning"},
 			}
 		}
+		return
+	}
+	parseQuestionArgs(card, raw)
+}
+
+func parseQuestionArgs(card *QuestionCard, raw string) {
+	var body struct {
+		Questions []struct {
+			Question    string           `json:"question"`
+			Options     []QuestionOption `json:"options"`
+			MultiSelect bool             `json:"multi_select"`
+		} `json:"questions"`
+	}
+	if json.Unmarshal([]byte(raw), &body) != nil || len(body.Questions) == 0 {
+		return
+	}
+	card.Total = len(body.Questions)
+	idx := card.Index
+	if idx < 0 || idx >= len(body.Questions) {
+		idx = 0
+	}
+	q := body.Questions[idx]
+	if card.Ask == "" {
+		card.Ask = q.Question
+	}
+	if len(card.Options) == 0 {
+		card.Options = q.Options
+	}
+	if !card.Multi {
+		card.Multi = q.MultiSelect
 	}
 }
 

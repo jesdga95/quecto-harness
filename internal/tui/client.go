@@ -246,9 +246,18 @@ type Pending struct {
 	Agent       string `json:"agent"`
 }
 
+type QuestionOption struct {
+	Label       string `json:"label"`
+	Description string `json:"description,omitempty"`
+}
+
 type Question struct {
-	ID    string `json:"id"`
-	Index int    `json:"index"`
+	ID      string           `json:"id"`
+	CallID  string           `json:"call_id"`
+	Index   int              `json:"index"`
+	Text    string           `json:"question"`
+	Options []QuestionOption `json:"options"`
+	Multi   bool             `json:"multi_select"`
 }
 
 type Child struct {

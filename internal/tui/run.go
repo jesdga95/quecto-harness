@@ -684,7 +684,10 @@ func (a *app) handle(k key) (bool, error) {
 		q := a.m.Question
 		a.mu.Unlock()
 		if q != nil {
-			a.do(func() error { return a.c.Answer(a.root, q.ID, []int{int(k.Rune - '1')}, "") })
+			idx := int(k.Rune - '1')
+			if idx >= 0 && idx < len(q.Options) {
+				a.answerQuestion(q.ID, []int{idx}, "")
+			}
 		}
 	case k.is("ctrl-o"):
 		a.answerNow()
@@ -935,6 +938,8 @@ func (a *app) edit(k key) (bool, error) {
 	case k.Paste != "":
 		clean := strings.ReplaceAll(strings.ReplaceAll(k.Paste, "\r\n", "\n"), "\r", "\n")
 		a.insertText(clean)
+	case k.Rune == ' ' && a.input == "" && a.toggleQuestionOption():
+		// Space toggles the highlighted choice in multi-select questions.
 	case k.Rune != 0:
 		a.insertText(string(k.Rune))
 	}
@@ -1065,7 +1070,7 @@ func (a *app) send() (bool, error) {
 		}
 	}
 	if q != nil {
-		a.do(func() error { return a.c.Answer(a.root, q.ID, nil, text) })
+		a.answerQuestion(q.ID, nil, text)
 	} else {
 		if id == "" {
 			if !a.ensureSession() {
@@ -1270,8 +1275,8 @@ func (a *app) moveSel(d int) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	switch {
-	case a.m.Question != nil && len(a.m.Question.Option) > 0:
-		a.m.QIdx = clamp(a.m.QIdx+d, 0, len(a.m.Question.Option)-1)
+	case a.m.Question != nil && len(a.m.Question.Options) > 0:
+		a.m.QIdx = clamp(a.m.QIdx+d, 0, len(a.m.Question.Options)-1)
 	case a.m.Perm != nil:
 		hi := 2
 		if a.m.Perm.Tool != "bash" && !strings.HasPrefix(a.m.Perm.Tool, "mcp__") {
@@ -1285,18 +1290,51 @@ func (a *app) moveSel(d int) bool {
 	return true
 }
 
-// moveSelVertical only consumes up/down for vertical question option lists
-// while at the bottom of the transcript; horizontal permission cards never
-// hijack vertical scrolling.
+// moveSelVertical consumes up/down for vertical question option lists when
+// the input is empty; horizontal permission cards never hijack vertical
+// scrolling, and PageUp/PageDown/mouse wheel always scroll the transcript.
 func (a *app) moveSelVertical(d int) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.m.Question != nil && len(a.m.Question.Option) > 0 && a.follow {
-		a.m.QIdx = clamp(a.m.QIdx+d, 0, len(a.m.Question.Option)-1)
+	if a.m.Question != nil && len(a.m.Question.Options) > 0 && a.input == "" {
+		a.m.QIdx = clamp(a.m.QIdx+d, 0, len(a.m.Question.Options)-1)
 		a.ping()
 		return true
 	}
 	return false
+}
+
+func (a *app) toggleQuestionOption() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.m.Question == nil || !a.m.Question.Multi || len(a.m.Question.Options) == 0 {
+		return false
+	}
+	if a.m.QChosen == nil {
+		a.m.QChosen = map[int]bool{}
+	}
+	idx := clamp(a.m.QIdx, 0, len(a.m.Question.Options)-1)
+	if a.m.QChosen[idx] {
+		delete(a.m.QChosen, idx)
+	} else {
+		a.m.QChosen[idx] = true
+	}
+	a.ping()
+	return true
+}
+
+func (a *app) answerQuestion(id string, options []int, text string) {
+	if err := a.c.Answer(a.root, id, options, text); err != nil {
+		a.noticeErr(err.Error())
+		return
+	}
+	a.mu.Lock()
+	if a.m.Question != nil && a.m.Question.ID == id {
+		a.m.Question = nil
+		a.m.QChosen = nil
+	}
+	a.mu.Unlock()
+	a.ping()
 }
 
 // choose answers the selected choice of the waiting card.
@@ -1304,11 +1342,21 @@ func (a *app) choose() {
 	a.mu.Lock()
 	q, p := a.m.Question, a.m.Perm
 	qIdx, pIdx := a.m.QIdx, a.m.PermIdx
+	var chosen []int
+	if q != nil && q.Multi && len(a.m.QChosen) > 0 {
+		for i := range q.Options {
+			if a.m.QChosen[i] {
+				chosen = append(chosen, i)
+			}
+		}
+	}
 	a.mu.Unlock()
 	switch {
-	case q != nil && len(q.Option) > 0:
-		idx := clamp(qIdx, 0, len(q.Option)-1)
-		a.do(func() error { return a.c.Answer(a.root, q.ID, []int{idx}, "") })
+	case q != nil && len(q.Options) > 0:
+		if len(chosen) == 0 {
+			chosen = []int{clamp(qIdx, 0, len(q.Options)-1)}
+		}
+		a.answerQuestion(q.ID, chosen, "")
 	case p != nil:
 		acts := []string{"once"}
 		if p.Tool == "bash" || strings.HasPrefix(p.Tool, "mcp__") {
