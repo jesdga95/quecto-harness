@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/jesdga95/quecto-harness/internal/llm"
+	"github.com/jesdga95/quecto-harness/internal/prompts"
 	"github.com/jesdga95/quecto-harness/internal/tools"
 )
 
@@ -197,8 +198,16 @@ func (e *Engine) PendingQuestion(sessionID string) *Question {
 
 // askQuestion puts one or more choices to the user and blocks the turn until
 // they are answered. The answers are the tool result, so the turn carries on
-// with them rather than ending and waiting for a new message.
+// with them rather than ending and waiting for a new message. In a routine's
+// conversation, a turn no person started or wrote in is refused instead, or it
+// would wait with nobody there.
 func (e *Engine) askQuestion(ctx context.Context, s *Session, call llm.ToolCall) (tools.Result, error) {
+	s.mu.Lock()
+	refused := s.RoutineMode != "" && s.automatic
+	s.mu.Unlock()
+	if refused {
+		return tools.Result{}, errors.New(prompts.NotAsked())
+	}
 	qs, err := parseQuestions(json.RawMessage(call.Function.Arguments))
 	if err != nil {
 		return tools.Result{}, err
