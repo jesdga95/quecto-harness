@@ -79,7 +79,7 @@ func TestFieldCapsAtSixteenRows(t *testing.T) {
 }
 
 func TestSpanPaintsTheWholeWidth(t *testing.T) {
-	line := span([]string{"code"}, themes[0].BgCode, 20, 2)[0]
+	line := span([]string{"code"}, themes[0].BgCode, 20, 2, themes[0].Page)[0]
 	if !strings.HasPrefix(line, themes[0].BgCode) {
 		t.Fatal("the line has no background")
 	}
@@ -109,20 +109,17 @@ func TestDrawFillsExactRows(t *testing.T) {
 
 func TestCardBoxPaintsBothMargins(t *testing.T) {
 	m := Model{Perm: &Pending{Tool: "bash", Command: "ls"}}
-	box, _, _ := inputBox(m, 40, true, "hi", 0, themes[0], true, 3)
+	box, _, _ := inputBox(m, 40, true, "hi", 0, themes[0], true, boxLeft)
 	bg := themes[0].BgCard
 	for _, l := range box[:len(box)-2] {
-		if !strings.HasPrefix(l, bg+strings.Repeat(" ", 3)) {
+		if !strings.HasPrefix(l, bg+strings.Repeat(" ", 2)) {
 			t.Fatalf("no card background on the margin: %q", l)
 		}
-		if !strings.HasSuffix(l, strings.Repeat(" ", 3)+reset) {
-			t.Fatalf("no card background on the right margin: %q", l)
+		if !strings.HasSuffix(l, themes[0].Page+strings.Repeat(" ", 4)) {
+			t.Fatalf("no page gap on the right: %q", l)
 		}
 		if utf8.RuneCountInString(strip(l)) != 40 {
 			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
-		}
-		if !strings.HasSuffix(strip(l), strings.Repeat(" ", 4)) {
-			t.Fatalf("row touches the right edge: %q", strip(l))
 		}
 	}
 }
@@ -139,8 +136,8 @@ func TestToolBlockCoversTheWholeRow(t *testing.T) {
 		if utf8.RuneCountInString(strip(l)) != 40 {
 			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
 		}
-		if !strings.HasSuffix(strip(l), strings.Repeat(" ", 4)) {
-			t.Fatalf("row touches the right edge: %q", strip(l))
+		if !strings.Contains(l, themes[0].Page+strings.Repeat(" ", 4)+reset) {
+			t.Fatalf("row touches the right edge: %q", l)
 		}
 	}
 	if !found {
@@ -161,5 +158,14 @@ func TestEmptyFrameKeepsTheHintsAtTheBottom(t *testing.T) {
 	}
 	if !strings.Contains(rows[6], "QUECTO") {
 		t.Fatalf("the box is not centred: %q", rows[9])
+	}
+}
+
+func TestShortRowsTakeThePageColour(t *testing.T) {
+	var b bytes.Buffer
+	var m Model
+	draw(&b, &m, 40, 12, false, "", nil, 0, themes[0])
+	if !strings.Contains(b.String(), themes[0].Page) {
+		t.Fatal("frame rows carry no page colour")
 	}
 }

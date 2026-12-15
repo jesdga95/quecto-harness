@@ -29,6 +29,7 @@ type Theme struct {
 	Red     string
 	Ok      string
 	Accent  string
+	Page    string
 	BgCode  string
 	BgThink string
 	BgUser  string
@@ -41,16 +42,18 @@ var themes = []Theme{
 		Edge: "\x1b[38;5;180m", Teal: "\x1b[38;5;144m", Vivid: "\x1b[38;5;220m",
 		Mid: "\x1b[38;5;178m", Muted: "\x1b[38;5;95m", Warn: "\x1b[38;5;214m",
 		Red: "\x1b[38;5;167m", Ok: "\x1b[38;5;108m", Accent: "\x1b[38;5;180m",
-		BgCode: "\x1b[48;5;232m", BgThink: "\x1b[48;5;232m",
-		BgUser: "\x1b[48;5;233m", BgCard: "\x1b[48;5;233m",
+		Page:   "\x1b[48;2;8;8;8m",
+		BgCode: "\x1b[48;2;18;18;18m", BgThink: "\x1b[48;2;15;15;15m",
+		BgUser: "\x1b[48;2;22;22;22m", BgCard: "\x1b[48;2;20;20;20m",
 	},
 	{
 		Name: "quecto",
 		Edge: "\x1b[38;5;110m", Teal: "\x1b[38;5;73m", Vivid: "\x1b[38;5;51m",
 		Mid: "\x1b[38;5;45m", Muted: "\x1b[38;5;37m", Warn: "\x1b[33m",
 		Red: "\x1b[31m", Ok: "\x1b[32m", Accent: "\x1b[34m",
-		BgCode: "\x1b[48;5;235m", BgThink: "\x1b[48;5;234m",
-		BgUser: "\x1b[48;5;236m", BgCard: "\x1b[48;5;236m",
+		Page:   "\x1b[48;2;23;23;23m",
+		BgCode: "\x1b[48;2;39;39;39m", BgThink: "\x1b[48;2;34;34;34m",
+		BgUser: "\x1b[48;2;44;44;44m", BgCard: "\x1b[48;2;42;42;42m",
 	},
 }
 
@@ -85,7 +88,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 				s = frame[i]
 			}
 			fmt.Fprintf(out, "\x1b[%d;1H", i+1)
-			writeLine(out, s, w)
+			writeLine(out, s, w, th.Page)
 		}
 		io.WriteString(out, "\x1b[?25l")
 		return 0
@@ -150,7 +153,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 			s = frame[i]
 		}
 		fmt.Fprintf(out, "\x1b[%d;1H", i+1)
-		writeLine(out, s, w)
+		writeLine(out, s, w, th.Page)
 	}
 	// The cursor is the terminal's own, so a selection does not copy it.
 	if m.BoxRows > 0 {
@@ -181,7 +184,7 @@ func empty(m Model) bool {
 
 // span paints a block on a background, over the whole frame width. The block
 // owns the left margin so the colour reaches the screen edge.
-func span(lines []string, bg string, w, right int) []string {
+func span(lines []string, bg string, w, right int, page string) []string {
 	if bg == "" || len(lines) == 0 {
 		return lines
 	}
@@ -196,7 +199,7 @@ func span(lines []string, bg string, w, right int) []string {
 			l = strings.ReplaceAll(l, reset, reset+bg)
 		}
 		pad := max(0, w-right-utf8.RuneCountInString(strip(l)))
-		out[i] = bg + l + strings.Repeat(" ", pad) + strings.Repeat(" ", right) + reset
+		out[i] = bg + l + strings.Repeat(" ", pad) + reset + page + strings.Repeat(" ", right) + reset
 	}
 	return out
 }
@@ -215,13 +218,15 @@ func indent(lines []string, n int) []string {
 }
 
 // writeLine writes one clipped row, erasing what the previous frame left.
-func writeLine(out io.Writer, s string, w int) {
+func writeLine(out io.Writer, s string, w int, page string) {
 	if utf8.RuneCountInString(strip(s)) > w {
 		s = clip(s, w)
 	}
 	io.WriteString(out, s)
+	// The rest of the row takes the page colour, so a block never floats
+	// on whatever background the terminal happens to use.
 	if pad := w - utf8.RuneCountInString(strip(s)); pad > 0 {
-		io.WriteString(out, strings.Repeat(" ", pad))
+		io.WriteString(out, page+strings.Repeat(" ", pad)+reset)
 	}
 	io.WriteString(out, "\x1b[K")
 }
@@ -249,7 +254,7 @@ func transcript(m Model, w int, th Theme) []string {
 			// A card keeps blank rows and side insets inside its colour,
 			// so the text never touches the block edge.
 			body = indent(append([]string{""}, append(body, "")...), 4)
-			lines = append(lines, span(body, bg, w, 4)...)
+			lines = append(lines, span(body, bg, w, 4, th.Page)...)
 			lines = append(lines, "")
 			continue
 		}
@@ -261,7 +266,7 @@ func transcript(m Model, w int, th Theme) []string {
 	}
 	for _, block := range dockBlocks(m, max(1, w-2*boxLeft-3), th) {
 		block = indent(append([]string{""}, append(block, "")...), boxLeft)
-		lines = append(lines, span(block, th.BgCard, w, boxLeft+1)...)
+		lines = append(lines, span(block, th.BgCard, w, boxLeft+1, th.Page)...)
 	}
 	return lines
 }
@@ -387,7 +392,8 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 		bg = th.BgCard
 	}
 	margin := strings.Repeat(" ", left)
-	inner := max(1, w-2*left-3)
+	gap := th.Page + strings.Repeat(" ", 4)
+	inner := max(1, w-2*left-7)
 	empty := input == ""
 	text := input
 	if empty {
@@ -410,11 +416,11 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 			s = strings.ReplaceAll(s, reset, reset+bg)
 		}
 		pad := max(0, inner-utf8.RuneCountInString(strip(s)))
-		return bg + margin + toneFor(m, phase, i, th) + "┃" + fgReset + " " + s + strings.Repeat(" ", pad) + " " + margin + reset
+		return bg + margin + toneFor(m, phase, i, th) + "┃" + fgReset + " " + s + strings.Repeat(" ", pad) + " " + margin + reset + gap
 	}
 	title := statusLabel(m.Status)
-	dashes := max(0, w-2*left-len(title)-2)
-	top := bg + margin + toneFor(m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + margin + reset
+	dashes := max(0, w-2*left-len(title)-6)
+	top := bg + margin + toneFor(m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + margin + reset + gap
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
 	for i, r := range rows {
@@ -448,7 +454,7 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 	meta := th.Accent + mode + reset + dim + " │ " + reset + model + dim + " │ " + reset + th.Warn + preset + reset
 	out = append(out, line("", len(rows)+1))
 	out = append(out, line(meta, len(rows)+2))
-	out = append(out, bg+margin+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w-2*left)+margin+reset)
+	out = append(out, bg+margin+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w-2*left-4)+margin+reset+gap)
 	return out, row, col
 }
 
