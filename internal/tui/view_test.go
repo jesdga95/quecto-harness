@@ -2,6 +2,8 @@ package tui
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -34,6 +36,44 @@ func TestDockOffersAllowAlwaysForBashOnly(t *testing.T) {
 	}
 }
 
+func TestWaitingBorderStaysSteadyWithoutBlinking(t *testing.T) {
+	m := Model{Status: "waiting"}
+	th := themes[0]
+	first := toneFor(m, 0, 0, th)
+	for p := 1; p < 30; p++ {
+		if got := toneFor(m, p, 0, th); got != first || got != th.Warn {
+			t.Fatalf("waiting border flickered at phase %d: %q vs %q", p, got, first)
+		}
+	}
+}
+
+func TestPinnedPermissionCardStaysVisibleWhenScrolledUp(t *testing.T) {
+	var lines []string
+	for i := 0; i < 40; i++ {
+		lines = append(lines, "line "+strconv.Itoa(i))
+	}
+	m := Model{
+		Title:  "Long chat",
+		Items:  []Item{{Kind: itemAssistant, Text: strings.Join(lines, "\n")}},
+		Perm:   &Pending{ID: "p1", Tool: "bash", Command: "rm -rf /tmp/test", Prefix: "rm"},
+		Follow: false,
+		Scroll: 0,
+	}
+	var buf bytes.Buffer
+	draw(&buf, &m, 80, 24, true, "", 0, nil, nil, 0, themes[0])
+	plain := strip(buf.String())
+	if !strings.Contains(plain, "line 0") {
+		t.Fatalf("scrolled view lost top line")
+	}
+	if !strings.Contains(plain, "rm -rf /tmp/test") || !strings.Contains(plain, "once") {
+		t.Fatalf("pinned permission card disappeared when scrolled up")
+	}
+	// Card rows must never contain page-coloured stripes inside the card fill.
+	if strings.Contains(buf.String(), themes[0].BgCard+themes[0].Page) {
+		t.Fatalf("permission card leaked page background inside its fill")
+	}
+}
+
 func TestFieldLeavesTheCursorToTheTerminal(t *testing.T) {
 	box, row, col := inputBox(Model{}, 40, false, "abc", 0, themes[0], false, 0)
 	if strings.Contains(strings.Join(box, "\n"), "▌") {
@@ -45,16 +85,30 @@ func TestFieldLeavesTheCursorToTheTerminal(t *testing.T) {
 	var m Model
 	m.reset(Snapshot{ID: "s1"})
 	var buf bytes.Buffer
-	draw(&buf, &m, 40, 10, false, "", nil, 0, themes[0])
+	draw(&buf, &m, 40, 14, false, "", 0, nil, nil, 0, themes[0])
 	if !strings.Contains(buf.String(), "\x1b[?25h") {
 		t.Fatal("draw hides the terminal cursor")
+	}
+	if !strings.HasPrefix(buf.String(), "\x1b[?2026h\x1b[?25l") {
+		t.Fatal("draw does not wrap frame in synchronized output with hidden cursor")
+	}
+	if !strings.HasSuffix(buf.String(), "\x1b[?2026l") {
+		t.Fatal("draw does not close synchronized output")
 	}
 }
 
 func TestPaletteListsAndMarksTheCursor(t *testing.T) {
-	p := palette{Cursor: 0, Items: []command{{"Suggested", "New session", nil}, {"System", "Quit", nil}}}
+	p := palette{
+		Title:      "Commands",
+		Searchable: true,
+		Cursor:     0,
+		Items: []command{
+			{Category: "Session", Name: "New session"},
+			{Category: "System", Name: "Quit"},
+		},
+	}
 	out := strings.Join(paletteFrame(p, 80, 20, themes[0]), "\n")
-	for _, want := range []string{"Search commands", "Suggested", "Quit", "▌", "New session"} {
+	for _, want := range []string{"Search commands", "Session", "Quit", "▌", "New session"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("palette lacks %q:\n%s", want, out)
 		}
@@ -79,6 +133,17 @@ func TestFieldCapsAtSixteenRows(t *testing.T) {
 	}
 }
 
+func TestWrapWithCursorMiddleAndMultiline(t *testing.T) {
+	rows, row, col := wrapWithCursor("hello\nworld", 2, 20)
+	if len(rows) != 2 || row != 1 || col != 2 {
+		t.Fatalf("got rows=%q row=%d col=%d", rows, row, col)
+	}
+	rows, row, col = wrapWithCursor("hello\nworld", 8, 20)
+	if len(rows) != 2 || row != 2 || col != 2 {
+		t.Fatalf("second line got rows=%q row=%d col=%d", rows, row, col)
+	}
+}
+
 func TestSpanPaintsTheWholeWidth(t *testing.T) {
 	line := span([]string{"code"}, themes[0].BgCode, 20, 0, 2, themes[0].Page)[0]
 	if !strings.Contains(line, themes[0].BgCode) {
@@ -89,9 +154,28 @@ func TestSpanPaintsTheWholeWidth(t *testing.T) {
 	}
 }
 
-func TestThemeFallbackIsBasalt(t *testing.T) {
-	if themeByName("nope").Name != "basalt" {
-		t.Fatal("an unknown theme does not fall back to basalt")
+func TestThemeFallbackAndCustomJSONTheme(t *testing.T) {
+	if themeByName("nope").Name != "quecto" {
+		t.Fatal("an unknown theme does not fall back to quecto")
+	}
+	dir := t.TempDir()
+	path, err := exportThemeTemplate(dir, themes[1])
+	if err != nil {
+		t.Fatalf("export: %v", err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("exported file missing: %v", err)
+	}
+	loaded := loadUserThemes(dir)
+	found := false
+	for _, th := range loaded {
+		if th.Name == "custom-"+themes[1].Name {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("custom theme not loaded from %s", filepath.Base(path))
 	}
 }
 
@@ -99,12 +183,9 @@ func TestDrawFillsExactRows(t *testing.T) {
 	var m Model
 	m.reset(Snapshot{ID: "s1"})
 	var buf bytes.Buffer
-	draw(&buf, &m, 40, 10, false, "", nil, 0, themes[0])
-	if got := strings.Count(buf.String(), "\x1b["); got == 0 {
-		t.Fatal("no escape written")
-	}
-	if got := strings.Count(buf.String(), ";1H"); got != 10 {
-		t.Fatalf("placed %d rows, want 10", got)
+	draw(&buf, &m, 40, 12, false, "", 0, nil, nil, 0, themes[0])
+	if got := strings.Count(buf.String(), ";1H"); got != 12 {
+		t.Fatalf("placed %d rows, want 12", got)
 	}
 }
 
@@ -125,16 +206,21 @@ func TestCardBoxPaintsBothMargins(t *testing.T) {
 	}
 }
 
-func TestToolBlockCoversTheWholeRow(t *testing.T) {
-	m := Model{Items: []Item{{Kind: itemTool, Name: "bash", Args: `{"command":"ls"}`, Output: "a.go"}}}
+func TestToolBlockCoversTheWholeRowAndHumanizesBash(t *testing.T) {
+	m := Model{Items: []Item{{Kind: itemTool, Name: "bash", Args: `{"command":"ls -la","description":"List files"}`, Output: "a.go"}}}
 	bg := themes[0].BgCode
+	lines, _ := transcript(m, 50, 0, themes[0])
 	found := false
-	for _, l := range firstOf(transcript(m, 40, themes[0])) {
+	plain := strip(strings.Join(lines, "\n"))
+	if !strings.Contains(plain, "$ ls -la") {
+		t.Fatalf("tool header not humanized:\n%s", plain)
+	}
+	for _, l := range lines {
 		if !strings.Contains(l, bg) {
 			continue
 		}
 		found = true
-		if utf8.RuneCountInString(strip(l)) != 40 {
+		if utf8.RuneCountInString(strip(l)) != 50 {
 			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
 		}
 		if !strings.Contains(l, reset+themes[0].Page+"  ") {
@@ -146,26 +232,38 @@ func TestToolBlockCoversTheWholeRow(t *testing.T) {
 	}
 }
 
-func TestEmptyFrameKeepsTheHintsAtTheBottom(t *testing.T) {
+func TestMarkdownRendersCodeAndBullets(t *testing.T) {
+	md := "# Title\n- item one\n```go\nfmt.Println(1)\n```"
+	out := strings.Join(renderMarkdown(md, 60, themes[0]), "\n")
+	plain := strip(out)
+	for _, want := range []string{"Title", "• item one", "╭─ go", "fmt.Println(1)", "╰─"} {
+		if !strings.Contains(plain, want) {
+			t.Fatalf("markdown missing %q:\n%s", want, plain)
+		}
+	}
+}
+
+func TestEmptyFrameShowsHeroAndFooterHints(t *testing.T) {
 	var b bytes.Buffer
 	var m Model
-	draw(&b, &m, 60, 20, false, "", nil, 0, themes[0])
+	draw(&b, &m, 80, 24, false, "", 0, nil, nil, 0, themes[0])
 	rows := regexp.MustCompile(`\x1b\[\d+;1H`).Split(b.String(), -1)[1:]
-	if len(rows) < 20 {
+	if len(rows) < 24 {
 		t.Fatalf("frame has %d rows", len(rows))
 	}
-	if !strings.Contains(rows[len(rows)-2], "ctrl+s sessions") {
-		t.Fatalf("hints are not one row above the edge: %q", rows[len(rows)-2])
+	if !strings.Contains(strip(rows[len(rows)-2]), "ctrl+s sessions") {
+		t.Fatalf("hints are not one row above the edge: %q", strip(rows[len(rows)-2]))
 	}
-	if !strings.Contains(rows[6], "QUECTO") {
-		t.Fatalf("the box is not centred: %q", rows[9])
+	full := strip(b.String())
+	if !strings.Contains(full, "▀") || !strings.Contains(full, "Q U E C T O") || !strings.Contains(full, "HARNESS") {
+		t.Fatalf("empty screen lacks Quecto emblem or wordmark badge")
 	}
 }
 
 func TestShortRowsTakeThePageColour(t *testing.T) {
 	var b bytes.Buffer
 	var m Model
-	draw(&b, &m, 40, 12, false, "", nil, 0, themes[0])
+	draw(&b, &m, 40, 14, false, "", 0, nil, nil, 0, themes[0])
 	if !strings.Contains(b.String(), themes[0].Page) {
 		t.Fatal("frame rows carry no page colour")
 	}
@@ -174,7 +272,7 @@ func TestShortRowsTakeThePageColour(t *testing.T) {
 func TestCursorSitsAfterTheTypedText(t *testing.T) {
 	var b bytes.Buffer
 	var m Model
-	draw(&b, &m, 40, 12, false, "abc", nil, 0, themes[0])
+	draw(&b, &m, 40, 14, false, "abc", 3, nil, nil, 0, themes[0])
 	at := regexp.MustCompile(`\x1b\[(\d+);(\d+)H\x1b\[\?25h`).FindStringSubmatch(b.String())
 	if at == nil {
 		t.Fatal("no cursor placed")
@@ -194,24 +292,12 @@ func TestCursorSitsAfterTheTypedText(t *testing.T) {
 	}
 }
 
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	var b []byte
-	for n > 0 {
-		b = append([]byte{byte('0' + n%10)}, b...)
-		n /= 10
-	}
-	return string(b)
-}
-
 func TestBlockIsASquareCard(t *testing.T) {
 	m := Model{Items: []Item{{Kind: itemTool, Name: "bash", Args: `{"command":"ls"}`, Output: "a.go"}}}
 	bg := themes[0].BgCode
 	page := themes[0].Page
 	rows := 0
-	for _, l := range firstOf(transcript(m, 40, themes[0])) {
+	for _, l := range firstOf(transcript(m, 40, 0, themes[0])) {
 		if !strings.Contains(l, bg) {
 			continue
 		}
@@ -259,7 +345,7 @@ func TestWrapKeepsBlankLines(t *testing.T) {
 
 func TestUserCardKeepsEveryLine(t *testing.T) {
 	m := Model{Items: []Item{{Kind: itemUser, Text: "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"}}}
-	lines, owner := transcript(m, 40, themes[0])
+	lines, owner := transcript(m, 40, 0, themes[0])
 	text := strip(strings.Join(lines, ""))
 	for _, w := range []string{"alpha", "lambda", "mu"} {
 		if !strings.Contains(text, w) {
@@ -278,17 +364,60 @@ func TestUserCardKeepsEveryLine(t *testing.T) {
 
 func TestScrollHoldsWhileTextGrows(t *testing.T) {
 	var b bytes.Buffer
-	m := Model{Items: []Item{{Kind: itemAssistant, Text: "alpha"}, {Kind: itemAssistant, Text: "beta"}}}
+	m := Model{
+		Title:  "test",
+		Items:  []Item{{Kind: itemAssistant, Text: "alpha"}, {Kind: itemAssistant, Text: "beta"}},
+		Follow: false,
+		Scroll: 0,
+	}
 	first := func() string {
 		b.Reset()
-		draw(&b, &m, 40, 12, false, "", nil, 0, themes[0])
+		draw(&b, &m, 40, 14, false, "", 0, nil, nil, 0, themes[0])
 		rows := regexp.MustCompile(`\x1b\[\d+;1H`).Split(b.String(), -1)[1:]
-		return strip(rows[0])
+		// Row 0 & 1 are header bar + rule; row 2 is first transcript line.
+		return strip(rows[2])
 	}
 	before := first()
 	m.Items[0].Text = "alpha\nmore\nmore\nmore"
 	after := first()
 	if !strings.Contains(before, "alpha") || !strings.Contains(after, "alpha") {
 		t.Fatalf("top row moved: %q then %q", before, after)
+	}
+}
+
+func TestOverlayRendersBackdropScrimAndDropShadow(t *testing.T) {
+	var b bytes.Buffer
+	m := Model{Title: "Demo", Items: []Item{{Kind: itemAssistant, Text: "hello world"}}}
+	ov := &overlay{Palette: &palette{Title: "Commands", Items: []command{{Name: "New session"}}}}
+	draw(&b, &m, 80, 24, false, "", 0, ov, nil, 0, themes[0])
+	out := b.String()
+	if !strings.Contains(out, "\x1b[48;2;4;5;8m") {
+		t.Fatal("overlay missing dimmed backdrop scrim")
+	}
+	if !strings.Contains(out, "\x1b[48;2;2;2;4m") {
+		t.Fatal("overlay missing drop shadow")
+	}
+}
+
+func TestSlashPopupRendersDirectlyAboveComposer(t *testing.T) {
+	var b bytes.Buffer
+	var m Model
+	menu := &slashMenuState{Items: filterSlash("/"), Cursor: 0}
+	draw(&b, &m, 80, 24, true, "/", 1, nil, menu, 0, themes[0])
+	plain := strip(b.String())
+	if !strings.Contains(plain, "/agent") || !strings.Contains(plain, "/diff") {
+		t.Fatalf("slash popup did not render commands:\n%s", plain)
+	}
+}
+
+func TestContextIndicatorShowsBarAndTokens(t *testing.T) {
+	th := themes[0]
+	withLimit := strip(contextPill(Model{Fill: 29600, NCtx: 128000}, th, true))
+	if !strings.Contains(withLimit, "█") || !strings.Contains(withLimit, "29.6K") || !strings.Contains(withLimit, "23%") {
+		t.Fatalf("context pill with limit unexpected: %q", withLimit)
+	}
+	withoutLimit := strip(contextPill(Model{Fill: 29600, NCtx: 0}, th, true))
+	if !strings.Contains(withoutLimit, "29.6K tok") {
+		t.Fatalf("context pill without limit unexpected: %q", withoutLimit)
 	}
 }

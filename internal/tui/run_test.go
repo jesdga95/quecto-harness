@@ -1,14 +1,30 @@
 package tui
 
-import "testing"
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
 
-func TestThemePickAppliesWithoutANotice(t *testing.T) {
+func TestThemePickLivePreviewsAndSavesWithoutNotice(t *testing.T) {
 	a := &app{theme: themes[0]}
 	a.openThemes()
 	if a.pickIdx != 0 {
 		t.Fatalf("the window opens on %d", a.pickIdx)
 	}
-	a.pickIdx = 1
+	// Moving down live-previews theme[1].
+	a.pickKey(key{Name: "down"})
+	if a.theme.Name != themes[1].Name {
+		t.Fatalf("live preview did not switch theme, got %q", a.theme.Name)
+	}
+	// Pressing Esc reverts back to themes[0].
+	a.pickKey(key{Name: "esc"})
+	if a.theme.Name != themes[0].Name {
+		t.Fatalf("esc did not revert theme, got %q", a.theme.Name)
+	}
+	// Re-open, select theme[1] and Enter saves it cleanly.
+	a.openThemes()
+	a.pickKey(key{Name: "down"})
 	a.pickKey(key{Name: "enter"})
 	if a.theme.Name != themes[1].Name {
 		t.Fatalf("theme is %q", a.theme.Name)
@@ -27,7 +43,7 @@ func TestSessionPickStillOpensSessions(t *testing.T) {
 	if a.pickKind != "" || a.pickIdx != 0 || !a.pick {
 		t.Fatalf("switcher state %q %d %v", a.pickKind, a.pickIdx, a.pick)
 	}
-	if items := a.pickItems(); len(items) != 1 || items[0].Name != "New session" {
+	if items := a.pickItems(); len(items) != 1 || !strings.Contains(items[0].Name, "New session") {
 		t.Fatalf("items %+v", items)
 	}
 }
@@ -57,17 +73,245 @@ func TestClickIgnoresShortCards(t *testing.T) {
 	}
 }
 
+func TestScrollAnchorsOnItemOffsetAndScrollsDownInsideTallItem(t *testing.T) {
+	// Reproduce the exact scroll-up-then-can't-scroll-down bug:
+	// One tall item spans 25 rows; scrolling up to row 5 and then scrolling
+	// down by 3 must advance to row 8 instead of snapping back to row 0.
+	var textLines []string
+	for i := 0; i < 30; i++ {
+		textLines = append(textLines, "paragraph line")
+	}
+	var out bytes.Buffer
+	a := &app{
+		out:       &out,
+		width:     60,
+		height:    16,
+		theme:     themes[0],
+		follow:    true,
+		anchorIdx: -1,
+	}
+	a.m.Items = []Item{{Kind: itemAssistant, Seq: 7, Text: strings.Join(textLines, "\n")}}
+
+	a.draw()
+	bottom := a.m.Scroll
+	if bottom <= 10 {
+		t.Fatalf("expected scrollable transcript, bottom=%d", bottom)
+	}
+
+	// Scroll up by 10 rows.
+	a.scroll(-10)
+	a.draw()
+	upPos := a.m.Scroll
+	if upPos != bottom-10 {
+		t.Fatalf("scroll up landed at %d, want %d (anchorOff=%d)", upPos, bottom-10, a.anchorOff)
+	}
+
+	// Now scroll back down by 3 rows inside the same tall item.
+	a.scroll(3)
+	a.draw()
+	if a.m.Scroll != upPos+3 {
+		t.Fatalf("scroll down snapped back! landed at %d, want %d (anchorOff=%d)", a.m.Scroll, upPos+3, a.anchorOff)
+	}
+
+	// Scrolling all the way down re-engages follow automatically.
+	a.scroll(50)
+	if !a.follow {
+		t.Fatal("scrolling to bottom did not re-enable follow")
+	}
+}
+
+func TestScrollDownNeverSnapsBackAcrossSharedSeqOrWaitingState(t *testing.T) {
+	// Reproduce the exact bug: one assistant entry produces reasoning +
+	// assistant prose + tool call ALL sharing Seq=2, PLUS a waiting permission
+	// card is active. Scrolling UP and then DOWN (with arrow down and mouse
+	// wheel) must move monotonically down to the bottom with zero snap-back.
+	var prose []string
+	for i := 0; i < 30; i++ {
+		prose = append(prose, "assistant paragraph line")
+	}
+	var out bytes.Buffer
+	a := &app{
+		out:       &out,
+		width:     70,
+		height:    22,
+		theme:     themes[0],
+		editing:   true,
+		follow:    true,
+		anchorIdx: -1,
+	}
+	a.m.reset(Snapshot{
+		ID:    "s1",
+		State: "deciding",
+		Entries: []Entry{
+			{Seq: 1, Kind: "user", Content: "check it"},
+			{
+				Seq:       2,
+				Kind:      "assistant",
+				Reasoning: "step one\nstep two\nstep three",
+				Content:   strings.Join(prose, "\n"),
+				ToolCalls: []ToolCall{{ID: "c1", Function: Function{Name: "bash", Arguments: `{"command":"ls -la"}`}}},
+			},
+		},
+		Pending: []Pending{{ID: "p1", Tool: "bash", Command: "ls -la", Prefix: "ls"}},
+	})
+
+	a.draw()
+	bottom := a.m.Scroll
+	if bottom < 15 {
+		t.Fatalf("expected tall transcript, bottom=%d", bottom)
+	}
+
+	// Scroll up 15 rows.
+	a.scroll(-15)
+	a.draw()
+	prev := a.m.Scroll
+	if prev != bottom-15 {
+		t.Fatalf("scroll up landed at %d, want %d", prev, bottom-15)
+	}
+
+	// Scroll down repeatedly via mouse wheel AND down arrow while in waiting state.
+	for step := 0; step < 4; step++ {
+		a.handle(key{Name: "mouse", Btn: 65, Down: true})
+		a.draw()
+		if a.m.Scroll <= prev && !a.follow {
+			t.Fatalf("step %d: wheel down snapped back! prev=%d now=%d", step, prev, a.m.Scroll)
+		}
+		prev = a.m.Scroll
+	}
+	// Down arrow while waiting on horizontal permission card must also scroll down.
+	if !a.follow {
+		a.handle(key{Name: "down"})
+		a.draw()
+		if a.m.Scroll <= prev && !a.follow {
+			t.Fatalf("down arrow while waiting did not scroll down: prev=%d now=%d", prev, a.m.Scroll)
+		}
+	}
+	// Left/Right still switches the horizontal permission selection cleanly.
+	a.handle(key{Name: "right"})
+	if a.m.PermIdx != 1 {
+		t.Fatalf("right arrow did not move permission selection: %d", a.m.PermIdx)
+	}
+}
+
+func TestScrollFullSweepUpAndDownIsStrictlyMonotonic(t *testing.T) {
+	// Include repeated tool permissions with empty IDs, reasoning, prose and
+	// tool outputs, then sweep from bottom -> top -> bottom verifying zero loops
+	// or snap-backs at any row.
+	var entries []Entry
+	seq := 1
+	for turn := 0; turn < 6; turn++ {
+		entries = append(entries, Entry{Seq: seq, Kind: "user", Content: "question"})
+		seq++
+		entries = append(entries, Entry{
+			Seq:       seq,
+			Kind:      "assistant",
+			Reasoning: "line1\nline2\nline3\nline4",
+			Content:   "alpha\nbeta\ngamma\ndelta\nepsilon\nzeta",
+			ToolCalls: []ToolCall{{ID: "", Function: Function{Name: "read", Arguments: `{"path":"a.go"}`}}},
+		})
+		seq++
+		entries = append(entries, Entry{
+			Seq:        seq,
+			Kind:       "tool",
+			ToolName:   "read",
+			Content:    "pkg\nline2\nline3\nline4",
+			Permission: &PermissionEntry{ID: "", Tool: "read", Command: "a.go", Decision: "once"},
+		})
+		seq++
+	}
+	var out bytes.Buffer
+	a := &app{out: &out, width: 70, height: 20, theme: themes[0], editing: true, follow: true, anchorIdx: -1}
+	a.m.reset(Snapshot{ID: "s1", Entries: entries})
+	a.draw()
+	bottom := a.m.Scroll
+	if bottom < 30 {
+		t.Fatalf("expected long transcript, bottom=%d", bottom)
+	}
+
+	// Sweep all the way UP to 0.
+	prev := bottom
+	for steps := 0; steps < 200 && a.m.Scroll > 0; steps++ {
+		a.scroll(-3)
+		a.draw()
+		if a.m.Scroll >= prev {
+			t.Fatalf("scroll up stuck or reversed at step %d: prev=%d now=%d", steps, prev, a.m.Scroll)
+		}
+		prev = a.m.Scroll
+	}
+	if a.m.Scroll != 0 {
+		t.Fatalf("did not reach top: scroll=%d", a.m.Scroll)
+	}
+
+	// Sweep all the way DOWN back to bottom.
+	prev = 0
+	for steps := 0; steps < 200 && !a.follow; steps++ {
+		a.scroll(3)
+		a.draw()
+		if a.m.Scroll <= prev {
+			t.Fatalf("scroll down looped/snapped back at step %d: prev=%d now=%d", steps, prev, a.m.Scroll)
+		}
+		prev = a.m.Scroll
+	}
+	if !a.follow || a.m.Scroll != bottom {
+		t.Fatalf("did not reach bottom cleanly: follow=%v scroll=%d bottom=%d", a.follow, a.m.Scroll, bottom)
+	}
+}
+
 func TestScrollAnchorsOnTheTopItem(t *testing.T) {
 	a := &app{}
-	a.m.Items = []Item{{Kind: itemAssistant, Text: "a", Seq: 4}, {Kind: itemAssistant, Text: "b", Seq: 9}}
+	a.m.Items = []Item{{Kind: itemAssistant, ID: "a4", Text: "a", Seq: 4}, {Kind: itemAssistant, ID: "a9", Text: "b", Seq: 9}}
 	a.m.Owner = []int{0, 0, -1, 1, 1}
+	a.m.TotalRows = 5
+	a.m.ViewRows = 2
 	a.m.Scroll = 3
 	a.scroll(0)
-	if a.anchor != 9 || a.anchorIdx != 1 || a.anchorOff != 0 {
-		t.Fatalf("anchor %d/%d off %d", a.anchor, a.anchorIdx, a.anchorOff)
+	if a.anchorIdx != 1 || a.anchorOff != 0 {
+		t.Fatalf("anchor idx=%d off=%d", a.anchorIdx, a.anchorOff)
 	}
 	if a.follow {
 		t.Fatal("scrolling kept follow on")
+	}
+}
+
+func TestSlashPopupFilterNavigateAndTabComplete(t *testing.T) {
+	a := &app{editing: true}
+	a.edit(key{Rune: '/'})
+	menu := a.slashMenu()
+	if menu == nil || len(menu.Items) < 10 {
+		t.Fatalf("expected slash menu on '/', got %+v", menu)
+	}
+	a.edit(key{Rune: 'e'})
+	a.edit(key{Rune: 'f'})
+	menu = a.slashMenu()
+	if menu == nil || len(menu.Items) == 0 || menu.Items[0].Name != "/effort" {
+		t.Fatalf("expected /effort first for '/ef', got %+v", menu)
+	}
+	a.edit(key{Name: "tab"})
+	if a.input != "/effort " {
+		t.Fatalf("tab completion produced %q, want %q", a.input, "/effort ")
+	}
+	if a.slashMenu() != nil {
+		t.Fatal("slash menu stayed open after tab completion with space")
+	}
+}
+
+func TestComposerCursorEditing(t *testing.T) {
+	a := &app{editing: true}
+	a.edit(key{Rune: 'a'})
+	a.edit(key{Rune: 'c'})
+	a.edit(key{Name: "left"})
+	a.edit(key{Rune: 'b'})
+	if a.input != "abc" || a.cursor != 2 {
+		t.Fatalf("got input=%q cursor=%d", a.input, a.cursor)
+	}
+	a.edit(key{Name: "delete"})
+	if a.input != "ab" || a.cursor != 2 {
+		t.Fatalf("after delete: input=%q cursor=%d", a.input, a.cursor)
+	}
+	a.edit(key{Name: "newline"})
+	a.edit(key{Rune: 'x'})
+	if a.input != "ab\nx" || a.cursor != 4 {
+		t.Fatalf("after newline: input=%q cursor=%d", a.input, a.cursor)
 	}
 }
 

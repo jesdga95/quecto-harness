@@ -47,20 +47,32 @@ type QuestionCard struct {
 	Option []string
 }
 
-// Model is everything the screen draws. It changes from stream frames alone.
+// Model is everything the screen draws. It changes from stream frames and
+// harness state reads.
 type Model struct {
-	ID         string
-	Project    string
-	Title      string
-	Mode       string
-	Status     string
-	Agent      string
-	Model      string
-	Effort     string
+	ID           string
+	Project      string
+	Title        string
+	Mode         string
+	Status       string
+	Agent        string
+	Model        string
+	Effort       string
+	Permissions  string
+	Toolset      string
+	Branch       string
+	Dirty        bool
+	MCPCount     int
+	MCPRunning   int
+	Version      string
+	SessionCount int
+	Banner       []string
+
 	Items      []Item
 	RowItem    []int
 	Owner      []int
-	Anchor     int64
+	TotalRows  int
+	ViewRows   int
 	AnchorIdx  int
 	AnchorOff  int
 	Todos      []Todo
@@ -69,23 +81,29 @@ type Model struct {
 	Question   *QuestionCard
 	Connection bool
 	Notice     string
+	NoticeErr  bool
 	LastSeq    int64
 	Scroll     int
 	Follow     bool
 	BoxTop     int
 	BoxRows    int
+	DockTop    int
+	DockRows   int
 	CursorRow  int
 	CursorCol  int
 	PermIdx    int
 	QIdx       int
 	Fill       int
 	NCtx       int
+	Breakdown  *Breakdown
+	CompactAt  float64
 	AnswerNow  bool
 	Compact    bool
 	children   []Child
 }
 
-// reset replaces the whole model with a snapshot.
+// reset replaces the session portion of the model with a snapshot while
+// keeping harness-level metadata such as git branch, MCP counts and version.
 func (m *Model) reset(s Snapshot) {
 	m.ID = s.ID
 	m.Project = s.Project
@@ -94,8 +112,12 @@ func (m *Model) reset(s Snapshot) {
 	m.Status = turnStatus(s.State)
 	m.Model = s.Model
 	m.Effort = s.Effort
+	if s.Toolset != "" {
+		m.Toolset = s.Toolset
+	}
 	m.Fill = s.Fill
 	m.NCtx = s.NCtx
+	m.Breakdown = s.Breakdown
 	m.Todos = s.Todos
 	m.Steers = s.Steers
 	m.children = s.Children
@@ -111,19 +133,20 @@ func (m *Model) reset(s Snapshot) {
 		p := p
 		m.Perm = &p
 	}
-	if s.Question != nil {
-		m.question(s.Question, s.Entries)
-	}
 	for _, e := range s.Entries {
 		m.entry(e)
 	}
-	if s.Reply != nil && (s.Reply.Content != "" || s.Reply.Reasoning != "") {
-		m.Items = append(m.Items, Item{Kind: itemAssistant, Text: s.Reply.Content})
+	if s.Question != nil {
+		m.question(s.Question, s.Entries)
+	}
+	if s.Reply != nil {
 		if s.Reply.Reasoning != "" {
-			m.Items[len(m.Items)-1].Text = s.Reply.Reasoning + "\n" + s.Reply.Content
+			m.Items = append(m.Items, Item{Kind: itemReasoning, Text: s.Reply.Reasoning})
+		}
+		if s.Reply.Content != "" {
+			m.Items = append(m.Items, Item{Kind: itemAssistant, Text: s.Reply.Content})
 		}
 	}
-	m.clampScroll()
 }
 
 func (m *Model) entry(e Entry) {
@@ -156,7 +179,8 @@ func (m *Model) entry(e Entry) {
 		}
 	case "tool":
 		if e.Permission != nil && e.Permission.Decision != "" && !silentDecision(e.Permission.Decision) {
-			m.Items = append(m.Items, Item{Kind: itemPermission, ID: "perm" + e.Permission.ID, Text: e.Permission.Command, Name: e.Permission.Tool, Outcome: e.Permission.Decision})
+			permID := fmt.Sprintf("perm_%d_%s", e.Seq, e.Permission.ID)
+			m.Items = append(m.Items, Item{Kind: itemPermission, ID: permID, Seq: int64(e.Seq), Text: e.Permission.Command, Name: e.Permission.Tool, Outcome: e.Permission.Decision})
 		}
 		if i := m.findTool(e.ToolCallID); i >= 0 {
 			m.Items[i].Output = e.Content
@@ -291,20 +315,31 @@ func (m *Model) apply(ev Event) {
 		}
 	case "question":
 		var e struct {
-			ID    string `json:"id"`
-			Ask   string `json:"ask"`
-			Index int    `json:"index"`
+			ID      string   `json:"id"`
+			Ask     string   `json:"ask"`
+			Index   int      `json:"index"`
+			Options []string `json:"options"`
 		}
 		json.Unmarshal(ev.Data, &e)
-		m.Question = &QuestionCard{ID: e.ID, Ask: e.Ask, Index: e.Index}
+		card := &QuestionCard{ID: e.ID, Ask: e.Ask, Index: e.Index, Option: e.Options}
+		if card.Ask == "" || len(card.Option) == 0 {
+			fillQuestionFromItems(card, m.Items)
+		}
+		m.Question = card
 		m.QIdx = 0
+	case "question_done":
+		m.Question = nil
 	case "usage":
 		var e struct {
-			Fill int `json:"fill"`
-			NCtx int `json:"n_ctx"`
+			Fill      int        `json:"fill"`
+			NCtx      int        `json:"n_ctx"`
+			Breakdown *Breakdown `json:"breakdown"`
 		}
 		json.Unmarshal(ev.Data, &e)
 		m.Fill, m.NCtx = e.Fill, e.NCtx
+		if e.Breakdown != nil {
+			m.Breakdown = e.Breakdown
+		}
 	case "status":
 		var e struct {
 			State string `json:"state"`
@@ -323,6 +358,20 @@ func (m *Model) apply(ev Event) {
 		}
 		json.Unmarshal(ev.Data, &e)
 		m.Title = e.Title
+	case "mode":
+		var e struct {
+			Mode string `json:"mode"`
+		}
+		json.Unmarshal(ev.Data, &e)
+		if e.Mode != "" {
+			m.Mode = e.Mode
+		}
+	case "effort":
+		var e struct {
+			Effort string `json:"effort"`
+		}
+		json.Unmarshal(ev.Data, &e)
+		m.Effort = e.Effort
 	case "todos":
 		var e struct {
 			Todos []Todo `json:"todos"`
@@ -367,9 +416,11 @@ func (m *Model) apply(ev Event) {
 		}
 		json.Unmarshal(ev.Data, &e)
 		m.Notice = e.Message
+		m.NoticeErr = true
 	case "done":
 		m.Status = "idle"
 		m.AnswerNow = false
+		m.Question = nil
 	case "connection":
 		var e struct {
 			Connected bool `json:"connected"`
@@ -381,7 +432,6 @@ func (m *Model) apply(ev Event) {
 	case "child":
 		m.child(ev)
 	}
-	m.clampScroll()
 }
 
 func (m *Model) appendAssistant(text string) {
@@ -402,8 +452,61 @@ func (m *Model) appendReasoning(text string) {
 
 func (m *Model) question(q *Question, entries []Entry) {
 	card := &QuestionCard{ID: q.ID, Index: q.Index}
+	fillQuestionFromItems(card, m.Items)
+	if card.Ask == "" {
+		// Fall back to raw entries when tool calls did not populate yet.
+		for i := len(entries) - 1; i >= 0; i-- {
+			for _, tc := range entries[i].ToolCalls {
+				if tc.Function.Name == "ask_user_question" {
+					parseQuestionArgs(card, tc.Function.Arguments)
+					break
+				}
+			}
+			if card.Ask != "" {
+				break
+			}
+		}
+	}
 	m.Question = card
-	m.Note("")
+}
+
+func fillQuestionFromItems(card *QuestionCard, items []Item) {
+	for i := len(items) - 1; i >= 0; i-- {
+		if items[i].Kind == itemTool && items[i].Name == "ask_user_question" {
+			parseQuestionArgs(card, items[i].Args)
+			return
+		}
+	}
+}
+
+func parseQuestionArgs(card *QuestionCard, raw string) {
+	var body struct {
+		Question string `json:"question"`
+		Ask      string `json:"ask"`
+		Options  []any  `json:"options"`
+	}
+	if json.Unmarshal([]byte(raw), &body) != nil {
+		return
+	}
+	if card.Ask == "" {
+		if body.Question != "" {
+			card.Ask = body.Question
+		} else {
+			card.Ask = body.Ask
+		}
+	}
+	if len(card.Option) == 0 {
+		for _, o := range body.Options {
+			switch v := o.(type) {
+			case string:
+				card.Option = append(card.Option, v)
+			case map[string]any:
+				if lbl, ok := v["label"].(string); ok && lbl != "" {
+					card.Option = append(card.Option, lbl)
+				}
+			}
+		}
+	}
 }
 
 // Note appends a line from the harness to the transcript.
@@ -463,27 +566,18 @@ func (m *Model) child(ev Event) {
 	m.children = append(m.children, Child{ID: e.Session, Agent: e.Agent, Title: e.Title, State: e.Status})
 }
 
-func (m *Model) clampScroll() {
-	max := len(m.Items) - m.pageRows()
-	if max < 0 {
-		max = 0
+// lastUserSeq returns the stored sequence number of the last user message.
+func (m *Model) lastUserSeq() int64 {
+	for i := len(m.Items) - 1; i >= 0; i-- {
+		if m.Items[i].Kind == itemUser && m.Items[i].Seq > 0 {
+			return m.Items[i].Seq
+		}
 	}
-	if m.Scroll > max {
-		m.Scroll = max
-	}
-	if m.Scroll < 0 {
-		m.Scroll = 0
-	}
+	return 0
 }
 
-func (m *Model) pageRows() int { return 40 }
-
 func silentDecision(d string) bool {
-	switch d {
-	case "allow", "allowed", "once":
-		return false
-	}
-	return false
+	return d == "auto"
 }
 
 func boolMeta(meta map[string]any, key string) bool {

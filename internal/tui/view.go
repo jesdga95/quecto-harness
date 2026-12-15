@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"strings"
@@ -16,231 +17,520 @@ const (
 	fgReset = "\x1b[39m"
 )
 
-// Theme is one colour set. BgCode, BgThink, BgUser and BgCard separate a tool
-// block, a thought, a person's message and a waiting card from the prose.
-type Theme struct {
-	Name    string
-	Edge    string
-	Teal    string
-	Vivid   string
-	Mid     string
-	Muted   string
-	Warn    string
-	Red     string
-	Ok      string
-	Accent  string
-	Page    string
-	BgCode  string
-	BgThink string
-	BgUser  string
-	BgCard  string
-}
-
-var themes = []Theme{
-	{
-		Name: "basalt",
-		Edge: "\x1b[38;5;180m", Teal: "\x1b[38;5;144m", Vivid: "\x1b[38;5;220m",
-		Mid: "\x1b[38;5;178m", Muted: "\x1b[38;5;95m", Warn: "\x1b[38;5;214m",
-		Red: "\x1b[38;5;167m", Ok: "\x1b[38;5;108m", Accent: "\x1b[38;5;180m",
-		Page:   "\x1b[48;2;8;8;8m",
-		BgCode: "\x1b[48;2;18;18;18m", BgThink: "\x1b[48;2;15;15;15m",
-		BgUser: "\x1b[48;2;22;22;22m", BgCard: "\x1b[48;2;20;20;20m",
-	},
-	{
-		Name: "quecto",
-		Edge: "\x1b[38;5;110m", Teal: "\x1b[38;5;73m", Vivid: "\x1b[38;5;51m",
-		Mid: "\x1b[38;5;45m", Muted: "\x1b[38;5;37m", Warn: "\x1b[33m",
-		Red: "\x1b[31m", Ok: "\x1b[32m", Accent: "\x1b[34m",
-		Page:   "\x1b[48;2;23;23;23m",
-		BgCode: "\x1b[48;2;39;39;39m", BgThink: "\x1b[48;2;34;34;34m",
-		BgUser: "\x1b[48;2;44;44;44m", BgCard: "\x1b[48;2;42;42;42m",
-	},
-}
-
-func themeByName(name string) Theme {
-	for _, t := range themes {
-		if t.Name == name {
-			return t
-		}
-	}
-	return themes[0]
-}
-
-// boxLeft is the side margin of the input box and of a waiting card.
+// boxLeft is the side margin of the input box, cards and waiting dock.
 const boxLeft = 2
 
-const placeholder = `Ask anything... "What is the test stack of this project?"`
+const placeholder = `Ask anything... (/ for commands, Shift+Tab for plan)`
 
-// draw paints one frame at a size. The input sits at the bottom above the key
-// hints; an empty conversation centres it.
-func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *palette, phase int, th Theme) int {
-	if w < 20 {
-		w = 20
+var spinnerFrames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+
+// draw paints one complete frame into a single buffer wrapped in synchronized
+// output escapes so the terminal never flickers or flashes the cursor while
+// scrolling or animating.
+func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor int, over *overlay, slash *slashMenuState, phase int, th Theme) int {
+	if w < 24 {
+		w = 24
 	}
-	if h < 8 {
-		h = 8
+	if h < 10 {
+		h = 10
 	}
-	if over != nil {
-		// The window is a card of a fixed width, not a full frame row.
-		bw := min(w-4, 64)
-		frame := paletteFrame(*over, w, h, th)
-		frame = append(frame, "")
-		frame = span(frame, th.BgCard, min(w, bw+2*boxLeft), boxLeft, boxLeft, th.Page)
-		for i := 0; i < h; i++ {
-			var s string
-			if i < len(frame) {
-				s = frame[i]
-			}
-			fmt.Fprintf(out, "\x1b[%d;1H", i+1)
-			writeLine(out, s, w, th.Page)
-		}
-		io.WriteString(out, "\x1b[?25l")
-		return 0
-	}
+	blank := empty(*m)
 	left := boxLeft
-	if empty(*m) {
-		bw := min(w-4, 88)
+	if blank {
+		bw := min(w-4, 84)
 		left = max(1, (w-bw)/2)
 	}
-	card := m.Perm != nil || m.Question != nil
-	box, crow, ccol := inputBox(*m, w, editing, input, phase, th, card, left)
-	blank := empty(*m)
-	// The hints keep one blank row under them, so they never touch the edge.
-	transRows := h - len(box) - 2
+
+	// Build bottom pinned dock: todos/steers strip + waiting permission/question
+	// card + composer box + footer. Pinning waiting cards here keeps them visible
+	// even while the user scrolls through the transcript above.
+	var dockLines []string
+	if stripRow := statusStrip(*m, w, left, th); stripRow != "" {
+		dockLines = append(dockLines, stripRow)
+	}
+	for _, block := range dockBlocks(*m, max(1, w-2*boxLeft-6), th) {
+		card := indentCard(block, th.BgCard, th.Warn)
+		dockLines = append(dockLines, span(card, th.BgCard, w, boxLeft, boxLeft, th.Page)...)
+		dockLines = append(dockLines, "")
+	}
+
+	hasCard := m.Perm != nil || m.Question != nil
+	box, crow, ccol := inputBoxAt(*m, w, editing, input, cursor, phase, th, hasCard, left)
+
+	// Header takes 2 rows (bar + thin rule) when a conversation is open.
+	var headerLines []string
+	if !blank {
+		headerLines = headerBar(*m, w, th)
+	}
+
+	// Reserve rows for header, pinned dock, composer box and 2-row footer area.
+	transRows := h - len(headerLines) - len(dockLines) - len(box) - 2
 	if transRows < 1 {
 		transRows = 1
 	}
+
 	var lines []string
 	var owner []int
 	if !blank {
-		lines, owner = transcript(*m, w, th)
+		lines, owner = transcript(*m, w, phase, th)
 	}
 	if m.Notice != "" {
-		lines = append(lines, "", th.Red+clip(m.Notice, w-4)+reset)
+		col := th.Ok
+		if m.NoticeErr {
+			col = th.Red
+		}
+		lines = append(lines, "", "  "+col+"● "+clip(m.Notice, max(1, w-6))+reset)
 		owner = append(owner, -1, -1)
 	}
+
 	start := 0
 	var frame []string
 	var frameItem []int
 
-	// RowItem maps a screen row back to the item it draws, so a click
-	// knows what it hit. Owner does the same over the whole transcript,
-	// which is what a scroll position indexes.
 	m.Owner = owner
+	m.TotalRows = len(lines)
+	m.ViewRows = transRows
 	m.RowItem = make([]int, h)
 	for i := range m.RowItem {
 		m.RowItem[i] = -1
 	}
+
 	if blank {
-		above := max(0, (h-len(box)-2-len(lines))/2)
+		hero := heroBlock(*m, w, th)
+		contentH := len(hero) + len(lines) + len(dockLines) + len(box)
+		above := max(0, (h-2-contentH)/2)
 		for i := 0; i < above; i++ {
 			frame = append(frame, "")
 			frameItem = append(frameItem, -1)
 		}
-		frame = append(frame, lines...)
-		frameItem = append(frameItem, owner...)
+		for _, hl := range hero {
+			frame = append(frame, hl)
+			frameItem = append(frameItem, -1)
+		}
+		for i, nl := range lines {
+			frame = append(frame, nl)
+			frameItem = append(frameItem, owner[i])
+		}
 	} else {
+		for _, hl := range headerLines {
+			frame = append(frame, hl)
+			frameItem = append(frameItem, -1)
+		}
+		maxStart := max(0, len(lines)-transRows)
 		start = m.Scroll
 		switch {
 		case m.Follow:
-			start = len(lines) - transRows
-		case m.Anchor != 0 || m.AnchorIdx >= 0:
-			first := -1
-			if m.Anchor != 0 {
-				first = firstSeq(owner, m.Items, m.Anchor)
-			}
-			if first < 0 {
-				first = firstRow(owner, m.AnchorIdx)
-			}
-			if first >= 0 {
+			start = maxStart
+		case m.AnchorIdx >= 0:
+			if first := firstRow(owner, m.AnchorIdx); first >= 0 {
 				start = first + m.AnchorOff
 			}
 		}
-		if start > len(lines)-transRows && !m.Follow {
-			start = len(lines) - transRows
-		}
-		if start < 0 {
-			start = 0
-		}
+		start = clamp(start, 0, maxStart)
 		m.Scroll = start
-		for i := start; i < start+transRows; i++ {
+
+		for rowIdx := 0; rowIdx < transRows; rowIdx++ {
+			i := start + rowIdx
+			var row string
+			var own = -1
 			if i < len(lines) {
-				frame = append(frame, lines[i])
-				frameItem = append(frameItem, owner[i])
-				continue
+				row = lines[i]
+				own = owner[i]
 			}
-			frame = append(frame, "")
-			frameItem = append(frameItem, -1)
+			frame = append(frame, row)
+			frameItem = append(frameItem, own)
 		}
 	}
+
 	for i := range frame {
-		if i < len(frameItem) {
+		if i < len(frameItem) && i < len(m.RowItem) {
 			m.RowItem[i] = frameItem[i]
 		}
 	}
+
+	m.DockTop = len(frame) + 1
+	m.DockRows = len(dockLines)
+	frame = append(frame, dockLines...)
+
+	// If scrolled away from the bottom, show a subtle jump-to-bottom indicator
+	// right on the composer top border.
+	if !blank && !m.Follow && len(lines) > transRows && start < len(lines)-transRows {
+		below := len(lines) - transRows - start
+		box = patchScrollBadge(box, below, w, left, th)
+	}
+
 	m.BoxTop = len(frame) + 1
 	frame = append(frame, box...)
 	for blank && len(frame) < h-2 {
 		frame = append(frame, "")
 	}
 	m.BoxRows, m.CursorRow, m.CursorCol = len(box), crow, ccol
-	// The key hints sit above the last row, which stays blank.
-	frame = append(frame, footer(*m, w), "")
-	// Every row is placed absolutely, so a frame never scrolls the screen.
+
+	// Key hints and context indicator sit on the penultimate row.
+	frame = append(frame, footer(*m, w, th), "")
+
+	// Overlay inline / slash autocomplete directly above the composer box
+	// without shifting the composer position.
+	popTop := -1
+	if over == nil && slash != nil && len(slash.Items) > 0 && m.BoxTop > 2 {
+		maxPop := max(1, m.BoxTop-2)
+		pop := renderSlashPopup(*slash, w, left, maxPop, th)
+		popStart := m.BoxTop - 1 - len(pop)
+		popTop = popStart
+		for i, pl := range pop {
+			idx := popStart + i
+			if idx >= 0 && idx < len(frame) {
+				frame[idx] = pl
+			}
+		}
+	}
+
+	// Render entire frame atomically into one buffer.
+	var buf bytes.Buffer
+	buf.Grow(w * h * 2)
+	buf.WriteString("\x1b[?2026h\x1b[?25l")
 	for i := 0; i < h; i++ {
 		var s string
 		if i < len(frame) {
 			s = frame[i]
 		}
-		fmt.Fprintf(out, "\x1b[%d;1H", i+1)
-		writeLine(out, s, w, th.Page)
+		fmt.Fprintf(&buf, "\x1b[%d;1H", i+1)
+		if over != nil {
+			scrim := backdropScrim(s, w, th, over.LivePreview)
+			if over.LivePreview {
+				writeLine(&buf, scrim, w, th.Page)
+			} else {
+				buf.WriteString(scrim)
+			}
+		} else {
+			writeLine(&buf, s, w, th.Page)
+		}
 	}
-	// The cursor is the terminal's own, so a selection does not copy it.
-	if m.BoxRows > 0 {
-		y := clamp(m.BoxTop+m.CursorRow, 1, h)
-		fmt.Fprintf(out, "\x1b[%d;%dH\x1b[?25h", y, left+5+m.CursorCol)
+
+	// Paint scrollbar in the rightmost margin column without clipping card ANSI.
+	if over == nil && !blank && len(lines) > transRows {
+		thumbTop, thumbBot := scrollThumb(start, transRows, len(lines))
+		barBase := len(headerLines)
+		for rowIdx := 0; rowIdx < transRows; rowIdx++ {
+			frameRow := barBase + rowIdx
+			if popTop >= 0 && frameRow >= popTop {
+				continue
+			}
+			barChar := th.Muted + "│" + reset
+			if rowIdx >= thumbTop && rowIdx < thumbBot {
+				barChar = th.Edge + "┃" + reset
+			}
+			fmt.Fprintf(&buf, "\x1b[%d;%dH%s%s", frameRow+1, w, th.Page, barChar)
+		}
+	}
+
+	if over != nil {
+		ovBox, top, ovLeft := buildOverlay(*over, w, h, th)
+		bw := 0
+		if len(ovBox) > 0 {
+			bw = utf8.RuneCountInString(strip(ovBox[0]))
+		}
+		const shadowBG = "\x1b[48;2;2;2;4m"
+		for i, line := range ovBox {
+			row := top + i + 1
+			if row < 1 || row > h {
+				continue
+			}
+			fmt.Fprintf(&buf, "\x1b[%d;%dH%s", row, ovLeft+1, line)
+			// Right drop shadow (2 columns wide, starting on the second modal row).
+			if i >= 1 && bw > 0 && ovLeft+bw+1 <= w {
+				sw := min(2, w-(ovLeft+bw))
+				fmt.Fprintf(&buf, "\x1b[%d;%dH%s%s%s", row, ovLeft+bw+1, shadowBG, strings.Repeat(" ", sw), reset)
+			}
+		}
+		// Bottom drop shadow (1 row high, offset by 2 columns).
+		botRow := top + len(ovBox) + 1
+		if bw > 0 && botRow >= 1 && botRow <= h && ovLeft+3 <= w {
+			sw := min(bw, w-(ovLeft+2))
+			fmt.Fprintf(&buf, "\x1b[%d;%dH%s%s%s", botRow, ovLeft+3, shadowBG, strings.Repeat(" ", sw), reset)
+		}
+		buf.WriteString("\x1b[?25l\x1b[?2026l")
+		_, _ = out.Write(buf.Bytes())
 		return start
 	}
-	io.WriteString(out, "\x1b[?25l")
+
+	// Place the terminal's own cursor inside the composer field.
+	if m.BoxRows > 0 {
+		y := clamp(m.BoxTop+m.CursorRow, 1, h)
+		x := clamp(left+5+m.CursorCol, 1, w)
+		fmt.Fprintf(&buf, "\x1b[%d;%dH\x1b[?25h\x1b[?2026l", y, x)
+		_, _ = out.Write(buf.Bytes())
+		return start
+	}
+	buf.WriteString("\x1b[?25l\x1b[?2026l")
+	_, _ = out.Write(buf.Bytes())
 	return start
 }
 
-// footer is the project path and the keys, on the last row of the frame.
-func footer(m Model, w int) string {
-	tail := shortProject(m.Project, w/4)
-	right := "shift+tab plan   ctrl+s sessions   ctrl+x commands"
-	gap := w - utf8.RuneCountInString(strip(tail)) - len(right) - 2
-	if gap < 1 {
-		gap = 1
+// heroBlock draws the centered Quecto { } squircle emblem (or a custom ASCII
+// banner from ~/.quecto-harness/tui-banner.txt), wordmark badge and metadata.
+func heroBlock(m Model, w int, th Theme) []string {
+	var styled []string
+	custom := len(m.Banner) > 0
+	if custom {
+		styled = styleBanner(m.Banner, th)
+	} else {
+		styled = renderQuectoLogo(th)
 	}
-	return dim + " " + tail + strings.Repeat(" ", gap) + right + " " + reset
+	var out []string
+	for _, row := range styled {
+		rw := utf8.RuneCountInString(strip(row))
+		pad := max(0, (w-rw)/2)
+		out = append(out, strings.Repeat(" ", pad)+row)
+	}
+	if !custom {
+		mark := bold + th.Text + "Q U E C T O" + reset + "  " + th.BgSelect + th.Accent + " HARNESS " + reset
+		mw := utf8.RuneCountInString(strip(mark))
+		out = append(out, "", strings.Repeat(" ", max(0, (w-mw)/2))+mark)
+	}
+	// Compact telemetry line under the emblem.
+	var parts []string
+	if m.Agent != "" {
+		parts = append(parts, th.Accent+m.Agent+reset)
+	}
+	if m.Model != "" {
+		parts = append(parts, th.Text+m.Model+reset)
+	}
+	if m.Version != "" {
+		parts = append(parts, th.Subtle+"v"+m.Version+reset)
+	}
+	if len(parts) > 0 {
+		sub := strings.Join(parts, th.Muted+" · "+reset)
+		sw := utf8.RuneCountInString(strip(sub))
+		pad := max(0, (w-sw)/2)
+		out = append(out, "", strings.Repeat(" ", pad)+sub, "")
+	} else {
+		out = append(out, "")
+	}
+	return out
 }
 
-// empty reports a conversation with nothing to show. A notice floats over the
-// input without ending the empty layout.
+// headerBar is the compact 2-row top bar shown during an active session.
+func headerBar(m Model, w int, th Theme) []string {
+	title := m.Title
+	if title == "" {
+		title = "New session"
+	}
+	left := "  " + th.Edge + "◆ " + reset + bold + th.Text + clip(title, max(12, w/2)) + reset
+	if m.SessionCount > 1 {
+		left += th.Subtle + fmt.Sprintf("  (%d)", m.SessionCount) + reset
+	}
+
+	var pills []string
+	if !m.Connection {
+		pills = append(pills, th.Red+bold+"OFFLINE"+reset)
+	}
+	if m.Branch != "" {
+		br := th.Teal + m.Branch + reset
+		if m.Dirty {
+			br += th.Warn + "*" + reset
+		}
+		pills = append(pills, br)
+	}
+	if ctxBadge := contextPill(m, th, false); ctxBadge != "" {
+		pills = append(pills, ctxBadge)
+	}
+	if m.MCPCount > 0 {
+		dot := th.Subtle + "○"
+		if m.MCPRunning > 0 {
+			dot = th.Ok + "●"
+		}
+		pills = append(pills, dot+reset+" "+th.Subtle+fmt.Sprintf("%d MCP", m.MCPCount)+reset)
+	}
+	if m.Permissions != "" {
+		pCol := th.Subtle
+		pLbl := m.Permissions
+		switch m.Permissions {
+		case "full":
+			pCol = th.Red + bold
+			pLbl = "FULL AUTO"
+		case "allowlist":
+			pCol = th.Teal
+			pLbl = "allowlist"
+		}
+		pills = append(pills, pCol+pLbl+reset)
+	}
+
+	right := strings.Join(pills, th.Muted+" · "+reset) + "  "
+	lw := utf8.RuneCountInString(strip(left))
+	rw := utf8.RuneCountInString(strip(right))
+	gap := max(1, w-lw-rw)
+	top := left + strings.Repeat(" ", gap) + right
+	rule := "  " + th.Muted + strings.Repeat("─", max(1, w-4)) + reset
+	return []string{top, rule}
+}
+
+// statusStrip draws a compact 1-row bar above the composer when there are
+// active todos or queued steer messages.
+func statusStrip(m Model, w, left int, th Theme) string {
+	var parts []string
+	if len(m.Todos) > 0 {
+		done := 0
+		active := ""
+		for _, td := range m.Todos {
+			if td.Status == "done" || td.Status == "completed" {
+				done++
+			} else if active == "" && td.Status == "in_progress" {
+				active = td.Text
+			}
+		}
+		if active == "" {
+			for _, td := range m.Todos {
+				if td.Status != "done" && td.Status != "completed" {
+					active = td.Text
+					break
+				}
+			}
+		}
+		seg := th.Accent + fmt.Sprintf("▸ [%d/%d]", done, len(m.Todos)) + reset
+		if active != "" {
+			seg += " " + th.Text + clip(active, max(12, w/2)) + reset
+		}
+		parts = append(parts, seg)
+	}
+	if len(m.Steers) > 0 {
+		parts = append(parts, th.Warn+fmt.Sprintf("↳ %d queued: ", len(m.Steers))+reset+th.Subtle+clip(m.Steers[0].Text, max(12, w/3))+reset)
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return strings.Repeat(" ", left) + strings.Join(parts, th.Muted+"  │  "+reset)
+}
+
+// contextPill formats the context window meter. When n_ctx is known it draws a
+// mini progress bar with percentage; when unknown it reports the measured fill
+// honestly without guessing a limit.
+func contextPill(m Model, th Theme, withBar bool) string {
+	if m.NCtx > 0 {
+		pct := clamp((m.Fill*100)/m.NCtx, 0, 100)
+		col := th.Teal
+		if pct >= 85 {
+			col = th.Red
+		} else if pct >= 60 {
+			col = th.Warn
+		}
+		label := fmt.Sprintf("%s (%d%%)", fmtTokens(m.Fill), pct)
+		if !withBar {
+			return col + label + reset
+		}
+		const cells = 8
+		filled := clamp((pct*cells+50)/100, 0, cells)
+		if m.Fill > 0 && filled == 0 {
+			filled = 1
+		}
+		bar := col + strings.Repeat("█", filled) + th.Muted + strings.Repeat("░", cells-filled) + reset
+		return bar + " " + col + label + reset
+	}
+	if m.Fill > 0 {
+		return th.Subtle + fmtTokens(m.Fill) + " tok" + reset
+	}
+	return ""
+}
+
+// footer is the project path, live context meter and shortcuts on the bottom row.
+func footer(m Model, w int, th Theme) string {
+	tail := shortProject(m.Project, max(12, w/3))
+	if m.Branch != "" {
+		tail += ":" + m.Branch
+		if m.Dirty {
+			tail += "*"
+		}
+	}
+	left := " " + th.Subtle + tail + reset
+	if empty(m) && m.MCPCount > 0 {
+		dot := th.Subtle + "○"
+		if m.MCPRunning > 0 {
+			dot = th.Ok + "●"
+		}
+		left += "  " + dot + reset + " " + th.Subtle + fmt.Sprintf("%d MCP", m.MCPCount) + reset
+	}
+
+	var rightParts []string
+	if ctx := contextPill(m, th, true); ctx != "" {
+		rightParts = append(rightParts, ctx)
+	}
+	if w >= 86 {
+		rightParts = append(rightParts,
+			th.Text+"shift+tab"+reset+th.Subtle+" mode"+reset,
+			th.Text+"ctrl+s"+reset+th.Subtle+" sessions"+reset,
+			th.Text+"ctrl+p"+reset+th.Subtle+" commands"+reset,
+		)
+	} else {
+		rightParts = append(rightParts,
+			th.Text+"ctrl+s"+reset+th.Subtle+" sessions"+reset,
+			th.Text+"ctrl+p"+reset+th.Subtle+" commands"+reset,
+		)
+	}
+	right := strings.Join(rightParts, "  ") + " "
+	lw := utf8.RuneCountInString(strip(left))
+	rw := utf8.RuneCountInString(strip(right))
+	gap := max(1, w-lw-rw)
+	return left + strings.Repeat(" ", gap) + right
+}
+
+// empty reports a conversation with nothing to show.
 func empty(m Model) bool {
 	return len(m.Items) == 0 && m.Perm == nil && m.Question == nil
 }
 
-// span paints a block on a background, over the whole frame width. The block
-// owns the left margin so the colour reaches the screen edge.
+// indentCard adds a solid left accent bar and vertical padding inside a card
+// using the card's own background so no page-coloured stripes break through.
+func indentCard(lines []string, bg, barColor string) []string {
+	out := make([]string, 0, len(lines)+2)
+	out = append(out, barColor+"┃"+fgReset)
+	for _, l := range lines {
+		out = append(out, barColor+"┃"+fgReset+"  "+l)
+	}
+	out = append(out, barColor+"┃"+fgReset)
+	return out
+}
+
+// span paints a block on a background, over the whole frame width.
 func span(lines []string, bg string, w, left, right int, page string) []string {
 	if bg == "" || len(lines) == 0 {
 		return lines
 	}
+	inner := max(1, w-left-right)
 	out := make([]string, len(lines))
 	for i, l := range lines {
-		if utf8.RuneCountInString(strip(l)) > w-left-right {
-			l = clip(l, w-left-right)
+		if utf8.RuneCountInString(strip(l)) > inner {
+			l = clip(l, inner)
 		}
-		// A reset inside a line would drop the colour for the rest of
-		// it, so the background is put back after each one.
-		if bg != "" {
-			l = strings.ReplaceAll(l, reset, reset+bg)
-		}
-		pad := max(0, w-left-right-utf8.RuneCountInString(strip(l)))
+		l = strings.ReplaceAll(l, reset, reset+bg)
+		pad := max(0, inner-utf8.RuneCountInString(strip(l)))
 		out[i] = page + strings.Repeat(" ", left) + bg + l + strings.Repeat(" ", pad) + reset + page + strings.Repeat(" ", right) + reset
 	}
+	return out
+}
+
+func scrollThumb(start, view, total int) (int, int) {
+	if total <= view || view <= 0 {
+		return 0, 0
+	}
+	size := max(1, (view*view)/total)
+	maxStart := total - view
+	top := 0
+	if maxStart > 0 {
+		top = (start * (view - size)) / maxStart
+	}
+	return top, top + size
+}
+
+func patchScrollBadge(box []string, below, w, left int, th Theme) []string {
+	if len(box) == 0 {
+		return box
+	}
+	badge := fmt.Sprintf(" ↓ %d lines · End ", below)
+	out := append([]string(nil), box...)
+	margin := strings.Repeat(" ", left)
+	gap := reset + th.Page + strings.Repeat(" ", left)
+	dashes := max(1, w-2*left-utf8.RuneCountInString(badge))
+	out[0] = th.Page + margin + th.Warn + strings.Repeat("─", dashes) + bold + badge + boldOff + reset + gap
 	return out
 }
 
@@ -254,25 +544,12 @@ func firstRow(owner []int, id int) int {
 	return -1
 }
 
-// firstSeq is the first row of the item with that seq. Seq survives the item
-// being moved, which an index does not.
-func firstSeq(owner []int, items []Item, seq int64) int {
-	for i, o := range owner {
-		if o >= 0 && o < len(items) && items[o].Seq == seq {
-			return i
-		}
-	}
-	return -1
-}
-
-// indent pushes every line of a block right by n page-coloured columns.
-func indent(lines []string, n int, page string) []string {
+// indent pushes every line of a block right by n coloured columns.
+func indent(lines []string, n int, bg string) []string {
 	if n <= 0 {
 		return lines
 	}
-	// The page colour is put back after the reset, so content that
-	// starts with an escape still sits on the page.
-	pad := page + strings.Repeat(" ", n) + reset + page
+	pad := bg + strings.Repeat(" ", n) + reset + bg
 	out := make([]string, len(lines))
 	for i, l := range lines {
 		out[i] = pad + l
@@ -285,25 +562,20 @@ func writeLine(out io.Writer, s string, w int, page string) {
 	if utf8.RuneCountInString(strip(s)) > w {
 		s = clip(s, w)
 	}
-	// Leading spaces are written plain, so the row opens on the page.
 	io.WriteString(out, page)
-	// A reset inside a row would drop the colour for the rest of it, so
-	// the page is put back after each one.
 	if strings.Contains(s, reset) {
 		s = strings.ReplaceAll(s, reset, reset+page)
 	}
 	io.WriteString(out, s)
-	// The rest of the row takes the page colour, so a block never floats
-	// on whatever background the terminal happens to use.
 	if pad := w - utf8.RuneCountInString(strip(s)); pad > 0 {
 		io.WriteString(out, page+strings.Repeat(" ", pad)+reset)
 	}
 }
 
-// transcript builds the scrollable rows and the item each belongs to, with
-// any waiting card after them. A row without an item carries -1.
-func transcript(m Model, w int, th Theme) ([]string, []int) {
-	inner := max(1, w-5)
+// transcript builds the scrollable rows and the item each belongs to.
+// Waiting permission/question cards live in the bottom dock, not here.
+func transcript(m Model, w int, phase int, th Theme) ([]string, []int) {
+	inner := max(1, w-7)
 	var lines []string
 	var owner []int
 	add := func(text []string, of int) {
@@ -328,12 +600,10 @@ func transcript(m Model, w int, th Theme) ([]string, []int) {
 		}
 		wItem := inner
 		if bg == "" {
-			wItem = max(1, w-4)
+			wItem = max(1, w-5)
 		}
-		body := itemLines(it, wItem, th)
+		body := itemLines(it, wItem, phase, th)
 		if bg != "" {
-			// A card keeps blank rows and side insets inside its colour,
-			// so the text never touches the block edge.
 			body = indent(append([]string{""}, append(body, "")...), 1, bg)
 			add(span(body, bg, w, boxLeft, boxLeft, th.Page), i)
 			gap()
@@ -345,23 +615,19 @@ func transcript(m Model, w int, th Theme) ([]string, []int) {
 	if len(lines) == 0 {
 		gap()
 	}
-	for _, block := range dockBlocks(m, max(1, w-2*boxLeft-3), th) {
-		block = indent(append([]string{""}, append(block, "")...), boxLeft+2, th.Page)
-		add(span(block, th.BgCard, w, boxLeft, boxLeft, th.Page), -1)
-	}
 	return lines, owner
 }
 
-func itemLines(it Item, w int, th Theme) []string {
+func itemLines(it Item, w int, phase int, th Theme) []string {
 	var out []string
 	switch it.Kind {
 	case itemUser:
 		who := ""
 		if it.Agent != "" {
-			who = dim + " (" + it.Agent + ")" + reset
+			who = th.Subtle + " (" + it.Agent + ")" + reset
 		}
 		if it.Steer {
-			who += dim + " steered" + reset
+			who += th.Warn + " steered" + reset
 		}
 		body := wrap(it.Text, w-4)
 		if len(body) == 0 {
@@ -369,97 +635,123 @@ func itemLines(it Item, w int, th Theme) []string {
 		}
 		for k, l := range body {
 			if k == 0 {
-				out = append(out, th.Teal+"┃"+reset+" "+bold+l+reset+who)
+				out = append(out, th.Edge+"┃"+reset+" "+bold+th.Text+l+reset+who)
 				continue
 			}
-			out = append(out, th.Teal+"┃"+reset+"  "+l)
+			out = append(out, th.Edge+"┃"+reset+" "+th.Text+l+reset)
 		}
 	case itemAssistant:
-		for _, l := range wrap(it.Text, w-2) {
-			out = append(out, "  "+l)
-		}
+		out = append(out, renderMarkdown(it.Text, w, th)...)
 	case itemReasoning:
-		full := wrap(it.Text, w-4)
+		full := wrap(it.Text, max(8, w-5))
 		if it.Expanded {
-			for k, l := range full {
-				mark := "    "
-				if k == 0 {
-					mark = "… "
-				}
-				out = append(out, dim+mark+reset+dim+l+reset)
+			out = append(out, th.Subtle+"▾ Thought"+reset+th.Muted+fmt.Sprintf(" · %d lines (click to fold)", len(full))+reset)
+			for _, l := range full {
+				out = append(out, th.Muted+"  │ "+reset+th.Subtle+l+reset)
 			}
 			break
 		}
-		out = append(out, dim+"… "+reset+dim+clip(firstLine(it.Text), w-3)+reset)
+		preview := clip(oneLine(it.Text), max(10, w-22))
+		meta := ""
 		if len(full) > 1 {
-			out = append(out, dim+fmt.Sprintf("    … %d more lines", len(full)-1)+reset)
+			meta = th.Muted + fmt.Sprintf(" (%d lines)", len(full)) + reset
 		}
+		out = append(out, th.Subtle+"▸ Thought"+reset+meta+th.Muted+" · "+preview+reset)
 	case itemTool:
-		mark := th.Warn + "●" + reset
+		icon := th.Ok + "✓" + reset
 		state := ""
 		if it.Running {
-			state = dim + " running" + reset
+			spin := spinnerFrames[phase%len(spinnerFrames)]
+			icon = th.Warn + spin + reset
+			state = th.Warn + " running" + reset
+		} else if it.Exit != nil && *it.Exit != 0 {
+			icon = th.Red + "✗" + reset
 		}
-		out = append(out, mark+" "+bold+clip(it.Name, w-4)+reset+dim+" "+clip(oneLine(it.Args), max(1, w/3))+reset+state)
+		label, summary, detail := formatToolCall(it.Name, it.Args)
+		head := icon + " " + bold + th.Accent + clip(label, max(6, w/3)) + reset
+		if summary != "" {
+			head += " " + th.Text + clip(summary, max(8, w-utf8.RuneCountInString(label)-16)) + reset
+		}
+		if detail != "" {
+			head += " " + th.Subtle + clip(detail, max(6, w/4)) + reset
+		}
+		head += state
+		out = append(out, head)
 		if it.Output != "" {
 			body := lines(it.Output)
 			show := len(body)
 			if !it.Expanded && show > 8 {
 				show = 8
 			}
+			diffMode := isDiffTool(it.Name)
 			for _, l := range body[:show] {
-				out = append(out, dim+"  │ "+reset+clip(expand(l), w-4))
+				if diffMode {
+					out = append(out, th.Muted+"  │ "+reset+styleDiffLine(l, max(4, w-5), th))
+				} else {
+					out = append(out, th.Muted+"  │ "+reset+th.Text+clip(expand(l), max(4, w-5))+reset)
+				}
 			}
 			if show < len(body) {
-				out = append(out, dim+"  │ "+reset+fmt.Sprintf("… %d more lines", len(body)-show)+reset)
+				out = append(out, th.Muted+"  │ "+reset+th.Subtle+fmt.Sprintf("… %d more lines (click to expand)", len(body)-show)+reset)
 			}
 		}
 		if it.Exit != nil && *it.Exit != 0 {
 			out = append(out, th.Red+"  │ exit "+fmt.Sprint(*it.Exit)+reset)
 		}
 		if it.Truncated {
-			out = append(out, dim+"  │ output cut"+reset)
+			out = append(out, th.Subtle+"  │ output truncated"+reset)
 		}
 	case itemPermission:
-		out = append(out, th.Warn+"⚿ "+clip(it.Name+" "+it.Text, w-2)+reset+dim+" "+it.Outcome+reset)
+		col := th.Ok
+		if it.Outcome == "deny" || it.Outcome == "denied" {
+			col = th.Red
+		}
+		out = append(out, th.Warn+"⚿ "+clip(it.Name+" "+it.Text, max(8, w-12))+reset+" "+col+it.Outcome+reset)
 	case itemCompaction:
-		out = append(out, dim+"─── "+clip(it.Text, w-5)+" ───"+reset)
+		out = append(out, th.Muted+"─── "+th.Subtle+clip(it.Text, max(8, w-8))+th.Muted+" ───"+reset)
 	case itemStatus:
-		out = append(out, dim+clip(it.Text, w-2)+reset)
+		out = append(out, th.Subtle+clip(it.Text, max(8, w-2))+reset)
 	case itemProc:
-		out = append(out, th.Accent+"▸ shell "+clip(it.ID, 10)+reset+dim+" "+it.Text+reset)
+		icon := th.Ok + "▸" + reset
+		if it.Running {
+			icon = th.Warn + spinnerFrames[phase%len(spinnerFrames)] + reset
+		}
+		out = append(out, icon+" "+th.Accent+"shell "+clip(it.ID, 10)+reset+th.Subtle+" "+it.Text+reset)
 		body := lines(it.Output)
 		show := len(body)
 		if !it.Expanded && show > 6 {
 			show = 6
 		}
 		for _, l := range body[:show] {
-			out = append(out, dim+"  │ "+clip(expand(l), w-4)+reset)
+			out = append(out, th.Muted+"  │ "+reset+th.Subtle+clip(expand(l), max(4, w-5))+reset)
 		}
 		if show < len(body) {
-			out = append(out, dim+fmt.Sprintf("  │ … %d more lines", len(body)-show)+reset)
+			out = append(out, th.Muted+"  │ "+reset+th.Subtle+fmt.Sprintf("… %d more lines", len(body)-show)+reset)
 		}
 	}
 	return out
 }
 
-// dockBlocks is the waiting question and permission as separate blocks.
+// dockBlocks builds the pinned permission and question cards displayed above
+// the composer.
 func dockBlocks(m Model, w int, th Theme) [][]string {
 	var blocks [][]string
 	if m.Question != nil {
 		var b []string
 		b = append(b, bold+th.Warn+"⚿ Question"+reset)
-		for _, l := range wrap(m.Question.Ask, w-2) {
-			b = append(b, "  "+l)
+		if m.Question.Ask != "" {
+			for _, l := range wrap(m.Question.Ask, max(8, w-2)) {
+				b = append(b, th.Text+l+reset)
+			}
 		}
 		for i, o := range m.Question.Option {
-			mark := "  "
 			if i == clamp(m.QIdx, 0, len(m.Question.Option)-1) {
-				mark = th.Warn + "▌ " + reset
+				b = append(b, th.Warn+"▌ "+reset+bold+th.Text+fmt.Sprintf("%d) %s", i+1, o)+reset)
+			} else {
+				b = append(b, "  "+th.Subtle+fmt.Sprintf("%d) %s", i+1, o)+reset)
 			}
-			b = append(b, fmt.Sprintf("%s%d) %s", mark, i+1, o))
 		}
-		b = append(b, dim+"  ↑↓ pick · Enter answers, or type your own"+reset)
+		b = append(b, th.Subtle+"↑↓ pick · Enter answers, or type below"+reset)
 		blocks = append(blocks, b)
 	}
 	if m.Perm != nil {
@@ -468,69 +760,84 @@ func dockBlocks(m Model, w int, th Theme) [][]string {
 		if m.Perm.Agent != "" {
 			who = m.Perm.Agent + " wants"
 		}
-		b = append(b, bold+th.Warn+"⚿ "+clip(who+" to run", w)+reset)
+		b = append(b, bold+th.Warn+"⚿ "+clip(who+" to run", w)+reset+th.Subtle+"  ("+m.Perm.Tool+")"+reset)
 		if m.Perm.Description != "" {
-			b = append(b, dim+"  "+clip(m.Perm.Description, w-2)+reset)
+			b = append(b, th.Subtle+clip(m.Perm.Description, w)+reset)
 		}
-		for _, l := range wrap(m.Perm.Command, w-2) {
-			b = append(b, "  "+l)
+		for _, l := range wrap(m.Perm.Command, max(8, w-2)) {
+			b = append(b, bold+th.Text+l+reset)
 		}
-		acts := []string{"once"}
+		acts := []struct {
+			name string
+			key  string
+		}{{"once", "y"}}
 		if m.Perm.Tool == "bash" || strings.HasPrefix(m.Perm.Tool, "mcp__") {
-			acts = append(acts, "always")
+			acts = append(acts, struct{ name, key string }{"always", "a"})
 		}
-		acts = append(acts, "deny")
+		acts = append(acts, struct{ name, key string }{"deny", "d"})
 		sel := clamp(m.PermIdx, 0, len(acts)-1)
+		var choices []string
 		for i, a := range acts {
-			mark := "  "
 			if i == sel {
-				mark = th.Warn + "▌ " + reset
+				choices = append(choices, th.BgSelect+th.Warn+"▌ "+bold+th.Text+a.name+reset+th.BgSelect+th.Subtle+" ["+a.key+"] "+reset)
+			} else {
+				choices = append(choices, "  "+th.Subtle+a.name+" ["+a.key+"]"+reset)
 			}
-			b = append(b, mark+a)
 		}
-		b = append(b, dim+"  ↑↓ pick · Enter answers"+reset)
+		b = append(b, strings.Join(choices, "  "))
+		b = append(b, th.Subtle+"←→ pick · Enter answers · ↑↓/wheel scroll transcript freely"+reset)
 		blocks = append(blocks, b)
 	}
 	return blocks
 }
 
-// inputBox is the input zone: a highlighted block whose field grows with the
-// text, what the session runs with underneath. It paints its own side margins
-// so a card background reaches both edges.
+// inputBox keeps compatibility with callers that place the cursor at the end.
 func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, card bool, left int) ([]string, int, int) {
-	// The field always paints its own background, so the terminal colour
-	// never shows through the box.
-	bg := th.Page
-	if card {
-		bg = th.BgCard
+	return inputBoxAt(m, w, editing, input, utf8.RuneCountInString(input), phase, th, card, left)
+}
+
+// inputBoxAt draws the composer with accurate wrapped cursor coordinates for
+// any rune cursor offset inside input.
+func inputBoxAt(m Model, w int, editing bool, input string, cursor int, phase int, th Theme, card bool, left int) ([]string, int, int) {
+	bg := th.BgCard
+	if !card {
+		bg = th.BgUser
 	}
 	margin := strings.Repeat(" ", left)
 	gap := reset + th.Page + strings.Repeat(" ", left)
 	inner := max(1, w-2*left-5)
-	empty := input == ""
-	text := input
-	if empty {
-		text = placeholder
+
+	isEmpty := input == ""
+	var rows []string
+	var row, col int
+	if isEmpty {
+		rows = wrap(placeholder, inner)
+		if len(rows) == 0 {
+			rows = []string{""}
+		}
+		row = 1
+		col = 0
+	} else {
+		rows, row, col = wrapWithCursor(input, cursor, inner)
 	}
-	rows := wrap(text, inner)
-	if len(rows) == 0 {
-		rows = []string{""}
-	}
+
 	clipped := false
 	if len(rows) > 16 {
-		rows = rows[len(rows)-16:]
+		drop := len(rows) - 16
+		rows = rows[drop:]
+		row = max(1, row-drop)
 		clipped = true
 	}
+
 	line := func(s string, i int) string {
 		if utf8.RuneCountInString(strip(s)) > inner {
 			s = clip(s, inner)
 		}
-		if bg != "" {
-			s = strings.ReplaceAll(s, reset, reset+bg)
-		}
+		s = strings.ReplaceAll(s, reset, reset+bg)
 		pad := max(0, inner-utf8.RuneCountInString(strip(s)))
 		return th.Page + margin + bg + toneFor(m, phase, i, th) + "┃" + fgReset + "   " + s + strings.Repeat(" ", pad) + " " + reset + gap
 	}
+
 	title := statusLabel(m.Status)
 	dashes := max(0, w-2*left-len(title)-2)
 	top := th.Page + margin + bg + toneFor(m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + reset + gap
@@ -539,22 +846,22 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 	for i, r := range rows {
 		if clipped && i == 0 {
 			r = "… " + r
+			if row == 1 {
+				col += 2
+			}
 		}
-		content := r
-		if empty {
-			content = dim + r + boldOff
+		content := th.Text + r + reset
+		if isEmpty {
+			content = th.Subtle + r + reset
 		}
 		out = append(out, line(content, i+1))
 	}
-	col := 0
-	if !empty {
-		col = utf8.RuneCountInString(rows[len(rows)-1])
-	}
-	row := len(rows)
 
 	mode := "EXECUTE"
+	modeCol := th.Accent
 	if m.Mode == "plan" {
 		mode = "PLAN"
+		modeCol = th.Warn
 	}
 	model := m.Model
 	if model == "" {
@@ -564,11 +871,89 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 	if preset == "" {
 		preset = "auto"
 	}
-	meta := th.Accent + mode + reset + dim + " │ " + reset + model + dim + " │ " + reset + th.Warn + preset + reset
+	meta := bold + modeCol + mode + reset + th.Muted + " │ " + reset + th.Text + model + reset + th.Muted + " │ " + reset + th.Warn + preset + reset
+	if m.AnswerNow {
+		meta += th.Muted + " │ " + reset + th.Ok + "ctrl+o answer now" + reset
+	}
 	out = append(out, line("", len(rows)+1))
 	out = append(out, line(meta, len(rows)+2))
-	out = append(out, th.Page+margin+bg+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w-2*left-2)+reset+gap)
+	out = append(out, th.Page+margin+bg+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", max(1, w-2*left))+reset+gap)
 	return out, row, col
+}
+
+// wrapWithCursor wraps multiline input and reports the 1-based row and 0-based
+// column of the rune offset cursor.
+func wrapWithCursor(input string, cursor, w int) ([]string, int, int) {
+	if w < 1 {
+		w = 1
+	}
+	runes := []rune(input)
+	cursor = clamp(cursor, 0, len(runes))
+
+	var rows []string
+	crow, ccol := 1, 0
+	found := false
+
+	pos := 0
+	paras := strings.Split(input, "\n")
+	for pi, para := range paras {
+		pr := []rune(para)
+		pLen := len(pr)
+		if pLen == 0 {
+			rows = append(rows, "")
+			if !found && cursor == pos {
+				crow, ccol, found = len(rows), 0, true
+			}
+			pos++
+			continue
+		}
+		offset := 0
+		for offset < pLen {
+			rem := pLen - offset
+			take := rem
+			nextOffset := pLen
+			if rem > w {
+				take = w
+				nextOffset = offset + w
+				// Break on last space when possible.
+				for k := offset + w; k > offset; k-- {
+					if pr[k-1] == ' ' {
+						take = k - offset
+						nextOffset = k
+						break
+					}
+				}
+			}
+			seg := string(pr[offset : offset+take])
+			rows = append(rows, strings.TrimRight(seg, " "))
+			lineStart := pos + offset
+			lineEnd := pos + nextOffset
+			if !found && cursor >= lineStart && cursor <= lineEnd {
+				// If cursor is right at a soft wrap boundary, place it on the
+				// next line unless this is the very end of the paragraph.
+				if cursor == lineEnd && nextOffset < pLen {
+					// Wait for next visual line.
+				} else {
+					crow = len(rows)
+					ccol = min(w, cursor-lineStart)
+					found = true
+				}
+			}
+			offset = nextOffset
+		}
+		pos += pLen
+		if pi < len(paras)-1 {
+			pos++ // newline rune
+		}
+	}
+	if len(rows) == 0 {
+		rows = []string{""}
+	}
+	if !found {
+		crow = len(rows)
+		ccol = utf8.RuneCountInString(rows[len(rows)-1])
+	}
+	return rows, crow, ccol
 }
 
 // statusLabel is what the input corner names the turn is doing.
@@ -590,33 +975,30 @@ func statusLabel(status string) string {
 	return "QUECTO"
 }
 
-// toneFor is the box colour for one row. Thinking and coding run a colour wave
-// down the frame, writing runs it slower, and waiting pulses flat.
+// toneFor is the box border colour for one row. Active turns run a gentle
+// colour wave; waiting stays calm and steady in the warn tone without blinking.
 func toneFor(m Model, phase, row int, th Theme) string {
 	switch m.Status {
 	case "thinking", "running":
-		return wave(phase+row, th)
-	case "streaming":
-		return wave(phase/3+row, th)
-	case "loading", "compacting":
 		return wave(phase/2+row, th)
+	case "streaming":
+		return wave(phase/4+row, th)
+	case "loading", "compacting":
+		return wave(phase/3+row, th)
 	case "waiting":
-		if (phase/4)%2 == 0 {
-			return th.Vivid
-		}
-		return th.Edge
+		return th.Warn
 	}
 	return th.Teal
 }
 
 func wave(p int, th Theme) string {
-	const period = 14
+	const period = 16
 	x := p % period
 	if x > period/2 {
 		x = period - x
 	}
 	switch {
-	case x >= 5:
+	case x >= 6:
 		return th.Vivid
 	case x >= 3:
 		return th.Mid
@@ -624,65 +1006,11 @@ func wave(p int, th Theme) string {
 	return th.Muted
 }
 
-// command is one palette entry. The run side owns what it does.
-type command struct {
-	Category string
-	Name     string
-	run      func() bool
-}
-
-// palette is a window over a list: what was typed, the highlighted row and
-// the entries left after the filter.
-type palette struct {
-	Title  string
-	Query  string
-	Cursor int
-	Items  []command
-}
-
-// paletteFrame draws a list window against the left edge.
-func paletteFrame(p palette, w, h int, th Theme) []string {
-	bw := w - 4
-	if bw > 64 {
-		bw = 64
+func fmtTokens(n int) string {
+	if n >= 1000 {
+		return fmt.Sprintf("%.1fK", float64(n)/1000.0)
 	}
-	if bw < 20 {
-		bw = 20
-	}
-	pad := "  "
-	head := "▌ Search commands"
-	switch {
-	case p.Query != "":
-		head = "▌ " + p.Query
-	case p.Title != "":
-		head = "▌ " + p.Title
-	}
-	esc := "esc"
-	gap := bw - utf8.RuneCountInString(strip(head)) - len(esc) - len(pad)
-	if gap < 1 {
-		gap = 1
-	}
-	out := []string{"", pad + bold + head + reset + strings.Repeat(" ", gap) + dim + esc + reset, ""}
-	if len(p.Items) == 0 {
-		out = append(out, pad+"  "+dim+"No command matches"+reset)
-		return out
-	}
-	last := ""
-	for i, it := range p.Items {
-		if i >= h-len(out)-2 {
-			break
-		}
-		if it.Category != last && it.Category != "" {
-			last = it.Category
-			out = append(out, pad+"  "+dim+it.Category+reset)
-		}
-		name := " " + it.Name
-		if i == p.Cursor {
-			name = th.Edge + "▌" + reset + bold + it.Name + reset
-		}
-		out = append(out, pad+"  "+name)
-	}
-	return out
+	return fmt.Sprint(n)
 }
 
 // shortProject trims the project path to its last folders.
@@ -699,9 +1027,7 @@ func shortProject(p string, w int) string {
 	return clip(s, w)
 }
 
-// expand turns tabs into spaces on a stop of eight. A tab covers several
-// cells but counts as one rune, so a width computed on the raw text leaves
-// unpainted cells behind it.
+// expand turns tabs into spaces on a stop of eight.
 func expand(s string) string {
 	if !strings.Contains(s, "\t") {
 		return s
@@ -782,7 +1108,7 @@ func strip(s string) string {
 	in := false
 	for _, r := range s {
 		if in {
-			if r == 'm' || r == 'K' {
+			if (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') {
 				in = false
 			}
 			continue
@@ -801,13 +1127,6 @@ func firstLine(s string) string {
 		return s[:i]
 	}
 	return s
-}
-
-func dropFirst(s string) string {
-	if i := strings.IndexByte(s, '\n'); i >= 0 {
-		return s[i+1:]
-	}
-	return ""
 }
 
 func lines(s string) []string {

@@ -6,11 +6,13 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
-// key is one press. Name covers what is not a rune: enter, esc, up, down,
-// pageup, pagedown, ctrl-a and so on. paste carries a bracketed paste whole.
+// key is one press. Name covers what is not a rune: enter, newline, esc, up,
+// down, left, right, delete, home, end, pageup, pagedown, ctrl-a and so on.
+// Paste carries a bracketed paste whole.
 type key struct {
 	Name  string
 	Rune  rune
@@ -33,11 +35,83 @@ func (k key) is(name string) bool {
 	return false
 }
 
+// byteReader reads bytes with an optional timeout so a lone Escape key does
+// not hang waiting for a following CSI byte.
+type byteReader struct {
+	br     *bufio.Reader
+	ch     chan byte
+	eof    bool
+	queued []byte
+}
+
+func newLiveByteReader(r io.Reader) *byteReader {
+	ch := make(chan byte, 4096)
+	go func() {
+		buf := make([]byte, 1024)
+		for {
+			n, err := r.Read(buf)
+			for i := 0; i < n; i++ {
+				ch <- buf[i]
+			}
+			if err != nil {
+				close(ch)
+				return
+			}
+		}
+	}()
+	return &byteReader{ch: ch}
+}
+
+func (b *byteReader) ReadByte() (byte, error) {
+	if len(b.queued) > 0 {
+		v := b.queued[0]
+		b.queued = b.queued[1:]
+		return v, nil
+	}
+	if b.br != nil {
+		return b.br.ReadByte()
+	}
+	v, ok := <-b.ch
+	if !ok {
+		b.eof = true
+		return 0, io.EOF
+	}
+	return v, nil
+}
+
+func (b *byteReader) ReadByteTimeout(d time.Duration) (byte, bool) {
+	if len(b.queued) > 0 {
+		v := b.queued[0]
+		b.queued = b.queued[1:]
+		return v, true
+	}
+	if b.br != nil {
+		v, err := b.br.ReadByte()
+		return v, err == nil
+	}
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case v, ok := <-b.ch:
+		if !ok {
+			b.eof = true
+			return 0, false
+		}
+		return v, true
+	case <-t.C:
+		return 0, false
+	}
+}
+
+func (b *byteReader) pushBack(v byte) {
+	b.queued = append([]byte{v}, b.queued...)
+}
+
 // readKeys reads the terminal into key values.
 func readKeys(r io.Reader, out chan<- key) {
-	br := bufio.NewReaderSize(r, 1<<20)
+	br := newLiveByteReader(r)
 	for {
-		k, err := readKey(br)
+		k, err := readKeyFrom(br)
 		if err != nil {
 			close(out)
 			return
@@ -47,25 +121,25 @@ func readKeys(r io.Reader, out chan<- key) {
 }
 
 func readKey(r *bufio.Reader) (key, error) {
+	return readKeyFrom(&byteReader{br: r})
+}
+
+func readKeyFrom(r *byteReader) (key, error) {
 	b, err := r.ReadByte()
 	if err != nil {
 		return key{}, err
 	}
 	switch {
 	case b == 0x1b:
-		return escape(r)
-	case b == '\r' || b == '\n':
+		return escapeFrom(r)
+	case b == '\r':
 		return key{Name: "enter"}, nil
+	case b == '\n':
+		return key{Name: "newline"}, nil
+	case b == '\t':
+		return key{Name: "tab"}, nil
 	case b == 0x7f || b == 0x08:
 		return key{Name: "backspace"}, nil
-	case b == 0x03:
-		return key{Name: "ctrl-c"}, nil
-	case b == 0x0f:
-		return key{Name: "ctrl-o"}, nil
-	case b == 0x15:
-		return key{Name: "ctrl-u"}, nil
-	case b == 0x04:
-		return key{Name: "ctrl-d"}, nil
 	case b == 0x1e:
 		return key{Name: "ctrl-dot"}, nil
 	case b >= 1 && b <= 26:
@@ -86,28 +160,38 @@ func readKey(r *bufio.Reader) (key, error) {
 	return key{Rune: r0}, nil
 }
 
-// escape reads what follows ESC: an arrow or page sequence, a bracketed paste,
-// or the Escape key on its own.
-func escape(r *bufio.Reader) (key, error) {
-	next, err := r.ReadByte()
-	if err != nil {
+// escapeFrom reads what follows ESC: a CSI/SS3 sequence, Alt-Enter, Alt-b/f,
+// a bracketed paste, or a bare Escape key.
+func escapeFrom(r *byteReader) (key, error) {
+	next, ok := r.ReadByteTimeout(25 * time.Millisecond)
+	if !ok {
 		return key{Name: "esc"}, nil
 	}
+	switch next {
+	case '\r', '\n':
+		return key{Name: "newline"}, nil
+	case 'b':
+		return key{Name: "word-left"}, nil
+	case 'f':
+		return key{Name: "word-right"}, nil
+	case 0x7f, 0x08:
+		return key{Name: "ctrl-w"}, nil
+	}
 	if next != '[' && next != 'O' {
-		r.UnreadByte()
+		r.pushBack(next)
 		return key{Name: "esc"}, nil
 	}
 	var seq []byte
 	for {
-		b, err := r.ReadByte()
-		if err != nil {
+		b, ok := r.ReadByteTimeout(25 * time.Millisecond)
+		if !ok {
 			return key{Name: "esc"}, nil
 		}
 		seq = append(seq, b)
 		if (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') || b == '~' {
 			break
 		}
-		if len(seq) > 16 {
+		if len(seq) > 20 {
 			break
 		}
 	}
@@ -124,6 +208,8 @@ func escape(r *bufio.Reader) (key, error) {
 				return key{Name: "ctrl-dot"}, nil
 			case code == 9 && mods == 2:
 				return key{Name: "shift-tab"}, nil
+			case code == 13 && mods >= 2:
+				return key{Name: "newline"}, nil
 			}
 		}
 	case strings.HasPrefix(s, "27;") && strings.HasSuffix(s, "~"):
@@ -134,8 +220,10 @@ func escape(r *bufio.Reader) (key, error) {
 			switch {
 			case code == 46 && mods >= 5:
 				return key{Name: "ctrl-dot"}, nil
-			case code == 9 && mods == 1:
+			case code == 9 && (mods == 1 || mods == 2):
 				return key{Name: "shift-tab"}, nil
+			case code == 13 && mods >= 2:
+				return key{Name: "newline"}, nil
 			}
 		}
 	}
@@ -150,20 +238,32 @@ func escape(r *bufio.Reader) (key, error) {
 			return key{Name: "mouse", X: x, Y: y, Btn: btn, Down: down}, nil
 		}
 	}
-	switch {
-	case s == "Z":
+	switch s {
+	case "Z":
 		return key{Name: "shift-tab"}, nil
-	case len(s) == 1 && (s == "A" || s == "B" || s == "C" || s == "D"):
-		return key{Name: map[string]string{"A": "up", "B": "down", "C": "right", "D": "left"}[s]}, nil
-	case s == "5~":
+	case "A":
+		return key{Name: "up"}, nil
+	case "B":
+		return key{Name: "down"}, nil
+	case "C":
+		return key{Name: "right"}, nil
+	case "D":
+		return key{Name: "left"}, nil
+	case "1;3C", "1;5C", "1;9C":
+		return key{Name: "word-right"}, nil
+	case "1;3D", "1;5D", "1;9D":
+		return key{Name: "word-left"}, nil
+	case "3~":
+		return key{Name: "delete"}, nil
+	case "5~":
 		return key{Name: "pageup"}, nil
-	case s == "6~":
+	case "6~":
 		return key{Name: "pagedown"}, nil
-	case s == "H" || s == "1~":
+	case "H", "1~", "7~":
 		return key{Name: "home"}, nil
-	case s == "F" || s == "4~":
+	case "F", "4~", "8~":
 		return key{Name: "end"}, nil
-	case s == "200~":
+	case "200~":
 		var body []byte
 		for {
 			b, err := r.ReadByte()

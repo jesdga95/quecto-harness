@@ -89,22 +89,47 @@ func failure(status int, raw []byte) error {
 	return &APIError{Status: status, Message: fmt.Sprintf("%d %s", status, http.StatusText(status))}
 }
 
-// State is the opening read: projects, agents and the active configuration.
+// State is the opening read: projects, agents, models and the active configuration.
 type State struct {
-	Projects []string `json:"projects"`
-	Agents   []Agent  `json:"agents"`
-	Config   Config   `json:"config"`
+	Projects []string    `json:"projects"`
+	Agents   []Agent     `json:"agents"`
+	Models   []ModelInfo `json:"models"`
+	Config   Config      `json:"config"`
+	Version  string      `json:"version"`
 }
 
 type Agent struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Effort string `json:"effort"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Enabled     bool   `json:"enabled"`
+	URL         string `json:"url"`
+	Protocol    string `json:"protocol"`
+	Model       string `json:"model"`
+	Effort      string `json:"effort"`
+	MaxContext  *int   `json:"max_context"`
+	Description string `json:"description"`
+}
+
+type ModelInfo struct {
+	ID      string   `json:"id"`
+	Status  string   `json:"status"`
+	CtxHint int      `json:"ctx_hint"`
+	Efforts []string `json:"efforts"`
 }
 
 type Config struct {
-	Agent       string `json:"agent"`
-	Permissions string `json:"permissions"`
+	Agent            string   `json:"agent"`
+	Permissions      string   `json:"permissions"`
+	Toolset          string   `json:"toolset"`
+	Tools            []string `json:"tools"`
+	CompactAt        float64  `json:"compact_at"`
+	Shell            string   `json:"shell"`
+	CommandTimeoutS  int      `json:"command_timeout_s"`
+	BackgroundAfterS int      `json:"background_after_s"`
+	OutputLimitBytes int      `json:"output_limit_bytes"`
+	MaxToolCalls     int      `json:"max_tool_calls"`
+	SubagentWait     bool     `json:"subagent_wait"`
+	Listen           string   `json:"listen"`
 }
 
 // Session is one conversation as the list shows it.
@@ -194,26 +219,36 @@ type Steer struct {
 	From string `json:"from"`
 }
 
+// Breakdown is the per-category token count reported on a session.
+type Breakdown struct {
+	System   int `json:"system"`
+	Rules    int `json:"rules"`
+	Tools    int `json:"tools"`
+	Messages int `json:"messages"`
+}
+
 // Snapshot is a whole session, which is how a page reloaded mid-turn starts.
 type Snapshot struct {
-	ID          string    `json:"id"`
-	Project     string    `json:"project"`
-	Model       string    `json:"model"`
-	Title       string    `json:"title"`
-	Mode        string    `json:"mode"`
-	Effort      string    `json:"effort"`
-	State       string    `json:"state"`
-	Fill        int       `json:"fill"`
-	NCtx        int       `json:"n_ctx"`
-	Entries     []Entry   `json:"entries"`
-	Todos       []Todo    `json:"todos"`
-	Pending     []Pending `json:"pending"`
-	Question    *Question `json:"question"`
-	Steers      []Steer   `json:"steers"`
-	Children    []Child   `json:"children"`
-	LastSeq     int64     `json:"last_seq"`
-	Reply       *Reply    `json:"reply"`
-	Compactable bool      `json:"compactable"`
+	ID          string     `json:"id"`
+	Project     string     `json:"project"`
+	Model       string     `json:"model"`
+	Title       string     `json:"title"`
+	Mode        string     `json:"mode"`
+	Effort      string     `json:"effort"`
+	Toolset     string     `json:"toolset"`
+	State       string     `json:"state"`
+	Fill        int        `json:"fill"`
+	NCtx        int        `json:"n_ctx"`
+	Breakdown   *Breakdown `json:"breakdown"`
+	Entries     []Entry    `json:"entries"`
+	Todos       []Todo     `json:"todos"`
+	Pending     []Pending  `json:"pending"`
+	Question    *Question  `json:"question"`
+	Steers      []Steer    `json:"steers"`
+	Children    []Child    `json:"children"`
+	LastSeq     int64      `json:"last_seq"`
+	Reply       *Reply     `json:"reply"`
+	Compactable bool       `json:"compactable"`
 }
 
 type Reply struct {
@@ -223,10 +258,212 @@ type Reply struct {
 	AnswerNow bool       `json:"answer_now"`
 }
 
+// GitInfo is the working tree summary returned by GET /api/git.
+type GitInfo struct {
+	Available bool       `json:"available"`
+	Repo      bool       `json:"repo"`
+	Status    *GitStatus `json:"status"`
+}
+
+type GitStatus struct {
+	Branch   string    `json:"branch"`
+	Detached bool      `json:"detached"`
+	Head     string    `json:"head"`
+	Ahead    int       `json:"ahead"`
+	Behind   int       `json:"behind"`
+	Staged   []GitFile `json:"staged"`
+	Unstaged []GitFile `json:"unstaged"`
+}
+
+type GitFile struct {
+	Path    string `json:"path"`
+	State   string `json:"state"`
+	Added   int    `json:"added"`
+	Removed int    `json:"removed"`
+}
+
+type GitCommit struct {
+	Hash    string `json:"hash"`
+	Subject string `json:"subject"`
+	Author  string `json:"author"`
+	When    string `json:"when"`
+}
+
+// MCPServer is one MCP entry returned by GET /api/mcp.
+type MCPServer struct {
+	Name      string            `json:"name"`
+	Enabled   bool              `json:"enabled"`
+	Transport string            `json:"transport"`
+	Command   string            `json:"command"`
+	Args      []string          `json:"args"`
+	Env       map[string]string `json:"env"`
+	Cwd       string            `json:"cwd"`
+	URL       string            `json:"url"`
+	Headers   map[string]string `json:"headers"`
+	TimeoutS  int               `json:"timeout_s"`
+	ReadOnly  bool              `json:"read_only"`
+	Allow     []string          `json:"allow"`
+	Disabled  []string          `json:"disabled_tools"`
+	Problem   string            `json:"problem"`
+	State     string            `json:"state"`
+	Error     string            `json:"error"`
+	Tools     []string          `json:"tools"`
+	Running   int               `json:"running"`
+}
+
+// BackgroundProc is one background shell process in a session.
+type BackgroundProc struct {
+	ID       string `json:"id"`
+	Command  string `json:"command"`
+	Status   string `json:"status"`
+	ExitCode *int   `json:"exit_code"`
+}
+
+// ToolsDebug is the tool list returned by GET /api/tools.
+type ToolsDebug struct {
+	Tools  []ToolSpec          `json:"tools"`
+	Sent   map[string][]string `json:"sent"`
+	Linked [][]string          `json:"linked"`
+}
+
+type ToolSpec struct {
+	Name   string `json:"name"`
+	Tokens int    `json:"tokens"`
+}
+
 func (c *Client) State(ctx context.Context) (State, error) {
 	var s State
 	err := c.do(ctx, http.MethodGet, "/state", nil, &s)
 	return s, err
+}
+
+func (c *Client) Models(ctx context.Context, refresh bool) ([]ModelInfo, error) {
+	path := "/models"
+	if refresh {
+		path += "?refresh=1"
+	}
+	var out struct {
+		Models []ModelInfo `json:"models"`
+	}
+	err := c.do(ctx, http.MethodGet, path, nil, &out)
+	return out.Models, err
+}
+
+func (c *Client) SelectAgent(ctx context.Context, id string) error {
+	return c.do(ctx, http.MethodPost, "/agents/"+url.PathEscape(id)+"/select", map[string]any{}, nil)
+}
+
+func (c *Client) UpdateAgentModel(ctx context.Context, id, model string) error {
+	return c.do(ctx, http.MethodPut, "/agents/"+url.PathEscape(id), map[string]any{"model": model}, nil)
+}
+
+func (c *Client) UpdateAgentMaxContext(ctx context.Context, id string, maxCtx *int) error {
+	return c.do(ctx, http.MethodPut, "/agents/"+url.PathEscape(id), map[string]any{"max_context": maxCtx}, nil)
+}
+
+func (c *Client) UpdateConfig(ctx context.Context, patch map[string]any) (Config, error) {
+	var out struct {
+		Config Config `json:"config"`
+	}
+	err := c.do(ctx, http.MethodPut, "/config", patch, &out)
+	return out.Config, err
+}
+
+func (c *Client) AddProject(ctx context.Context, path string) ([]string, error) {
+	var out struct {
+		Projects []string `json:"projects"`
+	}
+	err := c.do(ctx, http.MethodPost, "/projects", map[string]string{"path": path}, &out)
+	return out.Projects, err
+}
+
+func (c *Client) Allowlist(ctx context.Context, project string) ([]string, error) {
+	var out struct {
+		Prefixes []string `json:"prefixes"`
+	}
+	err := c.do(ctx, http.MethodGet, "/allowlist?"+url.Values{"project": {project}}.Encode(), nil, &out)
+	return out.Prefixes, err
+}
+
+func (c *Client) RemoveAllow(ctx context.Context, project, prefix string) ([]string, error) {
+	var out struct {
+		Prefixes []string `json:"prefixes"`
+	}
+	err := c.do(ctx, http.MethodDelete, "/allowlist", map[string]string{"project": project, "prefix": prefix}, &out)
+	return out.Prefixes, err
+}
+
+func (c *Client) GitStatus(ctx context.Context, project string) (GitInfo, error) {
+	var out GitInfo
+	err := c.do(ctx, http.MethodGet, "/git?"+url.Values{"project": {project}}.Encode(), nil, &out)
+	return out, err
+}
+
+func (c *Client) GitPatch(ctx context.Context, project string) (string, error) {
+	var out struct {
+		Patch string `json:"patch"`
+	}
+	err := c.do(ctx, http.MethodGet, "/git/patch?"+url.Values{"project": {project}}.Encode(), nil, &out)
+	return out.Patch, err
+}
+
+func (c *Client) GitLog(ctx context.Context, project string) ([]GitCommit, error) {
+	var out struct {
+		Commits []GitCommit `json:"commits"`
+	}
+	err := c.do(ctx, http.MethodGet, "/git/log?"+url.Values{"project": {project}}.Encode(), nil, &out)
+	return out.Commits, err
+}
+
+func (c *Client) MCP(ctx context.Context) ([]MCPServer, error) {
+	var out struct {
+		Servers []MCPServer `json:"servers"`
+	}
+	err := c.do(ctx, http.MethodGet, "/mcp", nil, &out)
+	return out.Servers, err
+}
+
+func (c *Client) SetMCP(ctx context.Context, servers []MCPServer) ([]MCPServer, error) {
+	var out struct {
+		Servers []MCPServer `json:"servers"`
+	}
+	err := c.do(ctx, http.MethodPut, "/mcp", map[string]any{"servers": servers}, &out)
+	return out.Servers, err
+}
+
+func (c *Client) Processes(ctx context.Context, sessionID string) ([]BackgroundProc, error) {
+	var out struct {
+		Processes []BackgroundProc `json:"processes"`
+	}
+	err := c.do(ctx, http.MethodGet, "/sessions/"+url.PathEscape(sessionID)+"/processes", nil, &out)
+	return out.Processes, err
+}
+
+func (c *Client) StopProcess(ctx context.Context, sessionID, procID string) error {
+	return c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(sessionID)+"/processes/"+url.PathEscape(procID)+"/stop", map[string]any{}, nil)
+}
+
+func (c *Client) ProcessOutput(ctx context.Context, sessionID, procID string) (string, error) {
+	var out struct {
+		Output string `json:"output"`
+	}
+	err := c.do(ctx, http.MethodGet, "/sessions/"+url.PathEscape(sessionID)+"/processes/"+url.PathEscape(procID)+"/output", nil, &out)
+	return out.Output, err
+}
+
+func (c *Client) Tools(ctx context.Context) (ToolsDebug, error) {
+	var out ToolsDebug
+	err := c.do(ctx, http.MethodGet, "/tools", nil, &out)
+	return out, err
+}
+
+func (c *Client) Memory(ctx context.Context) ([]string, string, error) {
+	var out struct {
+		Notes   []string `json:"notes"`
+		Problem string   `json:"problem"`
+	}
+	err := c.do(ctx, http.MethodGet, "/memory", nil, &out)
+	return out.Notes, out.Problem, err
 }
 
 func (c *Client) Sessions(ctx context.Context, project string) ([]Session, error) {
@@ -241,6 +478,10 @@ func (c *Client) NewSession(ctx context.Context, project string) (Session, error
 	var s Session
 	err := c.do(ctx, http.MethodPost, "/sessions", map[string]string{"project": project}, &s)
 	return s, err
+}
+
+func (c *Client) DeleteSession(ctx context.Context, id string) error {
+	return c.do(ctx, http.MethodDelete, "/sessions/"+url.PathEscape(id), nil, nil)
 }
 
 func (c *Client) Transcript(ctx context.Context, id string) (Snapshot, error) {
@@ -292,6 +533,10 @@ func (c *Client) Answer(ctx context.Context, id string, options []int, text stri
 
 func (c *Client) SetMode(ctx context.Context, id, mode string) error {
 	return c.do(ctx, http.MethodPut, "/sessions/"+url.PathEscape(id)+"/mode", map[string]string{"mode": mode}, nil)
+}
+
+func (c *Client) SetEffort(ctx context.Context, id, effort string) error {
+	return c.do(ctx, http.MethodPut, "/sessions/"+url.PathEscape(id)+"/effort", map[string]string{"effort": effort}, nil)
 }
 
 func (c *Client) Rename(ctx context.Context, id, title string) error {
