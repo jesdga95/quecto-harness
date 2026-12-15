@@ -130,6 +130,9 @@ type Session struct {
 	answer *answerTarget
 
 	state State
+	// automatic reports that no person started the turn under way or has
+	// written in it since.
+	automatic bool
 	// announced is the last state published for a subagent run, which is how
 	// its launcher's listing knows a card has closed.
 	announced State
@@ -405,11 +408,15 @@ func (s *Session) Compactable() bool {
 }
 
 // sender is who a message is from: the name a person reads, and the session a
-// reply is addressed to. Both empty is a person.
+// reply is addressed to. Both empty is a person, unless Automatic marks a
+// message no person sent.
 type sender struct {
-	Name    string
-	Session string
+	Name      string
+	Session   string
+	Automatic bool
 }
+
+func (f sender) person() bool { return f == sender{} }
 
 // Steer is a message typed while a turn was running. The turn picks up the
 // ones waiting together, so the model reads them as one message.
@@ -497,12 +504,13 @@ func isNotice(e store.Entry) bool {
 
 // joinSteers puts the messages on lines of their own. Attachments follow in
 // order, and the sender is kept only when every message has the same one.
+// The result is automatic when none of them is a person's.
 // Notice records are kept only when every message is a notice, so a message
 // typed by the person or sent by an agent is never drawn as a row.
 func joinSteers(list []*Steer) Steer {
 	out := Steer{From: list[0].From}
 	recs := map[string][]any{}
-	notices := true
+	notices, person := true, false
 	for _, st := range list {
 		out.Text = joinMessages(out.Text, st.Text)
 		out.Attachments = append(out.Attachments, st.Attachments...)
@@ -514,10 +522,12 @@ func joinSteers(list []*Steer) Steer {
 			}
 		}
 		notices = notices && notice
+		person = person || st.From.person()
 		if st.From != out.From {
 			out.From = sender{}
 		}
 	}
+	out.From.Automatic = !person
 	if notices {
 		out.Meta = map[string]any{}
 		for key, r := range recs {

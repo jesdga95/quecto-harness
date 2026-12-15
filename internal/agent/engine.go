@@ -539,6 +539,7 @@ func (e *Engine) deliverLocked(s *Session, from sender, text string, attachments
 		e.loadMemory(s)
 	}
 	s.state = StatePreflight
+	s.automatic = !from.person()
 	ctx, cancel := context.WithCancel(e.ctx)
 	s.cancel = cancel
 	meta := map[string]any{"mode": string(s.Mode)}
@@ -579,6 +580,9 @@ func (e *Engine) absorb(s *Session, only string) bool {
 	if !ok {
 		s.mu.Unlock()
 		return false
+	}
+	if held.From.person() {
+		s.automatic = false
 	}
 	meta := map[string]any{"mode": string(s.Mode), "steer": true}
 	for k, v := range held.Meta {
@@ -810,6 +814,7 @@ func (e *Engine) Resend(id string, seq int, text *string) (int, error) {
 		s.Title = store.Title(content)
 	}
 	s.state = StatePreflight
+	s.automatic = false
 	ctx, cancel := context.WithCancel(e.ctx)
 	s.cancel = cancel
 	s.mu.Unlock()

@@ -24,7 +24,7 @@ func (e *Engine) RunPrompt(project, title, prompt string, mode config.Mode) (str
 	s.mu.Lock()
 	s.RoutineMode, s.Title, s.Named = mode, store.Title(title), true
 	s.mu.Unlock()
-	if _, err := e.deliver(s, prompt, nil); err != nil {
+	if _, err := e.deliverFrom(s, sender{Automatic: true}, prompt, nil); err != nil {
 		return s.ID, err
 	}
 	e.save(s)
