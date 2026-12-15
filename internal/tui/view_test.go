@@ -33,7 +33,7 @@ func TestDockOffersAllowAlwaysForBashOnly(t *testing.T) {
 }
 
 func TestFieldLeavesTheCursorToTheTerminal(t *testing.T) {
-	box, row, col := inputBox(Model{}, 40, false, "abc", 0, themes[0], false)
+	box, row, col := inputBox(Model{}, 40, false, "abc", 0, themes[0], false, 0)
 	if strings.Contains(strings.Join(box, "\n"), "▌") {
 		t.Fatal("the field draws its own cursor")
 	}
@@ -60,7 +60,7 @@ func TestPaletteListsAndMarksTheCursor(t *testing.T) {
 }
 
 func TestFieldCapsAtSixteenRows(t *testing.T) {
-	box, _, _ := inputBox(Model{}, 40, true, strings.Repeat("a", 2000), 0, themes[0], false)
+	box, _, _ := inputBox(Model{}, 40, true, strings.Repeat("a", 2000), 0, themes[0], false, 0)
 	n := 0
 	for _, l := range box[1:] {
 		body := strings.TrimSpace(strings.TrimPrefix(strip(l), "┃"))
@@ -78,11 +78,11 @@ func TestFieldCapsAtSixteenRows(t *testing.T) {
 }
 
 func TestSpanPaintsTheWholeWidth(t *testing.T) {
-	line := span([]string{"code"}, themes[0].BgCode, 20)[0]
+	line := span([]string{"code"}, themes[0].BgCode, 20, 2)[0]
 	if !strings.HasPrefix(line, themes[0].BgCode) {
 		t.Fatal("the line has no background")
 	}
-	if utf8.RuneCountInString(strip(line)) != 18 {
+	if utf8.RuneCountInString(strip(line)) != 20 {
 		t.Fatalf("the block is %d wide", utf8.RuneCountInString(strip(line)))
 	}
 }
@@ -103,5 +103,40 @@ func TestDrawFillsExactRows(t *testing.T) {
 	}
 	if got := strings.Count(buf.String(), ";1H"); got != 10 {
 		t.Fatalf("placed %d rows, want 10", got)
+	}
+}
+
+func TestCardBoxPaintsBothMargins(t *testing.T) {
+	m := Model{Perm: &Pending{Tool: "bash", Command: "ls"}}
+	box, _, _ := inputBox(m, 40, true, "hi", 0, themes[0], true, 3)
+	bg := themes[0].BgCard
+	for _, l := range box[:len(box)-2] {
+		if !strings.HasPrefix(l, bg+strings.Repeat(" ", 3)) {
+			t.Fatalf("no card background on the margin: %q", l)
+		}
+		if !strings.HasSuffix(l, strings.Repeat(" ", 3)+reset) {
+			t.Fatalf("no card background on the right margin: %q", l)
+		}
+		if utf8.RuneCountInString(strip(l)) != 40 {
+			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
+		}
+	}
+}
+
+func TestToolBlockCoversTheWholeRow(t *testing.T) {
+	m := Model{Items: []Item{{Kind: itemTool, Name: "bash", Args: `{"command":"ls"}`, Output: "a.go"}}}
+	bg := themes[0].BgCode
+	found := false
+	for _, l := range transcript(m, 40, themes[0]) {
+		if !strings.HasPrefix(l, bg) {
+			continue
+		}
+		found = true
+		if utf8.RuneCountInString(strip(l)) != 40 {
+			t.Fatalf("row is %d wide", utf8.RuneCountInString(strip(l)))
+		}
+	}
+	if !found {
+		t.Fatal("no block carried a background")
 	}
 }

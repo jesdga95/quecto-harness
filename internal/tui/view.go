@@ -8,9 +8,12 @@ import (
 )
 
 const (
-	reset = "\x1b[0m"
-	bold  = "\x1b[1m"
-	dim   = "\x1b[2m"
+	reset   = "\x1b[0m"
+	bold    = "\x1b[1m"
+	boldOff = "\x1b[22m"
+	dim     = "\x1b[2m"
+	// fgReset clears the colour but leaves a background painted.
+	fgReset = "\x1b[39m"
 )
 
 // Theme is one colour set. BgCode, BgThink, BgUser and BgCard separate a tool
@@ -84,15 +87,13 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		io.WriteString(out, "\x1b[?25l")
 		return 0
 	}
-	bw := w - 6
 	left := 3
 	if empty(*m) {
-		bw = min(w-4, 88)
+		bw := min(w-4, 88)
 		left = max(1, (w-bw)/2)
 	}
 	card := m.Perm != nil || m.Question != nil
-	field, crow, ccol := inputBox(*m, bw, editing, input, phase, th, card)
-	box := prefixBox(field, left)
+	box, crow, ccol := inputBox(*m, w, editing, input, phase, th, card, left)
 	start := 0
 	var frame []string
 	if empty(*m) {
@@ -113,7 +114,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 		m.Scroll = start
 		for i := start; i < start+transRows; i++ {
 			if i < len(lines) {
-				frame = append(frame, "  "+lines[i])
+				frame = append(frame, lines[i])
 				continue
 			}
 			frame = append(frame, "")
@@ -164,33 +165,37 @@ func emptyFrame(m *Model, w, h int, box []string) []string {
 	return out
 }
 
-// prefixBox indents a whole box, so its frame keeps one width on any screen.
-func prefixBox(box []string, n int) []string {
-	if n <= 0 {
-		return box
+// span paints a block on a background, over the whole frame width. The block
+// owns the left margin so the colour reaches the screen edge.
+func span(lines []string, bg string, w, right int) []string {
+	if bg == "" || len(lines) == 0 {
+		return lines
 	}
-	out := make([]string, len(box))
-	pad := strings.Repeat(" ", n)
-	for i, l := range box {
-		out[i] = pad + l
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		if utf8.RuneCountInString(strip(l)) > w-right {
+			l = clip(l, w-right)
+		}
+		// A reset inside a line would drop the colour for the rest of
+		// it, so the background is put back after each one.
+		if bg != "" {
+			l = strings.ReplaceAll(l, reset, reset+bg)
+		}
+		pad := max(0, w-right-utf8.RuneCountInString(strip(l)))
+		out[i] = bg + l + strings.Repeat(" ", pad) + strings.Repeat(" ", right) + reset
 	}
 	return out
 }
 
-// span paints a block on a background, padded to the frame. Lines already
-// clipped elsewhere are cut again here.
-func span(lines []string, bg string, w int) []string {
-	if bg == "" || len(lines) == 0 {
+// indent pushes every line of a block right by n columns.
+func indent(lines []string, n int) []string {
+	if n <= 0 {
 		return lines
 	}
-	inner := max(1, w-4)
+	pad := strings.Repeat(" ", n)
 	out := make([]string, len(lines))
 	for i, l := range lines {
-		if utf8.RuneCountInString(strip(l)) > inner {
-			l = clip(l, inner)
-		}
-		pad := inner - utf8.RuneCountInString(strip(l))
-		out[i] = bg + " " + l + strings.Repeat(" ", pad) + " " + reset
+		out[i] = pad + l
 	}
 	return out
 }
@@ -209,6 +214,7 @@ func writeLine(out io.Writer, s string, w int) {
 
 // transcript builds the scrollable rows, with any waiting card after them.
 func transcript(m Model, w int, th Theme) []string {
+	inner := max(1, w-4)
 	var lines []string
 	for _, it := range m.Items {
 		bg := ""
@@ -220,27 +226,27 @@ func transcript(m Model, w int, th Theme) []string {
 		case itemTool, itemProc:
 			bg = th.BgCode
 		}
-		body := itemLines(it, w, th)
+		body := itemLines(it, inner, th)
 		if bg != "" {
-			// The block owns a blank row above and below it, so the
-			// background reads as one card, not one stripe per row.
-			body = append([]string{""}, append(body, "")...)
-			lines = append(lines, span(body, bg, w)...)
+			// The block owns a blank row above it, so it reads as one
+			// card rather than a stripe per row.
+			body = indent(append([]string{""}, body...), 2)
+			lines = append(lines, span(body, bg, w, 2)...)
 			lines = append(lines, "")
 			continue
 		}
-		lines = append(lines, body...)
+		lines = append(lines, indent(body, 2)...)
 		lines = append(lines, "")
 	}
 	if len(lines) == 0 {
 		lines = append(lines, "")
 	}
-	for _, block := range dockBlocks(m, w, th) {
-		block = append([]string{""}, append(block, "")...)
-		lines = append(lines, span(block, th.BgCard, w)...)
+	for _, block := range dockBlocks(m, max(1, w-8), th) {
+		block = indent(append([]string{""}, append(block, "")...), 3)
+		lines = append(lines, span(block, th.BgCard, w, 3)...)
 	}
 	if m.Notice != "" {
-		lines = append(lines, "", th.Red+clip(m.Notice, w)+reset)
+		lines = append(lines, "", th.Red+clip(m.Notice, w-4)+reset)
 	}
 	return lines
 }
@@ -358,19 +364,21 @@ func dockBlocks(m Model, w int, th Theme) [][]string {
 }
 
 // inputBox is the input zone: a highlighted block whose field grows with the
-// text, what the session runs with underneath, and the keys outside it.
-func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, card bool) ([]string, int, int) {
-	inner := max(1, w-4)
+// text, what the session runs with underneath, and the keys outside it. It
+// paints its own side margins so a card background reaches both edges.
+func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, card bool, left int) ([]string, int, int) {
 	bg := ""
 	if card {
 		bg = th.BgCard
 	}
+	margin := strings.Repeat(" ", left)
+	inner := max(1, w-2*left-3)
 	empty := input == ""
 	text := input
 	if empty {
 		text = placeholder
 	}
-	rows := wrap(text, max(1, inner-2))
+	rows := wrap(text, inner)
 	if len(rows) == 0 {
 		rows = []string{""}
 	}
@@ -380,18 +388,18 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 		clipped = true
 	}
 	line := func(s string, i int) string {
-		pad := inner - utf8.RuneCountInString(strip(s))
-		if pad < 0 {
-			pad = 0
-		}
 		if utf8.RuneCountInString(strip(s)) > inner {
 			s = clip(s, inner)
-			pad = 0
 		}
-		return bg + toneFor(m, phase, i, th) + "┃" + reset + " " + s + strings.Repeat(" ", pad) + " "
+		if bg != "" {
+			s = strings.ReplaceAll(s, reset, reset+bg)
+		}
+		pad := max(0, inner-utf8.RuneCountInString(strip(s)))
+		return bg + margin + toneFor(m, phase, i, th) + "┃" + fgReset + " " + s + strings.Repeat(" ", pad) + " " + margin + reset
 	}
 	title := statusLabel(m.Status)
-	top := bg + toneFor(m, phase, 0, th) + strings.Repeat("─", max(0, w-len(title)-2)) + " " + bold + title + reset
+	dashes := max(0, w-2*left-len(title)-2)
+	top := bg + margin + toneFor(m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + margin + reset
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
 	for i, r := range rows {
@@ -400,7 +408,7 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 		}
 		content := r
 		if empty {
-			content = dim + r + reset
+			content = dim + r + boldOff
 		}
 		out = append(out, line(content, i+1))
 	}
@@ -423,9 +431,9 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 		preset = "auto"
 	}
 	meta := th.Accent + mode + reset + dim + " │ " + reset + model + dim + " │ " + reset + th.Warn + preset + reset
-	out = append(out, bg+toneFor(m, phase, len(rows)+1, th)+"┃"+reset+" ")
+	out = append(out, line("", len(rows)+1))
 	out = append(out, line(meta, len(rows)+2))
-	out = append(out, bg+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w)+reset)
+	out = append(out, bg+margin+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w-2*left)+margin+reset)
 
 	tail := shortProject(m.Project, w/4)
 	right := "shift+tab plan   ctrl+s sessions   ctrl+x commands"
