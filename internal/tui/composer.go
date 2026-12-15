@@ -64,14 +64,21 @@ func layoutComposer(input string, w int) []visualLine {
 					}
 				}
 			}
-			trimmed := strings.TrimRight(string(pr[offset:offset+take]), " ")
-			visEnd := offset + utf8.RuneCountInString(trimmed)
+			rawSeg := string(pr[offset : offset+take])
+			seg := rawSeg
+			// Only trim the trailing break space on a soft-wrapped line; keep
+			// trailing spaces the user explicitly typed at the end of a line so
+			// the cursor advances with every space keystroke.
+			if nextOffset < pLen {
+				seg = strings.TrimRight(rawSeg, " ")
+			}
+			visEnd := offset + utf8.RuneCountInString(seg)
 			nextRune := pos + nextOffset
 			if nextOffset == pLen && pi < len(paras)-1 {
 				nextRune = pos + pLen + 1
 			}
 			out = append(out, visualLine{
-				Text:  trimmed,
+				Text:  seg,
 				Start: pos + offset,
 				End:   pos + visEnd,
 				Next:  nextRune,

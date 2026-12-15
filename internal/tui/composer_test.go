@@ -108,3 +108,11 @@ func TestMouseWheelHitTestsComposerVsTranscript(t *testing.T) {
 		t.Fatalf("wheel over transcript touched composer scroll: got %d want %d", a.inputScroll, inputNow)
 	}
 }
+
+func TestComposerTrailingSpacesAdvanceCursor(t *testing.T) {
+	vlines := layoutComposer("hi    ", 40)
+	row, col := cursorInLayout(vlines, 6)
+	if row != 0 || col != 6 {
+		t.Fatalf("trailing spaces did not advance cursor: row=%d col=%d (want 0,6)", row, col)
+	}
+}
