@@ -74,42 +74,42 @@ type Model struct {
 	SessionCount int
 	Banner       []string
 
-	Items      []Item
-	RowItem    []int
-	Owner      []int
-	TotalRows  int
-	ViewRows   int
-	AnchorIdx  int
-	AnchorOff  int
+	Items         []Item
+	RowItem       []int
+	Owner         []int
+	TotalRows     int
+	ViewRows      int
+	AnchorIdx     int
+	AnchorOff     int
 	Todos         []Todo
 	Steers        []Steer
 	PendingAttach []pendingAttach
 	Perm          *Pending
-	Question   *QuestionCard
-	Connection bool
-	Notice     string
-	NoticeErr  bool
-	LastSeq    int64
-	Scroll     int
-	Follow     bool
-	BoxTop     int
-	BoxRows    int
-	DockTop    int
-	DockRows   int
-	StripRow   int
-	CursorRow  int
-	CursorCol  int
-	PermIdx    int
-	QIdx       int
-	QChosen    map[int]bool
-	QCustom    bool
-	Fill       int
-	NCtx       int
-	Breakdown  *Breakdown
-	CompactAt  float64
-	AnswerNow  bool
-	Compact    bool
-	children   []Child
+	Question      *QuestionCard
+	Connection    bool
+	Notice        string
+	NoticeErr     bool
+	LastSeq       int64
+	Scroll        int
+	Follow        bool
+	BoxTop        int
+	BoxRows       int
+	DockTop       int
+	DockRows      int
+	StripRow      int
+	CursorRow     int
+	CursorCol     int
+	PermIdx       int
+	QIdx          int
+	QChosen       map[int]bool
+	QCustom       bool
+	Fill          int
+	NCtx          int
+	Breakdown     *Breakdown
+	CompactAt     float64
+	AnswerNow     bool
+	Compact       bool
+	children      []Child
 }
 
 // reset replaces the session portion of the model with a snapshot while

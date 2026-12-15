@@ -139,28 +139,28 @@ type app struct {
 	editMCPIdx  int
 	mcpKVKind   string
 
-	phase     int
-	theme     Theme
-	prevTheme Theme
-	themePath string
-	mu        sync.Mutex
-	m         Model
-	editing        bool
-	input          string
-	cursor         int
-	attachments    []pendingAttach
-	attachSeq      int
-	history        []string
-	histIdx   int
-	follow    bool
-	anchorIdx int
-	anchorOff int
-	project   string
-	sessions  []Session
-	sessIdx   int
-	stop      context.CancelFunc
-	gen       int
-	noticeGen int
+	phase       int
+	theme       Theme
+	prevTheme   Theme
+	themePath   string
+	mu          sync.Mutex
+	m           Model
+	editing     bool
+	input       string
+	cursor      int
+	attachments []pendingAttach
+	attachSeq   int
+	history     []string
+	histIdx     int
+	follow      bool
+	anchorIdx   int
+	anchorOff   int
+	project     string
+	sessions    []Session
+	sessIdx     int
+	stop        context.CancelFunc
+	gen         int
+	noticeGen   int
 
 	commands       bool
 	query          string
