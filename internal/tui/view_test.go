@@ -2,6 +2,7 @@ package tui
 
 import (
 	"bytes"
+	"regexp"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -138,5 +139,21 @@ func TestToolBlockCoversTheWholeRow(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("no block carried a background")
+	}
+}
+
+func TestEmptyFrameKeepsTheHintsAtTheBottom(t *testing.T) {
+	var b bytes.Buffer
+	var m Model
+	draw(&b, &m, 60, 20, false, "", nil, 0, themes[0])
+	rows := regexp.MustCompile(`\x1b\[\d+;1H`).Split(b.String(), -1)[1:]
+	if len(rows) < 20 {
+		t.Fatalf("frame has %d rows", len(rows))
+	}
+	if !strings.Contains(rows[len(rows)-1], "ctrl+s sessions") {
+		t.Fatalf("hints are not on the last row: %q", rows[len(rows)-1])
+	}
+	if !strings.Contains(rows[6], "QUECTO") {
+		t.Fatalf("the box is not centred: %q", rows[9])
 	}
 }

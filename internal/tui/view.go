@@ -65,8 +65,8 @@ func themeByName(name string) Theme {
 
 const placeholder = `Ask anything... "What is the test stack of this project?"`
 
-// draw paints one frame at a size. A live conversation keeps the input at the
-// bottom; an empty one centres it.
+// draw paints one frame at a size. The input sits at the bottom above the key
+// hints; an empty conversation centres it.
 func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *palette, phase int, th Theme) int {
 	if w < 20 {
 		w = 20
@@ -94,16 +94,27 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 	}
 	card := m.Perm != nil || m.Question != nil
 	box, crow, ccol := inputBox(*m, w, editing, input, phase, th, card, left)
+	blank := empty(*m)
+	transRows := h - len(box) - 1
+	if transRows < 1 {
+		transRows = 1
+	}
+	var lines []string
+	if !blank {
+		lines = transcript(*m, w, th)
+	}
+	if m.Notice != "" {
+		lines = append(lines, "", th.Red+clip(m.Notice, w-4)+reset)
+	}
 	start := 0
 	var frame []string
-	if empty(*m) {
-		frame = emptyFrame(m, w, h, box)
-	} else {
-		transRows := h - len(box)
-		if transRows < 1 {
-			transRows = 1
+	if blank {
+		above := (h - len(box) - 1 - len(lines)) / 2
+		for i := 0; i < above; i++ {
+			frame = append(frame, "")
 		}
-		lines := transcript(*m, w, th)
+		frame = append(frame, lines...)
+	} else {
 		start = m.Scroll
 		if m.Follow || start > len(lines)-transRows {
 			start = len(lines) - transRows
@@ -119,10 +130,15 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 			}
 			frame = append(frame, "")
 		}
-		m.BoxTop = len(frame) + 1
-		frame = append(frame, box...)
+	}
+	m.BoxTop = len(frame) + 1
+	frame = append(frame, box...)
+	for blank && len(frame) < h-1 {
+		frame = append(frame, "")
 	}
 	m.BoxRows, m.CursorRow, m.CursorCol = len(box), crow, ccol
+	// The key hints always close the frame on the last row.
+	frame = append(frame, footer(*m, w))
 	// Every row is placed absolutely, so a frame never scrolls the screen.
 	for i := 0; i < h; i++ {
 		var s string
@@ -142,27 +158,21 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 	return start
 }
 
-// empty reports a conversation with nothing to show.
-func empty(m Model) bool {
-	return len(m.Items) == 0 && m.Perm == nil && m.Question == nil && m.Notice == ""
+// footer is the project path and the keys, on the last row of the frame.
+func footer(m Model, w int) string {
+	tail := shortProject(m.Project, w/4)
+	right := "shift+tab plan   ctrl+s sessions   ctrl+x commands"
+	gap := w - utf8.RuneCountInString(strip(tail)) - len(right) - 2
+	if gap < 1 {
+		gap = 1
+	}
+	return dim + " " + tail + strings.Repeat(" ", gap) + right + " " + reset
 }
 
-// emptyFrame centres the input box alone.
-func emptyFrame(m *Model, w, h int, box []string) []string {
-	above := (h - len(box)) / 2
-	if above < 0 {
-		above = 0
-	}
-	out := []string{}
-	for i := 0; i < above; i++ {
-		out = append(out, "")
-	}
-	m.BoxTop = len(out) + 1
-	out = append(out, box...)
-	for i := 0; i < above; i++ {
-		out = append(out, "")
-	}
-	return out
+// empty reports a conversation with nothing to show. A notice floats over the
+// input without ending the empty layout.
+func empty(m Model) bool {
+	return len(m.Items) == 0 && m.Perm == nil && m.Question == nil
 }
 
 // span paints a block on a background, over the whole frame width. The block
@@ -245,9 +255,6 @@ func transcript(m Model, w int, th Theme) []string {
 		block = indent(append([]string{""}, append(block, "")...), 3)
 		lines = append(lines, span(block, th.BgCard, w, 3)...)
 	}
-	if m.Notice != "" {
-		lines = append(lines, "", th.Red+clip(m.Notice, w-4)+reset)
-	}
 	return lines
 }
 
@@ -288,7 +295,7 @@ func itemLines(it Item, w int, th Theme) []string {
 				body = append(body[:8], dim+fmt.Sprintf("… %d more lines", len(body)-8)+reset)
 			}
 			for _, l := range body {
-				out = append(out, dim+"  │ "+reset+clip(l, w-4))
+				out = append(out, dim+"  │ "+reset+clip(expand(l), w-4))
 			}
 		}
 		if it.Exit != nil && *it.Exit != 0 {
@@ -306,7 +313,7 @@ func itemLines(it Item, w int, th Theme) []string {
 	case itemProc:
 		out = append(out, th.Accent+"▸ shell "+clip(it.ID, 10)+reset+dim+" "+it.Text+reset)
 		for _, l := range lines2(it.Output, 6) {
-			out = append(out, dim+"  │ "+clip(l, w-4)+reset)
+			out = append(out, dim+"  │ "+clip(expand(l), w-4)+reset)
 		}
 	}
 	return out
@@ -364,8 +371,8 @@ func dockBlocks(m Model, w int, th Theme) [][]string {
 }
 
 // inputBox is the input zone: a highlighted block whose field grows with the
-// text, what the session runs with underneath, and the keys outside it. It
-// paints its own side margins so a card background reaches both edges.
+// text, what the session runs with underneath. It paints its own side margins
+// so a card background reaches both edges.
 func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, card bool, left int) ([]string, int, int) {
 	bg := ""
 	if card {
@@ -434,14 +441,6 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 	out = append(out, line("", len(rows)+1))
 	out = append(out, line(meta, len(rows)+2))
 	out = append(out, bg+margin+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w-2*left)+margin+reset)
-
-	tail := shortProject(m.Project, w/4)
-	right := "shift+tab plan   ctrl+s sessions   ctrl+x commands"
-	gap := w - utf8.RuneCountInString(strip(tail)) - len(right) - 2
-	if gap < 1 {
-		gap = 1
-	}
-	out = append(out, dim+" "+tail+strings.Repeat(" ", gap)+right+" "+reset)
 	out = append(out, "")
 	return out, row, col
 }
@@ -572,6 +571,28 @@ func shortProject(p string, w int) string {
 	}
 	s := strings.Join(parts, "/")
 	return clip(s, w)
+}
+
+// expand turns tabs into spaces on a stop of eight. A tab covers several
+// cells but counts as one rune, so a width computed on the raw text leaves
+// unpainted cells behind it.
+func expand(s string) string {
+	if !strings.Contains(s, "\t") {
+		return s
+	}
+	var b strings.Builder
+	col := 0
+	for _, r := range s {
+		if r != '\t' {
+			b.WriteRune(r)
+			col++
+			continue
+		}
+		n := 8 - col%8
+		b.WriteString(strings.Repeat(" ", n))
+		col += n
+	}
+	return b.String()
 }
 
 func wrap(s string, w int) []string {

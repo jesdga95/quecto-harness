@@ -127,6 +127,7 @@ type app struct {
 	query    string
 	cmdIdx   int
 	pick     bool
+	pickKind string
 	pickIdx  int
 }
 
@@ -301,7 +302,11 @@ func (a *app) draw() {
 		over = &palette{Query: a.query, Cursor: a.cmdIdx, Items: a.filtered()}
 	}
 	if a.pick {
-		over = &palette{Title: "Sessions", Cursor: a.pickIdx, Items: a.sessionItems()}
+		title := "Sessions"
+		if a.pickKind == "theme" {
+			title = "Theme"
+		}
+		over = &palette{Title: title, Cursor: a.pickIdx, Items: a.pickItems()}
 	}
 	a.mu.Unlock()
 	if over != nil {
@@ -665,7 +670,11 @@ func (a *app) commandItems() []command {
 		{"VCS", "Diff of this session", closeIt(func() { a.notice("The diff panel is the next piece") })},
 		{"System", "Compact conversation", closeIt(a.compact)},
 		{"System", "Answer now", closeIt(a.answerNow)},
-		{"System", "Theme · " + a.theme.Name, closeIt(a.nextTheme)},
+		{"System", "Theme · " + a.theme.Name, func() bool {
+			a.commands = false
+			a.openThemes()
+			return false
+		}},
 		{"System", "View status", closeIt(a.status)},
 		{"System", "Quit", func() bool { return true }},
 	}
@@ -703,28 +712,61 @@ func (a *app) sessionItems() []command {
 	return out
 }
 
-// openSessions opens the switcher on the new-session row.
-// nextTheme steps to the following theme and keeps the pick on disk.
-func (a *app) nextTheme() {
-	i := 0
-	for j := range themes {
-		if themes[j].Name == a.theme.Name {
-			i = j
+// themeItems lists the themes, marking the one in use.
+func (a *app) themeItems() []command {
+	out := make([]command, 0, len(themes))
+	for _, t := range themes {
+		name := t.Name
+		if t.Name == a.theme.Name {
+			name = "● " + name
 		}
+		out = append(out, command{Name: name})
 	}
-	a.theme = themes[(i+1)%len(themes)]
-	if a.themePath != "" {
-		_ = os.WriteFile(a.themePath, []byte(a.theme.Name+"\n"), 0o600)
-	}
-	a.notice("Theme: " + a.theme.Name)
+	return out
 }
 
+func (a *app) pickItems() []command {
+	if a.pickKind == "theme" {
+		return a.themeItems()
+	}
+	return a.sessionItems()
+}
+
+// openSessions opens the switcher on the new-session row.
 func (a *app) openSessions() {
 	a.mu.Lock()
 	a.pick = true
+	a.pickKind = ""
 	a.pickIdx = 0
 	a.mu.Unlock()
 	a.ping()
+}
+
+// openThemes opens the theme window on the theme in use.
+func (a *app) openThemes() {
+	a.mu.Lock()
+	a.pick = true
+	a.pickKind = "theme"
+	a.pickIdx = 0
+	for i, t := range themes {
+		if t.Name == a.theme.Name {
+			a.pickIdx = i
+		}
+	}
+	a.mu.Unlock()
+	a.ping()
+}
+
+// applyTheme takes the theme at i and keeps it on disk. It leaves the chat
+// alone, so the choice does not add a transcript row.
+func (a *app) applyTheme(i int) {
+	if i < 0 || i >= len(themes) {
+		return
+	}
+	a.theme = themes[i]
+	if a.themePath != "" {
+		_ = os.WriteFile(a.themePath, []byte(a.theme.Name+"\n"), 0o600)
+	}
 }
 
 func (a *app) commandKey(k key) (bool, error) {
@@ -766,6 +808,7 @@ func (a *app) commandKey(k key) (bool, error) {
 }
 
 func (a *app) pickKey(k key) (bool, error) {
+	last := len(a.pickItems()) - 1
 	switch {
 	case k.is("esc") || k.is("ctrl-x") || k.is("ctrl-s") || k.is("ctrl-dot"):
 		a.mu.Lock()
@@ -774,10 +817,15 @@ func (a *app) pickKey(k key) (bool, error) {
 	case k.is("up"):
 		a.pickIdx = max(0, a.pickIdx-1)
 	case k.is("down"):
-		a.pickIdx = min(a.pickIdx+1, len(a.sessions))
+		a.pickIdx = min(a.pickIdx+1, last)
 	case k.is("enter"):
 		idx := a.pickIdx
+		kind := a.pickKind
 		a.pick = false
+		if kind == "theme" {
+			a.applyTheme(idx)
+			break
+		}
 		if idx == 0 {
 			a.newSession()
 			break
@@ -793,7 +841,7 @@ func (a *app) pickKey(k key) (bool, error) {
 			}
 		}
 	}
-	a.pickIdx = clamp(a.pickIdx, 0, len(a.sessions))
+	a.pickIdx = clamp(a.pickIdx, 0, max(0, last))
 	a.ping()
 	return false, nil
 }
