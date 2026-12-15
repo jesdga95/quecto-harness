@@ -150,8 +150,8 @@ func TestEmptyFrameKeepsTheHintsAtTheBottom(t *testing.T) {
 	if len(rows) < 20 {
 		t.Fatalf("frame has %d rows", len(rows))
 	}
-	if !strings.Contains(rows[len(rows)-1], "ctrl+s sessions") {
-		t.Fatalf("hints are not on the last row: %q", rows[len(rows)-1])
+	if !strings.Contains(rows[len(rows)-2], "ctrl+s sessions") {
+		t.Fatalf("hints are not one row above the edge: %q", rows[len(rows)-2])
 	}
 	if !strings.Contains(rows[6], "QUECTO") {
 		t.Fatalf("the box is not centred: %q", rows[9])

@@ -95,7 +95,8 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 	card := m.Perm != nil || m.Question != nil
 	box, crow, ccol := inputBox(*m, w, editing, input, phase, th, card, left)
 	blank := empty(*m)
-	transRows := h - len(box) - 1
+	// The hints keep one blank row under them, so they never touch the edge.
+	transRows := h - len(box) - 2
 	if transRows < 1 {
 		transRows = 1
 	}
@@ -109,7 +110,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 	start := 0
 	var frame []string
 	if blank {
-		above := (h - len(box) - 1 - len(lines)) / 2
+		above := (h - len(box) - 2 - len(lines)) / 2
 		for i := 0; i < above; i++ {
 			frame = append(frame, "")
 		}
@@ -133,12 +134,12 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, over *p
 	}
 	m.BoxTop = len(frame) + 1
 	frame = append(frame, box...)
-	for blank && len(frame) < h-1 {
+	for blank && len(frame) < h-2 {
 		frame = append(frame, "")
 	}
 	m.BoxRows, m.CursorRow, m.CursorCol = len(box), crow, ccol
-	// The key hints always close the frame on the last row.
-	frame = append(frame, footer(*m, w))
+	// The key hints sit above the last row, which stays blank.
+	frame = append(frame, footer(*m, w), "")
 	// Every row is placed absolutely, so a frame never scrolls the screen.
 	for i := 0; i < h; i++ {
 		var s string
@@ -224,7 +225,7 @@ func writeLine(out io.Writer, s string, w int) {
 
 // transcript builds the scrollable rows, with any waiting card after them.
 func transcript(m Model, w int, th Theme) []string {
-	inner := max(1, w-4)
+	inner := max(1, w-7)
 	var lines []string
 	for _, it := range m.Items {
 		bg := ""
@@ -236,12 +237,16 @@ func transcript(m Model, w int, th Theme) []string {
 		case itemTool, itemProc:
 			bg = th.BgCode
 		}
-		body := itemLines(it, inner, th)
+		wItem := inner
+		if bg == "" {
+			wItem = max(1, w-4)
+		}
+		body := itemLines(it, wItem, th)
 		if bg != "" {
-			// The block owns a blank row above it, so it reads as one
-			// card rather than a stripe per row.
-			body = indent(append([]string{""}, body...), 2)
-			lines = append(lines, span(body, bg, w, 2)...)
+			// A card keeps blank rows and side insets inside its colour,
+			// so the text never touches the block edge.
+			body = indent(append([]string{""}, append(body, "")...), 4)
+			lines = append(lines, span(body, bg, w, 3)...)
 			lines = append(lines, "")
 			continue
 		}
@@ -441,7 +446,6 @@ func inputBox(m Model, w int, editing bool, input string, phase int, th Theme, c
 	out = append(out, line("", len(rows)+1))
 	out = append(out, line(meta, len(rows)+2))
 	out = append(out, bg+margin+toneFor(m, phase, len(rows)+3, th)+strings.Repeat("▔", w-2*left)+margin+reset)
-	out = append(out, "")
 	return out, row, col
 }
 
