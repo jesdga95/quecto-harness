@@ -109,3 +109,13 @@ func TestSessionsMayResolveToTheStateHome(t *testing.T) {
 		t.Fatal(why)
 	}
 }
+
+func TestQuectoNameOpensTheTUI(t *testing.T) {
+	got := aliasArgv([]string{"."}, "quecto")
+	if len(got) != 2 || got[0] != "tui" || got[1] != "." {
+		t.Fatalf("alias gave %v", got)
+	}
+	if plain := aliasArgv([]string{"."}, "quecto-harness"); plain[0] != "." {
+		t.Fatalf("the full name was rewritten: %v", plain)
+	}
+}

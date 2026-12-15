@@ -21,6 +21,7 @@ type Options struct {
 	Base      string
 	Token     string
 	Session   string
+	Project   string
 	ThemeFile string
 }
 
@@ -50,6 +51,7 @@ func Run(ctx context.Context, opt Options) error {
 	}()
 
 	a.root = ctx
+	a.project = opt.Project
 	a.themePath = opt.ThemeFile
 	a.theme = themes[0]
 	if opt.ThemeFile != "" {
@@ -142,7 +144,11 @@ func (a *app) start(ctx context.Context, wanted string) error {
 	if len(state.Projects) == 0 {
 		return errors.New("No project: add a folder in the harness settings first")
 	}
-	a.project = state.Projects[0]
+	project, err := pickProject(a.project, state.Projects)
+	if err != nil {
+		return err
+	}
+	a.project = project
 	for _, ag := range state.Agents {
 		if ag.ID == state.Config.Agent {
 			a.agentName, a.effort = ag.Name, ag.Effort
@@ -175,6 +181,20 @@ func (a *app) start(ctx context.Context, wanted string) error {
 
 // list keeps the conversations that hold chat; an abandoned empty one is not
 // a place to come back to.
+// pickProject is the folder the session runs in: the asked one when it is on
+// the list, else the first, which is the newest project added.
+func pickProject(asked string, projects []string) (string, error) {
+	if asked == "" {
+		return projects[0], nil
+	}
+	for _, p := range projects {
+		if p == asked {
+			return p, nil
+		}
+	}
+	return "", fmt.Errorf("The folder %s is not on the project list", asked)
+}
+
 func (a *app) list(ctx context.Context) error {
 	s, err := a.c.Sessions(ctx, a.project)
 	if err != nil {

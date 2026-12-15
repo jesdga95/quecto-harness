@@ -3,9 +3,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -44,6 +46,15 @@ var (
 	date    = "unknown"
 )
 
+// aliasArgv makes the quecto name open the TUI. The folder argument comes
+// through untouched and names the project to work in.
+func aliasArgv(argv []string, name string) []string {
+	if name != "quecto" {
+		return argv
+	}
+	return append([]string{"tui"}, argv...)
+}
+
 func main() {
 	log.SetFlags(log.LstdFlags)
 	if err := run(os.Args[1:]); err != nil {
@@ -53,6 +64,7 @@ func main() {
 }
 
 func run(argv []string) error {
+	argv = aliasArgv(argv, filepath.Base(os.Args[0]))
 	if len(argv) > 0 && !strings.HasPrefix(argv[0], "-") {
 		switch argv[0] {
 		case "version":
@@ -309,7 +321,8 @@ func tuiCmd(argv []string) error {
 	home := fs.String("home", os.Getenv("QUECTO_HARNESS_HOME"), "State directory, default ~/.quecto-harness")
 	session := fs.String("session", "", "Session id to open, default the newest")
 	fs.Usage = func() {
-		fmt.Fprint(fs.Output(), "Usage: quecto-harness tui [--home dir] [--session id]\n\n")
+		fmt.Fprint(fs.Output(), "Usage: quecto-harness tui [--home dir] [--session id] [folder]\n\n")
+		fmt.Fprint(fs.Output(), "The optional folder is the project to work in and defaults to the first one.\n\n")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(argv); err != nil {
@@ -341,12 +354,66 @@ func tuiCmd(argv []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	base := u.Scheme + "://" + u.Host
+	var project string
+	if dir := fs.Arg(0); dir != "" {
+		abs, err := filepath.Abs(dir)
+		if err != nil {
+			return fmt.Errorf("Read the folder %s: %w", dir, err)
+		}
+		if real, err := filepath.EvalSymlinks(abs); err == nil {
+			abs = real
+		}
+		project, err = addProject(ctx, base, strings.TrimSpace(string(token)), abs)
+		if err != nil {
+			return err
+		}
+	}
 	return tui.Run(ctx, tui.Options{
-		Base:      u.Scheme + "://" + u.Host,
+		Base:      base,
 		Token:     strings.TrimSpace(string(token)),
 		Session:   *session,
+		Project:   project,
 		ThemeFile: filepath.Join(p.Home, "tui-theme"),
 	})
+}
+
+// addProject puts a folder on the project list and reports the path the server
+// stored. A folder already on the list is fine, since the goal is to work there.
+func addProject(ctx context.Context, base, token, dir string) (string, error) {
+	body, _ := json.Marshal(map[string]string{"path": dir})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/api/projects", bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("Add the folder %s: %w", dir, err)
+	}
+	defer res.Body.Close()
+	switch res.StatusCode {
+	case http.StatusOK, http.StatusConflict:
+	case http.StatusBadRequest:
+		var e struct {
+			Error string `json:"error"`
+		}
+		json.NewDecoder(res.Body).Decode(&e)
+		return "", fmt.Errorf("%s", e.Error)
+	default:
+		return "", fmt.Errorf("Add the folder %s: the server said %s", dir, res.Status)
+	}
+	var out struct {
+		Projects []string `json:"projects"`
+	}
+	json.NewDecoder(res.Body).Decode(&out)
+	for _, q := range out.Projects {
+		if q == dir || filepath.Clean(q) == filepath.Clean(dir) {
+			return q, nil
+		}
+	}
+	return dir, nil
 }
 
 func openSaved(argv []string) error {

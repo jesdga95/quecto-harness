@@ -70,3 +70,15 @@ func TestScrollAnchorsOnTheTopItem(t *testing.T) {
 		t.Fatal("scrolling kept follow on")
 	}
 }
+
+func TestPickProject(t *testing.T) {
+	if got, _ := pickProject("", []string{"/a", "/b"}); got != "/a" {
+		t.Fatalf("default is %q", got)
+	}
+	if got, err := pickProject("/b", []string{"/a", "/b"}); err != nil || got != "/b" {
+		t.Fatalf("asked gave %q, %v", got, err)
+	}
+	if _, err := pickProject("/c", []string{"/a"}); err == nil {
+		t.Fatal("an unlisted folder passed")
+	}
+}
