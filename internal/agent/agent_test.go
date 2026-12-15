@@ -2877,6 +2877,36 @@ func TestProjectRulesReachTheRequest(t *testing.T) {
 	}
 }
 
+func TestGlobalRulesReachTheRequestAheadOfProjectRules(t *testing.T) {
+	h := newHarness(t, "stream_plain.txt")
+	globalMarker := "Global rule from state home."
+	globalPath := filepath.Join(h.cfg.Paths().Home, "AGENTS.md")
+	if err := os.WriteFile(globalPath, []byte(globalMarker), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(h.project, "AGENTS.md"), []byte(rulesMarker), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := h.session(t)
+	h.engine.Send(s.ID, "hello", nil)
+	waitIdle(t, s)
+
+	msgs, _ := h.replay.Body(0)["messages"].([]any)
+	first, _ := msgs[0].(map[string]any)
+	system, _ := first["content"].(string)
+	gIdx := strings.Index(system, "Global rules, from "+globalPath+":\n"+globalMarker)
+	pIdx := strings.Index(system, "Rules for this project, from AGENTS.md at its root:\n"+rulesMarker)
+	if gIdx < 0 {
+		t.Fatalf("system prompt missing global rules: %q", system)
+	}
+	if pIdx < 0 {
+		t.Fatalf("system prompt missing project rules: %q", system)
+	}
+	if gIdx >= pIdx {
+		t.Fatalf("global rules (%d) did not precede project rules (%d)", gIdx, pIdx)
+	}
+}
+
 // A file that grows between turns is a different prompt, and the estimate is
 // re-taken at the next turn start rather than the old one standing.
 func TestProjectRulesReestimatedWhenTheFileGrows(t *testing.T) {

@@ -39,6 +39,10 @@ type brief struct {
 	caller config.Agent
 	// subagentWait is what a call that does not say whether it waits does.
 	subagentWait bool
+	// globalRules is the content of AGENTS.md in the harness state directory,
+	// loaded for every project ahead of the project's own rules file.
+	globalRules     string
+	globalRulesPath string
 	// rules is the content of the project's rules file and rulesName the
 	// file's name as it stands on disk. Both empty is a project with none.
 	rules     string
@@ -111,9 +115,28 @@ func (e *Engine) briefFor(ctx context.Context, s *Session, cfg config.Config) br
 	parent, mine, mode, project, set, custom := s.Parent, s.AgentID, s.Mode, s.Project, s.Toolset, s.Tools
 	routine := s.RoutineMode != ""
 	s.mu.Unlock()
+	var globalRules, globalRulesPath, globalNote string
+	if home := e.cfg.Paths().Home; home != "" && filepath.Clean(home) != filepath.Clean(project) {
+		var globalName string
+		globalRules, globalName, globalNote = readRules(home)
+		if globalName != "" {
+			globalRulesPath = filepath.Join(home, globalName)
+		}
+	}
 	rules, rulesName, note := readRules(project)
+	if globalNote != "" && note != "" {
+		note = globalNote + "\n" + note
+	} else if globalNote != "" {
+		note = globalNote
+	}
 	e.showRulesNote(s, note)
-	b := brief{rules: rules, rulesName: rulesName, subagentWait: cfg.SubagentWait}
+	b := brief{
+		globalRules:     globalRules,
+		globalRulesPath: globalRulesPath,
+		rules:           rules,
+		rulesName:       rulesName,
+		subagentWait:    cfg.SubagentWait,
+	}
 	if parent != "" {
 		// A subagent hands work to nobody and asks nobody, but it still
 		// searches: research delegated down is what web_search is for.

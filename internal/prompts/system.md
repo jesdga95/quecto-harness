@@ -25,6 +25,9 @@ A launch past that number is refused: wait for one to finish, or pick another.
 No person reads this conversation.
 Use send_message for a question or progress, not for the result.
 End your turn when nothing is left. A later message starts a new one, so do not say you are waiting.
+{{end}}{{if .GlobalRules}}
+Global rules, from {{.GlobalRulesPath}}:
+{{.GlobalRules}}
 {{end}}{{if .Rules}}
 Rules for this project, from {{.RulesName}} at its root:
 {{.Rules}}

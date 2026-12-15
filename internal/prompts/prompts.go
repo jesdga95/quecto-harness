@@ -101,6 +101,10 @@ type SystemVars struct {
 	Instructions string
 	// Memory is the notes the session holds.
 	Memory []string
+	// GlobalRules is the state directory's AGENTS.md, loaded for every project
+	// ahead of the project's own rules.
+	GlobalRules     string
+	GlobalRulesPath string
 	// Rules is the project's rules file as the harness read it this turn, and
 	// RulesName the file's name as it stands on disk, which the label names.
 	// Empty Rules omits the section, which is the prompt before the file was
@@ -123,6 +127,7 @@ type SystemVars struct {
 // inserted as a value. Rules are trimmed, so a file of whitespace alone leaves
 // the prompt the one sent without it.
 func System(v SystemVars) string {
+	v.GlobalRules = strings.TrimSpace(v.GlobalRules)
 	v.Rules = strings.TrimSpace(v.Rules)
 	var bb strings.Builder
 	if err := bodyTmpl.Execute(&bb, v); err != nil {

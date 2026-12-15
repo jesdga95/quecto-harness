@@ -1269,6 +1269,7 @@ func (e *Engine) schemaTokens(s *Session) int {
 func (e *Engine) estimateBase(s *Session, a config.Agent, b brief) {
 	s.mu.Lock()
 	baseBrief := b
+	baseBrief.globalRules, baseBrief.globalRulesPath = "", ""
 	baseBrief.rules, baseBrief.rulesName = "", ""
 	baseChars := len(s.systemMessage(a, e.os, e.today(), baseBrief).Content)
 	sysChars := len(s.systemMessage(a, e.os, e.today(), b).Content)

@@ -759,6 +759,7 @@ func (s *Session) systemMessage(a config.Agent, osName, date string, b brief) ll
 		Project: s.Project, OS: osName, Date: date,
 		CanAsk: b.offer.Ask, CanMessage: b.offer.Message, CanSearch: b.offer.Sends("web_search"),
 		Agents: b.agents, SubagentWait: b.subagentWait, Launcher: b.launcher,
+		GlobalRules: b.globalRules, GlobalRulesPath: b.globalRulesPath,
 		Rules: b.rules, RulesName: b.rulesName,
 		Instructions: a.Instructions,
 		Memory:       s.Memory,
