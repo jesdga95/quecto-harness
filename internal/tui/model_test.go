@@ -1,6 +1,9 @@
 package tui
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestResetDrawsTheSnapshot(t *testing.T) {
 	var m Model
@@ -178,6 +181,26 @@ func TestQuestionLocksInputUntilTypeYourOwnIsSelected(t *testing.T) {
 	a.handle(key{Name: "esc"})
 	if a.m.QCustom || a.input != "" {
 		t.Fatalf("Esc did not exit custom answer mode: custom=%v input=%q", a.m.QCustom, a.input)
+	}
+}
+
+func TestStatusEntryDecodesContentAndCoalescesRepeats(t *testing.T) {
+	var m Model
+	m.reset(Snapshot{ID: "s1"})
+	// Empty status_entry must never leave a blank row.
+	m.apply(Event{Type: "status_entry", Data: []byte(`{"content":"   "}`)})
+	if len(m.Items) != 0 {
+		t.Fatalf("empty status entry added an item: %+v", m.Items)
+	}
+	for i := 0; i < 5; i++ {
+		m.apply(Event{Type: "status_entry", Data: []byte(`{"content":"The model server failed: busy"}`)})
+	}
+	if len(m.Items) != 1 || m.Items[0].Repeat != 5 || m.Items[0].Text != "The model server failed: busy" {
+		t.Fatalf("expected 1 coalesced status item (x5), got %+v", m.Items)
+	}
+	lines := itemLines(m.Items[0], 80, 0, themes[0])
+	if len(lines) == 0 || !strings.Contains(strip(lines[0]), "(x5)") {
+		t.Fatalf("rendered status line missing repeat count: %q", lines)
 	}
 }
 

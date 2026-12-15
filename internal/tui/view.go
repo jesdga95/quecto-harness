@@ -625,6 +625,9 @@ func transcript(m Model, w int, phase int, th Theme) ([]string, []int) {
 			wItem = max(1, w-5)
 		}
 		body := itemLines(it, wItem, phase, th)
+		if len(body) == 0 {
+			continue
+		}
 		if bg != "" {
 			body = indent(append([]string{""}, append(body, "")...), 1, bg)
 			add(span(body, bg, w, boxLeft, boxLeft, th.Page), i)
@@ -734,17 +737,24 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 	case itemCompaction:
 		out = append(out, th.Muted+"─── "+th.Subtle+clip(sanitizeText(it.Text), max(8, w-8))+th.Muted+" ───"+reset)
 	case itemStatus:
+		txt := strings.TrimSpace(sanitizeText(it.Text))
+		if txt == "" {
+			return nil
+		}
+		if it.Repeat > 1 {
+			txt += fmt.Sprintf(" (x%d)", it.Repeat)
+		}
 		col := th.Subtle
 		lead := ""
-		lower := strings.ToLower(it.Text)
+		lower := strings.ToLower(txt)
 		if it.Outcome == "error" {
 			col = th.Red
 			lead = "✗ "
-		} else if strings.Contains(lower, "limit") || strings.Contains(lower, "interrupted") || strings.Contains(lower, "stopped") || strings.Contains(lower, "failed") {
+		} else if strings.Contains(lower, "limit") || strings.Contains(lower, "interrupted") || strings.Contains(lower, "stopped") || strings.Contains(lower, "failed") || strings.Contains(lower, "error") {
 			col = th.Warn
 			lead = "◆ "
 		}
-		for i, wl := range wrap(sanitizeText(it.Text), max(8, w-4)) {
+		for i, wl := range wrap(txt, max(8, w-4)) {
 			if i == 0 {
 				out = append(out, col+lead+wl+reset)
 			} else {

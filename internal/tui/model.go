@@ -37,6 +37,7 @@ type Item struct {
 	Agent     string
 	Steer     bool
 	Expanded  bool
+	Repeat    int
 }
 
 // QuestionCard is one waiting ask_user_question or exit_plan_mode call.
@@ -203,9 +204,9 @@ func (m *Model) entry(e Entry) {
 		before, after := countMeta(e.Meta, "before"), countMeta(e.Meta, "after")
 		m.Items = append(m.Items, Item{Kind: itemCompaction, ID: fmt.Sprint("c", e.Seq), Seq: int64(e.Seq), Text: fmt.Sprintf("Compacted %d messages into %d. %s", before, after, e.Content)})
 	case "status":
-		m.Items = append(m.Items, Item{Kind: itemStatus, ID: fmt.Sprint("s", e.Seq), Seq: int64(e.Seq), Text: e.Content})
+		m.appendStatus(fmt.Sprint("s", e.Seq), int64(e.Seq), e.Content, "")
 	case "error":
-		m.Items = append(m.Items, Item{Kind: itemStatus, ID: fmt.Sprint("e", e.Seq), Seq: int64(e.Seq), Text: e.Content, Outcome: "error"})
+		m.appendStatus(fmt.Sprint("e", e.Seq), int64(e.Seq), e.Content, "error")
 	}
 }
 
@@ -372,10 +373,15 @@ func (m *Model) apply(ev Event) {
 		m.Status = turnStatus(e.State)
 	case "status_entry":
 		var e struct {
-			Text string `json:"text"`
+			Content string `json:"content"`
+			Text    string `json:"text"`
 		}
 		json.Unmarshal(ev.Data, &e)
-		m.Items = append(m.Items, Item{Kind: itemStatus, Text: e.Text})
+		txt := e.Content
+		if txt == "" {
+			txt = e.Text
+		}
+		m.appendStatus("", ev.Seq, txt, "")
 	case "title":
 		var e struct {
 			Title string `json:"title"`
@@ -456,6 +462,22 @@ func (m *Model) apply(ev Event) {
 	case "child":
 		m.child(ev)
 	}
+}
+
+func (m *Model) appendStatus(id string, seq int64, text, outcome string) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return
+	}
+	if n := len(m.Items); n > 0 && m.Items[n-1].Kind == itemStatus && m.Items[n-1].Text == text && m.Items[n-1].Outcome == outcome {
+		if m.Items[n-1].Repeat < 2 {
+			m.Items[n-1].Repeat = 2
+		} else {
+			m.Items[n-1].Repeat++
+		}
+		return
+	}
+	m.Items = append(m.Items, Item{Kind: itemStatus, ID: id, Seq: seq, Text: text, Outcome: outcome, Repeat: 1})
 }
 
 func (m *Model) appendAssistant(text string) {
