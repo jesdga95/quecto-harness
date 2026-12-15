@@ -11,8 +11,10 @@ omitted; the complete spec is in git history.
 ## 1. Overview and process model
 
 A single static Go binary (`CGO_ENABLED=0`) with the Svelte build embedded via
-`go:embed` in `internal/web`. Subcommands: `open`,
-`service install|uninstall|status` and `version`. A bare invocation serves; there is no
+`go:embed` in `internal/web`. Subcommands: `open`, `tui`,
+`service install|uninstall|status` and `version`. Symlinked as `quecto`, the binary
+rewrites its invocation to `tui` (defaulting to `.` when no folder is passed). A bare
+`quecto-harness` invocation serves; there is no
 `serve` subcommand, though the error on an unknown one names it.
 
 **Startup**
@@ -54,13 +56,16 @@ concern is testable in isolation:
 | `server` | the HTTP and SSE transport                                        |
 | `prompts`| embedded markdown; a missing file fails the build                 |
 | `web`    | `go:embed all:dist` and the fallback page                         |
+| `tui`    | raw-terminal client speaking `/api/*` and SSE with zero UI deps   |
 | `service`| renders units as a pure function of paths, testable on any OS     |
 
 ## 3. internal/config
 
 Paths live under `~/.quecto-harness` (overridable with `$QUECTO_HARNESS_HOME`):
-`config.json`, `allowlist.json`, `mcp.json`, `mcp/`, `sessions/`, `files/`, `uploads/`, `log/`, `token`,
-`url`.
+`config.json`, `allowlist.json`, `mcp.json`, `mcp/`, `memory.md`, `AGENTS.md` (optional
+global rules loaded ahead of a project's own `AGENTS.md`), `themes/` (optional custom TUI
+JSON themes), `tui-theme`, `tui-banner.txt`, `sessions/`, `files/`, `uploads/`, `log/`,
+`token`, `url`.
 
 - **Two shapes.** `File` is what is on disk: every field a pointer or slice, so *absent*
   and *zero* stay distinct. `Config` is what the program sees: resolved, defaulted
@@ -477,7 +482,30 @@ found`.
   nothing loads on a selection. A subagent's runs are read through
   the agents dock, which follows one run's stream at a time.
 
-## 13. Testing
+## 13. internal/tui
+
+Pure Go raw-terminal client built directly on `golang.org/x/term` and ANSI escape
+sequences. It speaks the harness HTTP API (`internal/tui/client.go`) and SSE stream
+(`internal/tui/events.go`) using the saved URL and bearer token, writing nothing into
+project directories or the session store.
+
+- **Rendering (`view.go`, `markdown.go`, `overlay.go`, `theme.go`).** Every frame is
+  assembled in one `bytes.Buffer` wrapped in synchronized output (`\x1b[?2026h` /
+  `\x1b[?2026l`) with the cursor hidden during redraw and restored only at the composer
+  caret cell. Waiting permission and question cards dock above the composer outside the
+  scrollable transcript so the reader can inspect earlier turns before answering.
+- **Scrolling (`run.go`).** Scroll positions anchor to `(AnchorIdx, AnchorOff)` (item
+  index and row offset from that item's first rendered row), keeping scrolling strictly
+  monotonic across multi-part turns and live streams while automatically re-engaging
+  follow at the bottom.
+- **Modals and editors (`overlay.go`, `manage.go`).** Inline `/` autocomplete renders
+  directly above the composer; centered modals render over a dimmed backdrop with a
+  2-column drop shadow and cover sessions, models, effort, permissions, allowlist,
+  toolsets, settings, Git diff, context breakdown, processes, memory, projects, themes
+  (with live preview and `~/.quecto-harness/themes/*.json` loading) and full CRUD plus
+  live probing for agents and MCP servers.
+
+## 14. Testing
 
 Per-package suites, each tied to a fixture or a recorded stream:
 

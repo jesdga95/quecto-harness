@@ -48,7 +48,8 @@ Nothing is written into a project folder.
 
 ## Features
 
-- **Terminal.** `quecto-harness tui` operates a running harness from a shell or a tmux pane, without a browser. It reads the saved address and the state token, and speaks the same API as the page. `quecto-harness tui .` works in the current folder: the folder joins the project list and the session runs there. Symlinked as `quecto`, the binary runs `tui` for a folder argument, so `quecto .` is the same thing.
+- **Terminal.** `quecto-harness tui` operates a running harness from a shell or a tmux pane, without a browser. It reads the saved address and the state token, and speaks the same HTTP API and SSE stream as the web UI. `quecto-harness tui .` works in the current folder: the folder joins the project list and the session runs there. Symlinked as `quecto`, the binary runs `tui` for a folder argument, so `quecto` opens the current directory and `quecto /repo` opens `/repo`. It covers sessions, models, effort, plan/execute, permissions, allowlist, toolsets, general settings, Git diff viewing, context breakdown, background processes, memory, and full create/edit/probe/delete flows for agents and MCP servers, with an inline `/` command menu, 8 built-in TrueColor themes plus custom JSON themes under `~/.quecto-harness/themes/`, and optional custom ASCII art in `~/.quecto-harness/tui-banner.txt`. See [`docs/tui.md`](docs/tui.md).
+- **Global and project rules.** `AGENTS.md` at a project's root is loaded into the system prompt; an optional `~/.quecto-harness/AGENTS.md` loads ahead of it for every project.
 - **Agents.** Any number of named agents, one selected at a time. Each carries
   its own address, key, protocol (llama.cpp, OpenAI chat or OpenAI responses),
   model, reasoning effort, sampling, context and instructions. Picking a model
@@ -95,6 +96,21 @@ Nothing is written into a project folder.
   and TeX, and an SVG figure or HTML page the agent writes shows in the page.
   The changes panel lists the files the session has written, each as a diff
   against what it held before.
+
+## Terminal UI
+
+<p align="center">
+  <img alt="Empty session screen with the Quecto emblem and centered composer" src="docs/screenshots/tui-home.png" width="49%">
+  <img alt="Active conversation in the Quecto TUI" src="docs/screenshots/tui-chat.png" width="49%">
+</p>
+
+<p align="center">
+  <img alt="Centered command palette modal over a dimmed backdrop" src="docs/screenshots/tui-commands.png" width="49%">
+  <img alt="Live theme preview modal in the Quecto TUI" src="docs/screenshots/tui-themes.png" width="49%">
+</p>
+
+Full keybindings, slash commands, agent and MCP editors, and theme customisation are
+documented in [`docs/tui.md`](docs/tui.md).
 
 ## Build from source
 
