@@ -421,3 +421,23 @@ func TestContextIndicatorShowsBarAndTokens(t *testing.T) {
 		t.Fatalf("context pill without limit unexpected: %q", withoutLimit)
 	}
 }
+
+func TestToastAlignsWithCenteredComposer(t *testing.T) {
+	var b bytes.Buffer
+	m := Model{Notice: "Saved settings"}
+	draw(&b, &m, 110, 28, true, "", 0, nil, nil, 0, themes[0])
+	rows := regexp.MustCompile(`\x1b\[\d+;1H`).Split(b.String(), -1)[1:]
+	noticeCol, boxCol := -1, -1
+	for _, r := range rows {
+		plain := strip(r)
+		if i := strings.Index(plain, "● Saved settings"); i >= 0 {
+			noticeCol = utf8.RuneCountInString(plain[:i])
+		}
+		if i := strings.Index(plain, "┃"); i >= 0 && boxCol < 0 {
+			boxCol = utf8.RuneCountInString(plain[:i])
+		}
+	}
+	if noticeCol < 0 || boxCol < 0 || noticeCol != boxCol {
+		t.Fatalf("toast column %d does not align with composer column %d", noticeCol, boxCol)
+	}
+}

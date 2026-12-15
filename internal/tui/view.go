@@ -41,10 +41,17 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 		left = max(1, (w-bw)/2)
 	}
 
-	// Build bottom pinned dock: todos/steers strip + waiting permission/question
-	// card + composer box + footer. Pinning waiting cards here keeps them visible
-	// even while the user scrolls through the transcript above.
+	// Build bottom pinned dock: toast notice + todos/steers strip + waiting
+	// permission/question card + composer box + footer.
 	var dockLines []string
+	if m.Notice != "" {
+		col := th.Ok
+		if m.NoticeErr {
+			col = th.Red
+		}
+		bw := max(12, w-2*left)
+		dockLines = append(dockLines, strings.Repeat(" ", left)+col+"● "+clip(m.Notice, max(4, bw-2))+reset)
+	}
 	if stripRow := statusStrip(*m, w, left, th); stripRow != "" {
 		dockLines = append(dockLines, stripRow)
 	}
@@ -73,14 +80,6 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	var owner []int
 	if !blank {
 		lines, owner = transcript(*m, w, phase, th)
-	}
-	if m.Notice != "" {
-		col := th.Ok
-		if m.NoticeErr {
-			col = th.Red
-		}
-		lines = append(lines, "", "  "+col+"● "+clip(m.Notice, max(1, w-6))+reset)
-		owner = append(owner, -1, -1)
 	}
 
 	start := 0

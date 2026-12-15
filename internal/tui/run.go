@@ -158,6 +158,7 @@ type app struct {
 	sessIdx   int
 	stop      context.CancelFunc
 	gen       int
+	noticeGen int
 
 	commands       bool
 	query          string
@@ -351,6 +352,9 @@ func (a *app) open(ctx context.Context, id string) error {
 	a.follow = true
 	a.anchorIdx, a.anchorOff = -1, 0
 	a.editing = true
+	a.m.Notice = ""
+	a.m.NoticeErr = false
+	a.noticeGen++
 	a.mu.Unlock()
 	a.ping()
 	a.stream(ctx, id)
@@ -417,20 +421,40 @@ func (a *app) rewind(ctx context.Context, gen int) {
 	a.stream(ctx, id)
 }
 
-func (a *app) notice(text string) {
+func (a *app) setNotice(text string, isErr bool) {
 	a.mu.Lock()
 	a.m.Notice = text
-	a.m.NoticeErr = false
+	a.m.NoticeErr = isErr
+	a.noticeGen++
+	gen := a.noticeGen
 	a.mu.Unlock()
 	a.ping()
+	if text == "" || a.dirty == nil {
+		return
+	}
+	ttl := 3500 * time.Millisecond
+	if isErr {
+		ttl = 6 * time.Second
+	}
+	time.AfterFunc(ttl, func() {
+		a.mu.Lock()
+		if a.noticeGen == gen {
+			a.m.Notice = ""
+			a.m.NoticeErr = false
+			a.mu.Unlock()
+			a.ping()
+			return
+		}
+		a.mu.Unlock()
+	})
+}
+
+func (a *app) notice(text string) {
+	a.setNotice(text, false)
 }
 
 func (a *app) noticeErr(text string) {
-	a.mu.Lock()
-	a.m.Notice = text
-	a.m.NoticeErr = true
-	a.mu.Unlock()
-	a.ping()
+	a.setNotice(text, true)
 }
 
 func (a *app) ping() {
