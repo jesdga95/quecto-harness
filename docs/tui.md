@@ -56,7 +56,7 @@ quecto /repo  # opens the TUI in /repo
   you to `/project` and `/agent` without requiring a browser.
 - **Inline slash menu and floating modals.** Typing `/` in the composer opens a
   live-filtered autocomplete menu directly above the input box. Centered dialogs
-  (`Ctrl+P`, `Ctrl+S`, `Ctrl+G`, `/agent`, `/mcp`, `/settings`, `/context`, `/theme`)
+  (`Ctrl+X`, `Ctrl+S`, `Ctrl+G`, `/agent`, `/mcp`, `/settings`, `/context`, `/theme`)
   render over a dimmed backdrop with a drop shadow.
 
 <p align="center">
@@ -78,7 +78,7 @@ quecto /repo  # opens the TUI in /repo
 | `Up`, `Down` | Navigate slash menu, cycle prompt history at bottom, or scroll transcript |
 | `PageUp`, `PageDown`, mouse wheel | Scroll transcript freely, including during waiting states |
 | `Shift+Tab` | Toggle Execute and Plan modes |
-| `Ctrl+P`, `Ctrl+X` | Open command palette |
+| `Ctrl+X` | Open command palette |
 | `Ctrl+S` | Open session switcher (open, rename with `r`, delete with `d`) |
 | `Ctrl+G` | Open Git diff and working tree status viewer |
 | `Ctrl+E` | Cycle reasoning effort (`auto`, `off`, `low`, `medium`, `high`, `xhigh`) when input is empty |

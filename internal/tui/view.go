@@ -20,7 +20,7 @@ const (
 // boxLeft is the side margin of the input box, cards and waiting dock.
 const boxLeft = 2
 
-const placeholder = `Ask anything... (/ for commands, Shift+Tab for plan)`
+const placeholder = `Ask anything... "SHIP IT!!!" ( / commands )`
 
 var spinnerFrames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
 
@@ -462,12 +462,12 @@ func footer(m Model, w int, th Theme) string {
 		rightParts = append(rightParts,
 			th.Text+"shift+tab"+reset+th.Subtle+" mode"+reset,
 			th.Text+"ctrl+s"+reset+th.Subtle+" sessions"+reset,
-			th.Text+"ctrl+p"+reset+th.Subtle+" commands"+reset,
+			th.Text+"ctrl+x"+reset+th.Subtle+" commands"+reset,
 		)
 	} else {
 		rightParts = append(rightParts,
 			th.Text+"ctrl+s"+reset+th.Subtle+" sessions"+reset,
-			th.Text+"ctrl+p"+reset+th.Subtle+" commands"+reset,
+			th.Text+"ctrl+x"+reset+th.Subtle+" commands"+reset,
 		)
 	}
 	right := strings.Join(rightParts, "  ") + " "

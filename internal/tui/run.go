@@ -1224,7 +1224,7 @@ func (a *app) runSlash(raw string) bool {
 	case "quit", "exit", "q":
 		return true
 	default:
-		a.noticeErr("Unknown command /" + cmd + ": try /help or Ctrl+P")
+		a.noticeErr("Unknown command /" + cmd + ": try /help or Ctrl+X")
 	}
 	return false
 }
@@ -2326,7 +2326,7 @@ func (a *app) openHelp() {
 	head := func(t string) string { return bold + th.Accent + t + reset }
 	lines := []string{
 		head("Navigation & composer"),
-		row("Ctrl+P / Ctrl+X", "Open command palette"),
+		row("Ctrl+X", "Open command palette"),
 		row("Ctrl+S", "Switch, rename or delete sessions"),
 		row("Ctrl+G", "Open Git diff & status viewer"),
 		row("Ctrl+E", "Cycle reasoning effort (when input is empty)"),
