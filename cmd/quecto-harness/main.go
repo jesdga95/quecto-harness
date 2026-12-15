@@ -52,7 +52,13 @@ func aliasArgv(argv []string, name string) []string {
 	if name != "quecto" {
 		return argv
 	}
-	return append([]string{"tui"}, argv...)
+	out := append([]string{"tui"}, argv...)
+	for _, a := range argv {
+		if !strings.HasPrefix(a, "-") {
+			return out
+		}
+	}
+	return append(out, ".") // bare quecto works in the folder it was run in
 }
 
 func main() {

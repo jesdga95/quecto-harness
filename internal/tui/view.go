@@ -296,7 +296,6 @@ func writeLine(out io.Writer, s string, w int, page string) {
 	if pad := w - utf8.RuneCountInString(strip(s)); pad > 0 {
 		io.WriteString(out, page+strings.Repeat(" ", pad)+reset)
 	}
-	io.WriteString(out, "\x1b[K")
 }
 
 // transcript builds the scrollable rows and the item each belongs to, with

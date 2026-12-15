@@ -111,9 +111,13 @@ func TestSessionsMayResolveToTheStateHome(t *testing.T) {
 }
 
 func TestQuectoNameOpensTheTUI(t *testing.T) {
-	got := aliasArgv([]string{"."}, "quecto")
+	got := aliasArgv(nil, "quecto")
 	if len(got) != 2 || got[0] != "tui" || got[1] != "." {
-		t.Fatalf("alias gave %v", got)
+		t.Fatalf("a bare quecto gave %v", got)
+	}
+	got = aliasArgv([]string{"../x"}, "quecto")
+	if len(got) != 2 || got[1] != "../x" {
+		t.Fatalf("a folder was given %v", got)
 	}
 	if plain := aliasArgv([]string{"."}, "quecto-harness"); plain[0] != "." {
 		t.Fatalf("the full name was rewritten: %v", plain)
