@@ -93,6 +93,7 @@ type Model struct {
 	BoxRows    int
 	DockTop    int
 	DockRows   int
+	StripRow   int
 	CursorRow  int
 	CursorCol  int
 	PermIdx    int

@@ -94,6 +94,7 @@ var slashCommands = []slashCmd{
 	{Name: "/stop", Desc: "Stop the running turn"},
 	{Name: "/theme", HasArgs: true, Desc: "Live preview and pick a theme"},
 	{Name: "/theme-export", Desc: "Export a customizable theme JSON template"},
+	{Name: "/todos", Desc: "Open activity drawer (todos, subagents, shells)"},
 	{Name: "/tools", Desc: "Pick toolset preset or toggle individual tools"},
 }
 

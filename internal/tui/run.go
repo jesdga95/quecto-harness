@@ -169,6 +169,7 @@ type app struct {
 	pickQuery      string
 	slashIdx       int
 	slashDismissed bool
+	drawer         drawerState
 	viewModal      *viewer
 	viewKind       string
 	promptDlg      *promptBox
@@ -545,6 +546,7 @@ func (a *app) draw() {
 	editing, input, cursor := a.editing, a.input, a.cursor
 	var over *overlay
 	var slash *slashMenuState
+	var drawerRows []string
 	switch {
 	case a.promptDlg != nil:
 		cp := *a.promptDlg
@@ -568,17 +570,27 @@ func (a *app) draw() {
 		p.Cursor = clamp(a.pickIdx, 0, max(0, len(p.Items)-1))
 		over = &overlay{Palette: &p, LivePreview: a.pickKind == "theme"}
 	default:
-		slash = a.slashMenu()
+		if a.drawer.Open {
+			left := boxLeft
+			if empty(m) {
+				bw := min(a.width-4, 84)
+				left = max(1, (a.width-bw)/2)
+			}
+			drawerRows = renderDrawer(m, a.procs, a.drawer, a.width, left, a.theme)
+		} else {
+			slash = a.slashMenu()
+		}
 	}
 	a.mu.Unlock()
 
-	start := draw(a.out, &m, a.width, a.height, editing, input, cursor, over, slash, a.phase, a.theme)
+	start := draw(a.out, &m, a.width, a.height, editing, input, cursor, over, slash, drawerRows, a.phase, a.theme)
 	a.mu.Lock()
 	a.m.Scroll = start
 	a.m.TotalRows = m.TotalRows
 	a.m.ViewRows = m.ViewRows
 	a.m.BoxTop, a.m.BoxRows = m.BoxTop, m.BoxRows
 	a.m.DockTop, a.m.DockRows = m.DockTop, m.DockRows
+	a.m.StripRow = m.StripRow
 	a.m.RowItem = m.RowItem
 	a.m.Owner = m.Owner
 	a.mu.Unlock()
@@ -602,6 +614,9 @@ func (a *app) handle(k key) (bool, error) {
 	if k.is("mouse") {
 		a.mouse(k)
 		return false, nil
+	}
+	if a.drawer.Open {
+		return a.drawerKey(k)
 	}
 	if a.editing {
 		return a.edit(k)
@@ -702,6 +717,8 @@ func (a *app) handle(k key) (bool, error) {
 		a.openCommands()
 	case k.is("ctrl-s") || k.is("ctrl-dot"):
 		a.openSessions()
+	case k.is("ctrl-t"):
+		a.openDefaultDrawer()
 	case k.is("ctrl-g"):
 		a.openGitDiff()
 	case k.is("ctrl-e"):
@@ -838,6 +855,8 @@ func (a *app) edit(k key) (bool, error) {
 		a.openCommands()
 	case k.is("ctrl-s") || k.is("ctrl-dot"):
 		a.openSessions()
+	case k.is("ctrl-t"):
+		a.openDefaultDrawer()
 	case k.is("ctrl-g"):
 		a.openGitDiff()
 	case k.is("ctrl-e"):
@@ -909,6 +928,10 @@ func (a *app) edit(k key) (bool, error) {
 			break
 		}
 		if a.histIdx >= 0 && a.recallHistory(1) {
+			break
+		}
+		if a.input == "" && a.follow && a.m.Question == nil {
+			a.openDefaultDrawer()
 			break
 		}
 		a.scroll(1)
@@ -1184,7 +1207,13 @@ func (a *app) runSlash(raw string) bool {
 	case "diff", "git":
 		a.openGitDiff()
 	case "ps", "proc", "procs", "processes":
-		a.openProcesses()
+		a.openDrawer(tabShells)
+	case "todos", "tasks", "activity", "subagents":
+		if cmd == "subagents" {
+			a.openDrawer(tabSubagents)
+		} else {
+			a.openDrawer(tabTodos)
+		}
 	case "memory", "mem":
 		a.openMemory()
 	case "project", "projects":
@@ -1489,7 +1518,8 @@ func (a *app) commandItems() []command {
 
 		{Category: "Workspace & git", Name: "Git diff & status", Badge: "ctrl+g", Hint: "Inspect staged and unstaged changes in this repo", run: func() bool { a.commands = false; a.openGitDiff(); return false }},
 		{Category: "Workspace & git", Name: "Switch project", Badge: "/project", Hint: "Move to another folder registered in the harness", run: func() bool { a.commands = false; a.openProjects(); return false }},
-		{Category: "Workspace & git", Name: "Background processes", Badge: "/ps", Hint: "Inspect output or stop background shell commands", run: func() bool { a.commands = false; a.openProcesses(); return false }},
+		{Category: "Workspace & git", Name: "Activity drawer (todos/agents/shells)", Badge: "ctrl+t · ↓", Hint: "Inspect todos, subagents and background shells in tabbed tabs", run: func() bool { a.commands = false; a.openDefaultDrawer(); return false }},
+		{Category: "Workspace & git", Name: "Background processes", Badge: "/ps", Hint: "Inspect output or stop background shell commands", run: func() bool { a.commands = false; a.openDrawer(tabShells); return false }},
 		{Category: "Workspace & git", Name: "View memory notes", Badge: "/memory", Hint: "Read remembered notes stored by the harness", run: func() bool { a.commands = false; a.openMemory(); return false }},
 
 		{Category: "Harness settings", Name: "Permission policy", Badge: nonEmpty(a.cfg.Permissions, "ask"), Hint: "Switch between ask, allowlist and full auto", run: func() bool { a.commands = false; a.openPermissions(); return false }},
@@ -2329,6 +2359,7 @@ func (a *app) openHelp() {
 		row("Ctrl+X", "Open command palette"),
 		row("Ctrl+S", "Switch, rename or delete sessions"),
 		row("Ctrl+G", "Open Git diff & status viewer"),
+		row("Ctrl+T / ↓", "Open activity drawer (Todos, Subagents, Shells)"),
 		row("Ctrl+E", "Cycle reasoning effort (when input is empty)"),
 		row("Shift+Tab", "Toggle Plan / Execute mode"),
 		row("Shift/Alt+Enter", "Insert newline in composer (Ctrl+J also works)"),
@@ -3171,9 +3202,15 @@ func (a *app) mouse(k key) {
 		a.scroll(3)
 		return
 	}
+	if a.m.StripRow > 0 && k.Y == a.m.StripRow {
+		a.openDefaultDrawer()
+		return
+	}
 	if k.Y >= a.m.BoxTop && k.Y < a.m.BoxTop+a.m.BoxRows {
 		a.mu.Lock()
-		a.editing = true
+		if !a.drawer.Open {
+			a.editing = true
+		}
 		a.mu.Unlock()
 		a.ping()
 		return

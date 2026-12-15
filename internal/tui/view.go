@@ -27,7 +27,7 @@ var spinnerFrames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "�
 // draw paints one complete frame into a single buffer wrapped in synchronized
 // output escapes so the terminal never flickers or flashes the cursor while
 // scrolling or animating.
-func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor int, over *overlay, slash *slashMenuState, phase int, th Theme) int {
+func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor int, over *overlay, slash *slashMenuState, drawerRows []string, phase int, th Theme) int {
 	if w < 24 {
 		w = 24
 	}
@@ -42,8 +42,9 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	}
 
 	// Build bottom pinned dock: toast notice + todos/steers strip + waiting
-	// permission/question card + composer box + footer.
+	// permission/question card + composer box (or activity drawer) + footer.
 	var dockLines []string
+	stripOffset := -1
 	if m.Notice != "" {
 		col := th.Ok
 		if m.NoticeErr {
@@ -52,8 +53,11 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 		bw := max(12, w-2*left)
 		dockLines = append(dockLines, strings.Repeat(" ", left)+col+"● "+clip(m.Notice, max(4, bw-2))+reset)
 	}
-	if stripRow := statusStrip(*m, w, left, th); stripRow != "" {
-		dockLines = append(dockLines, stripRow)
+	if len(drawerRows) == 0 {
+		if stripRow := statusStrip(*m, w, left, th); stripRow != "" {
+			stripOffset = len(dockLines)
+			dockLines = append(dockLines, stripRow)
+		}
 	}
 	for _, block := range dockBlocks(*m, max(1, w-2*boxLeft-6), th) {
 		card := indentCard(block, th.BgCard, th.Warn)
@@ -62,7 +66,13 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	}
 
 	hasCard := m.Perm != nil || m.Question != nil
-	box, crow, ccol := inputBoxAt(*m, w, editing, input, cursor, phase, th, hasCard, left)
+	var box []string
+	var crow, ccol int
+	if len(drawerRows) > 0 {
+		box = drawerRows
+	} else {
+		box, crow, ccol = inputBoxAt(*m, w, editing, input, cursor, phase, th, hasCard, left)
+	}
 
 	// Header takes 2 rows (bar + thin rule) when a conversation is open.
 	var headerLines []string
@@ -149,11 +159,16 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 
 	m.DockTop = len(frame) + 1
 	m.DockRows = len(dockLines)
+	if stripOffset >= 0 {
+		m.StripRow = m.DockTop + stripOffset
+	} else {
+		m.StripRow = 0
+	}
 	frame = append(frame, dockLines...)
 
 	// If scrolled away from the bottom, show a subtle jump-to-bottom indicator
 	// right on the composer top border.
-	if !blank && !m.Follow && len(lines) > transRows && start < len(lines)-transRows {
+	if len(drawerRows) == 0 && !blank && !m.Follow && len(lines) > transRows && start < len(lines)-transRows {
 		below := len(lines) - transRows - start
 		box = patchScrollBadge(box, below, w, left, th)
 	}
@@ -254,7 +269,7 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	}
 
 	// Place the terminal's own cursor inside the composer field.
-	if m.BoxRows > 0 {
+	if len(drawerRows) == 0 && m.BoxRows > 0 {
 		y := clamp(m.BoxTop+m.CursorRow, 1, h)
 		x := clamp(left+3+m.CursorCol, 1, w)
 		fmt.Fprintf(&buf, "\x1b[%d;%dH\x1b[?25h\x1b[?2026l", y, x)
@@ -397,13 +412,16 @@ func statusStrip(m Model, w, left int, th Theme) string {
 		}
 		parts = append(parts, seg)
 	}
+	if activeKids := len(filterSubagents(m.children, false)); activeKids > 0 {
+		parts = append(parts, th.Ok+fmt.Sprintf("● %d subagent", activeKids)+reset)
+	}
 	if len(m.Steers) > 0 {
 		parts = append(parts, th.Warn+fmt.Sprintf("↳ %d queued: ", len(m.Steers))+reset+th.Subtle+clip(m.Steers[0].Text, max(12, w/3))+reset)
 	}
 	if len(parts) == 0 {
 		return ""
 	}
-	return strings.Repeat(" ", left) + strings.Join(parts, th.Muted+"  │  "+reset)
+	return strings.Repeat(" ", left) + strings.Join(parts, th.Muted+"  │  "+reset) + th.Muted + "  (↓ details)" + reset
 }
 
 // contextPill formats the context window meter. When n_ctx is known it draws a

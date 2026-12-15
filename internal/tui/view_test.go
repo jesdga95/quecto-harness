@@ -60,7 +60,7 @@ func TestPinnedPermissionCardStaysVisibleWhenScrolledUp(t *testing.T) {
 		Scroll: 0,
 	}
 	var buf bytes.Buffer
-	draw(&buf, &m, 80, 24, true, "", 0, nil, nil, 0, themes[0])
+	draw(&buf, &m, 80, 24, true, "", 0, nil, nil, nil, 0, themes[0])
 	plain := strip(buf.String())
 	if !strings.Contains(plain, "line 0") {
 		t.Fatalf("scrolled view lost top line")
@@ -85,7 +85,7 @@ func TestFieldLeavesTheCursorToTheTerminal(t *testing.T) {
 	var m Model
 	m.reset(Snapshot{ID: "s1"})
 	var buf bytes.Buffer
-	draw(&buf, &m, 40, 14, false, "", 0, nil, nil, 0, themes[0])
+	draw(&buf, &m, 40, 14, false, "", 0, nil, nil, nil, 0, themes[0])
 	if !strings.Contains(buf.String(), "\x1b[?25h") {
 		t.Fatal("draw hides the terminal cursor")
 	}
@@ -183,7 +183,7 @@ func TestDrawFillsExactRows(t *testing.T) {
 	var m Model
 	m.reset(Snapshot{ID: "s1"})
 	var buf bytes.Buffer
-	draw(&buf, &m, 40, 12, false, "", 0, nil, nil, 0, themes[0])
+	draw(&buf, &m, 40, 12, false, "", 0, nil, nil, nil, 0, themes[0])
 	if got := strings.Count(buf.String(), ";1H"); got != 12 {
 		t.Fatalf("placed %d rows, want 12", got)
 	}
@@ -246,7 +246,7 @@ func TestMarkdownRendersCodeAndBullets(t *testing.T) {
 func TestEmptyFrameShowsHeroAndFooterHints(t *testing.T) {
 	var b bytes.Buffer
 	var m Model
-	draw(&b, &m, 80, 24, false, "", 0, nil, nil, 0, themes[0])
+	draw(&b, &m, 80, 24, false, "", 0, nil, nil, nil, 0, themes[0])
 	rows := regexp.MustCompile(`\x1b\[\d+;1H`).Split(b.String(), -1)[1:]
 	if len(rows) < 24 {
 		t.Fatalf("frame has %d rows", len(rows))
@@ -263,7 +263,7 @@ func TestEmptyFrameShowsHeroAndFooterHints(t *testing.T) {
 func TestShortRowsTakeThePageColour(t *testing.T) {
 	var b bytes.Buffer
 	var m Model
-	draw(&b, &m, 40, 14, false, "", 0, nil, nil, 0, themes[0])
+	draw(&b, &m, 40, 14, false, "", 0, nil, nil, nil, 0, themes[0])
 	if !strings.Contains(b.String(), themes[0].Page) {
 		t.Fatal("frame rows carry no page colour")
 	}
@@ -272,7 +272,7 @@ func TestShortRowsTakeThePageColour(t *testing.T) {
 func TestCursorSitsAfterTheTypedText(t *testing.T) {
 	var b bytes.Buffer
 	var m Model
-	draw(&b, &m, 40, 14, false, "abc", 3, nil, nil, 0, themes[0])
+	draw(&b, &m, 40, 14, false, "abc", 3, nil, nil, nil, 0, themes[0])
 	at := regexp.MustCompile(`\x1b\[(\d+);(\d+)H\x1b\[\?25h`).FindStringSubmatch(b.String())
 	if at == nil {
 		t.Fatal("no cursor placed")
@@ -372,7 +372,7 @@ func TestScrollHoldsWhileTextGrows(t *testing.T) {
 	}
 	first := func() string {
 		b.Reset()
-		draw(&b, &m, 40, 14, false, "", 0, nil, nil, 0, themes[0])
+		draw(&b, &m, 40, 14, false, "", 0, nil, nil, nil, 0, themes[0])
 		rows := regexp.MustCompile(`\x1b\[\d+;1H`).Split(b.String(), -1)[1:]
 		// Row 0 & 1 are header bar + rule; row 2 is first transcript line.
 		return strip(rows[2])
@@ -389,7 +389,7 @@ func TestOverlayRendersBackdropScrimAndDropShadow(t *testing.T) {
 	var b bytes.Buffer
 	m := Model{Title: "Demo", Items: []Item{{Kind: itemAssistant, Text: "hello world"}}}
 	ov := &overlay{Palette: &palette{Title: "Commands", Items: []command{{Name: "New session"}}}}
-	draw(&b, &m, 80, 24, false, "", 0, ov, nil, 0, themes[0])
+	draw(&b, &m, 80, 24, false, "", 0, ov, nil, nil, 0, themes[0])
 	out := b.String()
 	if !strings.Contains(out, "\x1b[48;2;4;5;8m") {
 		t.Fatal("overlay missing dimmed backdrop scrim")
@@ -403,7 +403,7 @@ func TestSlashPopupRendersDirectlyAboveComposer(t *testing.T) {
 	var b bytes.Buffer
 	var m Model
 	menu := &slashMenuState{Items: filterSlash("/"), Cursor: 0}
-	draw(&b, &m, 80, 24, true, "/", 1, nil, menu, 0, themes[0])
+	draw(&b, &m, 80, 24, true, "/", 1, nil, menu, nil, 0, themes[0])
 	plain := strip(b.String())
 	if !strings.Contains(plain, "/agent") || !strings.Contains(plain, "/diff") {
 		t.Fatalf("slash popup did not render commands:\n%s", plain)
@@ -425,7 +425,7 @@ func TestContextIndicatorShowsBarAndTokens(t *testing.T) {
 func TestToastAlignsWithCenteredComposer(t *testing.T) {
 	var b bytes.Buffer
 	m := Model{Notice: "Saved settings"}
-	draw(&b, &m, 110, 28, true, "", 0, nil, nil, 0, themes[0])
+	draw(&b, &m, 110, 28, true, "", 0, nil, nil, nil, 0, themes[0])
 	rows := regexp.MustCompile(`\x1b\[\d+;1H`).Split(b.String(), -1)[1:]
 	noticeCol, boxCol := -1, -1
 	for _, r := range rows {
