@@ -45,3 +45,28 @@ func TestReadKeyReadsShiftTab(t *testing.T) {
 		t.Fatalf("key is %+v", k)
 	}
 }
+
+func TestReadKeyReadsKittyAndModifyOtherKeysShiftEnter(t *testing.T) {
+	cases := []struct {
+		seq  string
+		want string
+		r    rune
+	}{
+		{"\x1b[13;2u", "newline", 0},
+		{"\x1b[27;2;13~", "newline", 0},
+		{"\x1b[13u", "enter", 0},
+		{"\x1b[99;5u", "ctrl-c", 0},
+		{"\x1b[27u", "esc", 0},
+		{"\x1b[9;2u", "shift-tab", 0},
+		{"\x1b[97:65;2u", "", 'A'},
+	}
+	for _, tc := range cases {
+		k, err := readKey(bufio.NewReader(strings.NewReader(tc.seq)))
+		if err != nil {
+			t.Fatalf("%q: %v", tc.seq, err)
+		}
+		if k.Name != tc.want || k.Rune != tc.r {
+			t.Fatalf("%q gave %+v, want name=%q rune=%q", tc.seq, k, tc.want, tc.r)
+		}
+	}
+}

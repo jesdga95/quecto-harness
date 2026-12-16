@@ -207,34 +207,19 @@ func escapeFrom(r *byteReader) (key, error) {
 		}
 	}
 	s := string(seq)
-	// Extended key encoding: CSI code;mods u and CSI 27;mods;code ~.
+	// Extended key encoding: CSI code[:shifted][;mods] u and CSI 27;mods;code ~.
 	switch {
 	case strings.HasSuffix(s, "u"):
-		parts := strings.Split(strings.TrimSuffix(s, "u"), ";")
-		if len(parts) == 2 {
-			code, _ := strconv.Atoi(parts[0])
-			mods, _ := strconv.Atoi(parts[1])
-			switch {
-			case code == 46 && mods >= 5:
-				return key{Name: "ctrl-dot"}, nil
-			case code == 9 && mods == 2:
-				return key{Name: "shift-tab"}, nil
-			case code == 13 && mods >= 2:
-				return key{Name: "newline"}, nil
-			}
+		if k, ok := parseKittyU(strings.TrimSuffix(s, "u")); ok {
+			return k, nil
 		}
 	case strings.HasPrefix(s, "27;") && strings.HasSuffix(s, "~"):
 		parts := strings.Split(strings.TrimSuffix(s, "~"), ";")
 		if len(parts) == 3 {
-			code, _ := strconv.Atoi(parts[2])
 			mods, _ := strconv.Atoi(parts[1])
-			switch {
-			case code == 46 && mods >= 5:
-				return key{Name: "ctrl-dot"}, nil
-			case code == 9 && (mods == 1 || mods == 2):
-				return key{Name: "shift-tab"}, nil
-			case code == 13 && mods >= 2:
-				return key{Name: "newline"}, nil
+			code, _ := strconv.Atoi(parts[2])
+			if k, ok := decodeExtendedKey(code, 0, mods); ok {
+				return k, nil
 			}
 		}
 	}
@@ -296,4 +281,89 @@ func escapeFrom(r *byteReader) (key, error) {
 		}
 	}
 	return key{Name: "esc"}, nil
+}
+
+// parseKittyU decodes Kitty keyboard protocol sequences (CSI code[:shifted][;mods] u).
+func parseKittyU(body string) (key, bool) {
+	parts := strings.Split(body, ";")
+	if len(parts) == 0 || len(parts) > 3 {
+		return key{}, false
+	}
+	codeParts := strings.Split(parts[0], ":")
+	code, err := strconv.Atoi(codeParts[0])
+	if err != nil {
+		return key{}, false
+	}
+	shifted := 0
+	if len(codeParts) >= 2 && codeParts[1] != "" {
+		shifted, _ = strconv.Atoi(codeParts[1])
+	}
+	mods := 1
+	if len(parts) >= 2 && parts[1] != "" {
+		modParts := strings.Split(parts[1], ":")
+		if m, err := strconv.Atoi(modParts[0]); err == nil && m > 0 {
+			mods = m
+		}
+	}
+	return decodeExtendedKey(code, shifted, mods)
+}
+
+// decodeExtendedKey translates a Unicode codepoint plus xterm/Kitty modifier
+// bitmask (mods-1: 1=Shift, 2=Alt, 4=Ctrl, 8=Super) into a key event.
+func decodeExtendedKey(code, shifted, mods int) (key, bool) {
+	bits := max(0, mods-1)
+	shift := bits&1 != 0
+	alt := bits&2 != 0
+	ctrl := bits&4 != 0
+
+	switch code {
+	case 13: // Enter
+		if shift || alt || ctrl {
+			return key{Name: "newline"}, true
+		}
+		return key{Name: "enter"}, true
+	case 9: // Tab
+		if shift {
+			return key{Name: "shift-tab"}, true
+		}
+		return key{Name: "tab"}, true
+	case 27: // Escape
+		return key{Name: "esc"}, true
+	case 127, 8: // Backspace
+		if alt {
+			return key{Name: "ctrl-w"}, true
+		}
+		return key{Name: "backspace"}, true
+	case 46: // '.'
+		if ctrl {
+			return key{Name: "ctrl-dot"}, true
+		}
+	}
+	if ctrl && !alt {
+		ch := rune(code)
+		if ch >= 'A' && ch <= 'Z' {
+			ch += 'a' - 'A'
+		}
+		if ch >= 'a' && ch <= 'z' {
+			return key{Name: fmt.Sprintf("ctrl-%c", ch)}, true
+		}
+	}
+	if alt && !ctrl {
+		switch code {
+		case 'b', 'B':
+			return key{Name: "word-left"}, true
+		case 'f', 'F':
+			return key{Name: "word-right"}, true
+		}
+	}
+	if code >= 32 && utf8.ValidRune(rune(code)) && !ctrl && !alt {
+		r := rune(code)
+		if shift && shifted >= 32 && utf8.ValidRune(rune(shifted)) {
+			r = rune(shifted)
+		} else if shift && r >= 'a' && r <= 'z' {
+			r -= 'a' - 'A'
+		}
+		return key{Rune: r}, true
+	}
+	return key{}, false
 }

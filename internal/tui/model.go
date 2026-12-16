@@ -110,6 +110,9 @@ type Model struct {
 	itemCache     []itemCacheEntry
 	RowItem       []int
 	Owner         []int
+	TransPlain    []string
+	ChatSel       *chatSelRange
+	HeaderRows    int
 	TotalRows     int
 	ViewRows      int
 	AnchorIdx     int

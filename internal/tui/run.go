@@ -49,29 +49,30 @@ func Run(ctx context.Context, opt Options) error {
 		draftsPath = filepath.Join(homeDir, "tui-drafts.json")
 	}
 	a := &app{
-		c:           NewClient(opt.Base, opt.Token),
-		out:         os.Stdout,
-		width:       width,
-		height:      height,
-		dirty:       make(chan struct{}, 1),
-		keys:        make(chan key, 512),
-		root:        ctx,
-		project:     opt.Project,
-		homeDir:     homeDir,
-		themePath:   opt.ThemeFile,
-		draftsPath:  draftsPath,
-		drafts:      loadDrafts(draftsPath),
-		theme:       themes[0],
-		anchorIdx:   -1,
-		histIdx:     -1,
-		selAnchor:   -1,
-		inputFollow: true,
+		c:                NewClient(opt.Base, opt.Token),
+		out:              os.Stdout,
+		width:            width,
+		height:           height,
+		dirty:            make(chan struct{}, 1),
+		keys:             make(chan key, 512),
+		root:             ctx,
+		project:          opt.Project,
+		homeDir:          homeDir,
+		themePath:        opt.ThemeFile,
+		draftsPath:       draftsPath,
+		drafts:           loadDrafts(draftsPath),
+		theme:            themes[0],
+		anchorIdx:        -1,
+		histIdx:          -1,
+		selAnchor:        -1,
+		chatSelAnchorRow: -1,
+		inputFollow:      true,
 	}
 	a.m.Banner = loadBanner(homeDir)
-	fmt.Fprint(a.out, "\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1006h")
+	fmt.Fprint(a.out, "\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1006h\x1b[>4;2m\x1b[>1u")
 	defer func() {
 		a.saveCurrentDraft()
-		fmt.Fprint(a.out, "\x1b[?1006l\x1b[?1002l\x1b[?1000l\x1b[?2004l\x1b[?25h\x1b[?1049l")
+		fmt.Fprint(a.out, "\x1b[<u\x1b[>4;0m\x1b[?1006l\x1b[?1002l\x1b[?1000l\x1b[?2004l\x1b[?25h\x1b[?1049l")
 		term.Restore(int(os.Stdin.Fd()), state)
 	}()
 
@@ -257,41 +258,50 @@ type app struct {
 	editMCPIdx  int
 	mcpKVKind   string
 
-	phase        int
-	theme        Theme
-	prevTheme    Theme
-	themePath    string
-	draftsPath   string
-	drafts       map[string]sessionDraft
-	mu           sync.Mutex
-	m            Model
-	editing      bool
-	input        string
-	cursor       int
-	selAnchor    int
-	selecting    bool
-	lastClickAt  time.Time
-	lastClickPos int
-	clickCount   int
-	inputScroll  int
-	inputFollow  bool
-	attachments  []pendingAttach
-	attachSeq    int
-	history      []string
-	histIdx      int
-	follow       bool
-	anchorIdx    int
-	anchorOff    int
-	project      string
-	sessions     []Session
-	sessIdx      int
-	stop         context.CancelFunc
-	gen          int
-	noticeGen    int
-	quitArm      bool
-	quitGen      int
-	stopArm      bool
-	stopGen      int
+	phase            int
+	theme            Theme
+	prevTheme        Theme
+	themePath        string
+	draftsPath       string
+	drafts           map[string]sessionDraft
+	mu               sync.Mutex
+	m                Model
+	editing          bool
+	input            string
+	cursor           int
+	selAnchor        int
+	selecting        bool
+	lastClickAt      time.Time
+	lastClickPos     int
+	clickCount       int
+	chatSelecting    bool
+	chatSelAnchorRow int
+	chatSelAnchorCol int
+	chatSelHeadRow   int
+	chatSelHeadCol   int
+	chatLastClickAt  time.Time
+	chatLastClickRow int
+	chatLastClickCol int
+	chatClickCount   int
+	inputScroll      int
+	inputFollow      bool
+	attachments      []pendingAttach
+	attachSeq        int
+	history          []string
+	histIdx          int
+	follow           bool
+	anchorIdx        int
+	anchorOff        int
+	project          string
+	sessions         []Session
+	sessIdx          int
+	stop             context.CancelFunc
+	gen              int
+	noticeGen        int
+	quitArm          bool
+	quitGen          int
+	stopArm          bool
+	stopGen          int
 
 	commands       bool
 	query          string
@@ -547,6 +557,7 @@ func (a *app) open(ctx context.Context, id string) error {
 	}
 	a.follow = true
 	a.anchorIdx, a.anchorOff = -1, 0
+	a.clearChatSelLocked()
 	a.editing = true
 	a.m.Notice = ""
 	a.m.NoticeErr = false
@@ -721,6 +732,7 @@ func (a *app) draw() {
 	} else {
 		m.InputSelStart, m.InputSelEnd = -1, -1
 	}
+	m.ChatSel = a.chatSelLocked()
 	m.PendingAttach = append([]pendingAttach(nil), a.attachments...)
 	editing, input, cursor := a.editing, a.input, a.cursor
 	var over *overlay
@@ -765,8 +777,10 @@ func (a *app) draw() {
 	start := draw(a.out, &m, a.width, a.height, editing, input, cursor, over, slash, drawerRows, a.phase, a.theme)
 	a.mu.Lock()
 	a.m.Scroll = start
+	a.m.HeaderRows = m.HeaderRows
 	a.m.TotalRows = m.TotalRows
 	a.m.ViewRows = m.ViewRows
+	a.m.TransPlain = m.TransPlain
 	a.m.BoxTop, a.m.BoxRows = m.BoxTop, m.BoxRows
 	a.m.DockTop, a.m.DockRows = m.DockTop, m.DockRows
 	a.m.StripRow = m.StripRow
@@ -1088,12 +1102,16 @@ func (a *app) edit(k key) (bool, error) {
 	case k.is("esc"):
 		a.mu.Lock()
 		_, _, hadSel := a.selRangeLocked()
+		hadChatSel := a.chatSelLocked() != nil
 		if hadSel {
 			a.clearSelLocked()
 		}
-		inCustom := !hadSel && a.m.Question != nil && a.m.QCustom
+		if hadChatSel {
+			a.clearChatSelLocked()
+		}
+		inCustom := !hadSel && !hadChatSel && a.m.Question != nil && a.m.QCustom
 		a.mu.Unlock()
-		if hadSel {
+		if hadSel || hadChatSel {
 			a.ping()
 			return false, nil
 		}
@@ -1389,6 +1407,48 @@ func (a *app) selRangeLocked() (int, int, bool) {
 func (a *app) clearSelLocked() {
 	a.selAnchor = -1
 	a.selecting = false
+}
+
+func (a *app) chatSelLocked() *chatSelRange {
+	if a.chatSelAnchorRow < 0 {
+		return nil
+	}
+	return normalizeChatSel(a.chatSelAnchorRow, a.chatSelAnchorCol, a.chatSelHeadRow, a.chatSelHeadCol)
+}
+
+func (a *app) clearChatSelLocked() {
+	a.chatSelecting = false
+	a.chatSelAnchorRow = -1
+	a.chatSelAnchorCol = 0
+	a.chatSelHeadRow = -1
+	a.chatSelHeadCol = 0
+}
+
+func (a *app) copyChatSelection() {
+	a.mu.Lock()
+	sel := a.chatSelLocked()
+	plain := a.m.TransPlain
+	a.mu.Unlock()
+	txt := extractChatSelection(plain, sel)
+	if txt == "" {
+		return
+	}
+	if writeClipboardText(a.root, txt) {
+		a.notice(fmt.Sprintf("Copied %d chars", utf8.RuneCountInString(txt)))
+	}
+}
+
+// chatCoordsLocked maps a 1-based screen (x, y) in the transcript viewport to
+// an absolute (transcriptRow, visibleCol) pair.
+func (a *app) chatCoordsLocked(x, y int) (int, int, bool) {
+	if len(a.m.TransPlain) == 0 || a.m.ViewRows <= 0 {
+		return 0, 0, false
+	}
+	relY := (y - 1) - a.m.HeaderRows
+	relY = clamp(relY, 0, a.m.ViewRows-1)
+	tRow := clamp(a.m.Scroll+relY, 0, len(a.m.TransPlain)-1)
+	col := clamp(x-1, 0, utf8.RuneCountInString(a.m.TransPlain[tRow]))
+	return tRow, col, true
 }
 
 func (a *app) deleteSelLocked() bool {
@@ -3883,25 +3943,39 @@ func (a *app) setMode(mode string) {
 // mouse routes wheel events to whichever pane the pointer hovers over (composer
 // when overflowing, drawer when open, otherwise the transcript) and supports
 // click-to-cursor, drag selection, double/triple-click and copy-on-select in
-// the composer.
+// both the composer and the chat transcript.
 func (a *app) mouse(k key) {
 	inBox := a.m.BoxRows > 0 && k.Y >= a.m.BoxTop && k.Y < a.m.BoxTop+a.m.BoxRows
 	btn := k.Btn &^ (4 | 8 | 16)
 
-	// Mouse button release ends an active composer drag selection and copies it.
+	// Mouse button release ends any active composer or transcript drag selection.
 	if !k.Down {
 		a.mu.Lock()
-		wasSel := a.selecting
+		wasCompSel := a.selecting
 		a.selecting = false
-		_, _, hasRange := a.selRangeLocked()
-		if wasSel && !hasRange {
+		_, _, hasCompRange := a.selRangeLocked()
+		if wasCompSel && !hasCompRange {
 			a.selAnchor = -1
 		}
+		wasChatSel := a.chatSelecting
+		a.chatSelecting = false
+		hasChatRange := a.chatSelLocked() != nil
+		if wasChatSel && !hasChatRange {
+			a.clearChatSelLocked()
+		}
 		a.mu.Unlock()
-		if wasSel && hasRange {
+		if wasCompSel && hasCompRange {
 			a.copySelectionToClipboard()
 		}
-		if wasSel {
+		if wasChatSel {
+			if hasChatRange {
+				a.copyChatSelection()
+			} else {
+				// Single click without drag preserves card click-to-expand.
+				a.expand(k.Y)
+			}
+		}
+		if wasCompSel || wasChatSel {
 			a.ping()
 		}
 		return
@@ -3910,13 +3984,37 @@ func (a *app) mouse(k key) {
 	// Button-motion drag (SGR btn 32 = left button held while moving).
 	if btn == 32 {
 		a.mu.Lock()
-		if !a.selecting || a.input == "" || a.drawer.Open {
+		if a.selecting && a.input != "" && !a.drawer.Open {
+			a.cursor = a.composerRuneAtLocked(k.X, k.Y)
 			a.mu.Unlock()
+			a.ping()
 			return
 		}
-		a.cursor = a.composerRuneAtLocked(k.X, k.Y)
+		if a.chatSelecting && len(a.m.TransPlain) > 0 {
+			relY := (k.Y - 1) - a.m.HeaderRows
+			needScroll := 0
+			if relY < 0 {
+				needScroll = -1
+			} else if relY >= a.m.ViewRows {
+				needScroll = 1
+			}
+			tRow, col, ok := a.chatCoordsLocked(k.X, k.Y)
+			if ok {
+				a.chatSelHeadRow, a.chatSelHeadCol = tRow, col
+			}
+			a.mu.Unlock()
+			if needScroll != 0 {
+				a.scroll(needScroll)
+				a.mu.Lock()
+				if tRow2, col2, ok2 := a.chatCoordsLocked(k.X, k.Y); ok2 {
+					a.chatSelHeadRow, a.chatSelHeadCol = tRow2, col2
+				}
+				a.mu.Unlock()
+			}
+			a.ping()
+			return
+		}
 		a.mu.Unlock()
-		a.ping()
 		return
 	}
 
@@ -3943,6 +4041,7 @@ func (a *app) mouse(k key) {
 	if inBox && btn == 0 {
 		copiedMulti := false
 		a.mu.Lock()
+		a.clearChatSelLocked()
 		if !a.drawer.Open {
 			a.editing = true
 			textStartX := a.composerLeft() + 3
@@ -3992,10 +4091,53 @@ func (a *app) mouse(k key) {
 		a.ping()
 		return
 	}
-	a.mu.Lock()
-	a.clearSelLocked()
-	a.mu.Unlock()
-	if a.expand(k.Y) != "" {
+	// Click inside the scrollable transcript starts drag selection (or double/
+	// triple-click word/line selection); a plain click without drag folds/unfolds
+	// cards on release.
+	if btn == 0 {
+		copiedChat := false
+		a.mu.Lock()
+		a.clearSelLocked()
+		relY := (k.Y - 1) - a.m.HeaderRows
+		if relY >= 0 && relY < a.m.ViewRows && len(a.m.TransPlain) > 0 {
+			if tRow, col, ok := a.chatCoordsLocked(k.X, k.Y); ok {
+				now := time.Now()
+				if now.Sub(a.chatLastClickAt) < 350*time.Millisecond && tRow == a.chatLastClickRow && absInt(col-a.chatLastClickCol) <= 1 {
+					a.chatClickCount++
+				} else {
+					a.chatClickCount = 1
+				}
+				a.chatLastClickAt = now
+				a.chatLastClickRow = tRow
+				a.chatLastClickCol = col
+
+				switch a.chatClickCount {
+				case 2:
+					lo, hi := wordBoundsAt([]rune(a.m.TransPlain[tRow]), col)
+					a.chatSelAnchorRow, a.chatSelAnchorCol = tRow, lo
+					a.chatSelHeadRow, a.chatSelHeadCol = tRow, hi
+					a.chatSelecting = false
+					copiedChat = lo < hi
+				case 3:
+					lo, hi := trimContentBounds(a.m.TransPlain[tRow])
+					a.chatSelAnchorRow, a.chatSelAnchorCol = tRow, lo
+					a.chatSelHeadRow, a.chatSelHeadCol = tRow, hi
+					a.chatSelecting = false
+					a.chatClickCount = 0
+					copiedChat = lo < hi
+				default:
+					a.chatSelAnchorRow, a.chatSelAnchorCol = tRow, col
+					a.chatSelHeadRow, a.chatSelHeadCol = tRow, col
+					a.chatSelecting = true
+				}
+			}
+		} else {
+			a.clearChatSelLocked()
+		}
+		a.mu.Unlock()
+		if copiedChat {
+			a.copyChatSelection()
+		}
 		a.ping()
 	}
 }

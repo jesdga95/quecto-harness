@@ -102,8 +102,18 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 	var frameItem []int
 
 	m.Owner = owner
+	m.HeaderRows = len(headerLines)
 	m.TotalRows = len(lines)
 	m.ViewRows = transRows
+	if len(lines) > 0 {
+		plain := make([]string, len(lines))
+		for i, l := range lines {
+			plain[i] = strip(l)
+		}
+		m.TransPlain = plain
+	} else {
+		m.TransPlain = nil
+	}
 	m.RowItem = make([]int, h)
 	for i := range m.RowItem {
 		m.RowItem[i] = -1
@@ -150,6 +160,11 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 			if i < len(lines) {
 				row = lines[i]
 				own = owner[i]
+				if m.ChatSel != nil {
+					if lo, hi, ok := m.ChatSel.rowCols(i, utf8.RuneCountInString(m.TransPlain[i])); ok {
+						row = highlightANSIRange(row, lo, hi, th)
+					}
+				}
 			}
 			frame = append(frame, row)
 			frameItem = append(frameItem, own)
