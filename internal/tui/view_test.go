@@ -416,15 +416,52 @@ func TestSlashPopupRendersDirectlyAboveComposer(t *testing.T) {
 	}
 }
 
-func TestContextIndicatorShowsBarAndTokens(t *testing.T) {
+func TestContextIndicatorShowsCompactPercentAndLivesInComposerOnly(t *testing.T) {
 	th := themes[0]
-	withLimit := strip(contextPill(Model{Fill: 29600, NCtx: 128000}, th, true))
-	if !strings.Contains(withLimit, "█") || !strings.Contains(withLimit, "29.6K") || !strings.Contains(withLimit, "23%") {
-		t.Fatalf("context pill with limit unexpected: %q", withLimit)
+	// 80K fill with 100K n_ctx and 0.8 compact_at = 100% of compact trigger!
+	m := Model{
+		Title:     "Demo",
+		Model:     "alpha-12b",
+		Fill:      40000,
+		NCtx:      100000,
+		CompactAt: 0.8,
+		Items:     []Item{{Kind: itemAssistant, Text: "hi"}},
 	}
-	withoutLimit := strip(contextPill(Model{Fill: 29600, NCtx: 0}, th, true))
-	if !strings.Contains(withoutLimit, "29.6K tok") {
+	pill := strip(contextPill(m, th, false))
+	if pill != "50%  40.0K tok" {
+		t.Fatalf("compact-relative pill = %q, want %q", pill, "50%  40.0K tok")
+	}
+	m.Fill = 80000
+	if got := strip(contextPill(m, th, false)); got != "100%  80.0K tok" {
+		t.Fatalf("at compact threshold pill = %q, want %q", got, "100%  80.0K tok")
+	}
+	withoutLimit := strip(contextPill(Model{Fill: 29600, NCtx: 0}, th, false))
+	if withoutLimit != "29.6K tok" {
 		t.Fatalf("context pill without limit unexpected: %q", withoutLimit)
+	}
+
+	// Verify header and footer do NOT duplicate the token count; it lives in composer meta row.
+	head := strip(strings.Join(headerBar(m, 100, th), "\n"))
+	foot := strip(footer(m, 100, th))
+	if strings.Contains(head, "80.0K tok") || strings.Contains(foot, "80.0K tok") {
+		t.Fatalf("token count still duplicated in header/footer:\nhead=%q\nfoot=%q", head, foot)
+	}
+	box, _, _ := inputBox(m, 100, true, "", 0, th, false, boxLeft)
+	metaRow := strip(box[len(box)-2])
+	if !strings.Contains(metaRow, "100%  80.0K tok") {
+		t.Fatalf("composer meta row missing right-aligned context meter: %q", metaRow)
+	}
+}
+
+func TestComposerTitleAdvertisesBackgroundShellsWhenIdle(t *testing.T) {
+	if got := composerTitle(Model{Status: "idle", RunningProcs: 1}); got != "↓ 1 Background shell" {
+		t.Fatalf("got %q, want ↓ 1 Background shell", got)
+	}
+	if got := composerTitle(Model{Status: "idle", RunningProcs: 3}); got != "↓ 3 Background shells" {
+		t.Fatalf("got %q, want ↓ 3 Background shells", got)
+	}
+	if got := composerTitle(Model{Status: "running", RunningProcs: 2}); got != "CODING" {
+		t.Fatalf("active turn should keep CODING, got %q", got)
 	}
 }
 

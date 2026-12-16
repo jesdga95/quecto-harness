@@ -488,11 +488,28 @@ func (a *app) refreshTelemetry() {
 			}
 		}
 	}
+	var runningProcs int
+	a.mu.Lock()
+	sessID := a.m.ID
+	a.mu.Unlock()
+	if sessID != "" {
+		if ps, err := a.c.Processes(ctx, sessID); err == nil {
+			a.procs = ps
+			for _, p := range ps {
+				if p.Status == "running" {
+					runningProcs++
+				}
+			}
+		}
+	}
 	a.mu.Lock()
 	a.m.Branch = branch
 	a.m.Dirty = dirty
 	a.m.MCPCount = mcpCount
 	a.m.MCPRunning = mcpRunning
+	if a.m.ID == sessID {
+		a.m.RunningProcs = runningProcs
+	}
 	a.mu.Unlock()
 	a.ping()
 }
@@ -581,6 +598,7 @@ func (a *app) open(ctx context.Context, id string) error {
 	a.mu.Unlock()
 	a.ping()
 	a.stream(ctx, id)
+	go a.refreshTelemetry()
 	return nil
 }
 

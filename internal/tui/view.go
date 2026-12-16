@@ -371,9 +371,6 @@ func headerBar(m Model, w int, th Theme) []string {
 		}
 		pills = append(pills, br)
 	}
-	if ctxBadge := contextPill(m, th, false); ctxBadge != "" {
-		pills = append(pills, ctxBadge)
-	}
 	if m.MCPCount > 0 {
 		dot := th.Subtle + "○"
 		if m.MCPRunning > 0 {
@@ -444,21 +441,29 @@ func statusStrip(m Model, w, left int, th Theme) string {
 	return strings.Repeat(" ", left) + strings.Join(parts, th.Muted+"  │  "+reset) + th.Muted + "  (↓ details)" + reset
 }
 
-// contextPill formats the context window meter. When n_ctx is known it draws a
-// mini progress bar with percentage; when unknown it reports the measured fill
-// honestly without guessing a limit.
+// contextPill formats the context window meter. When n_ctx is known it reports
+// the percentage toward the compaction trigger (100% = compact_at * n_ctx)
+// beside the token count; when unknown it reports measured tokens alone.
 func contextPill(m Model, th Theme, withBar bool) string {
 	if m.NCtx > 0 {
-		pct := clamp((m.Fill*100)/m.NCtx, 0, 100)
+		limit := float64(m.NCtx)
+		if m.CompactAt > 0 && m.CompactAt < 1 {
+			limit = float64(m.NCtx) * m.CompactAt
+		}
+		pct := 0
+		if limit > 0 {
+			pct = clamp(int((float64(m.Fill)*100.0/limit)+0.5), 0, 100)
+		}
 		col := th.Teal
-		if pct >= 85 {
+		if pct >= 90 {
 			col = th.Red
-		} else if pct >= 60 {
+		} else if pct >= 65 {
 			col = th.Warn
 		}
-		label := fmt.Sprintf("%s (%d%%)", fmtTokens(m.Fill), pct)
+		tokStr := fmtTokens(m.Fill) + " tok"
+		pctStr := fmt.Sprintf("%d%%", pct)
 		if !withBar {
-			return col + label + reset
+			return bold + col + pctStr + boldOff + reset + "  " + th.Subtle + tokStr + reset
 		}
 		const cells = 8
 		filled := clamp((pct*cells+50)/100, 0, cells)
@@ -466,7 +471,7 @@ func contextPill(m Model, th Theme, withBar bool) string {
 			filled = 1
 		}
 		bar := col + strings.Repeat("█", filled) + th.Muted + strings.Repeat("░", cells-filled) + reset
-		return bar + " " + col + label + reset
+		return bar + " " + col + fmt.Sprintf("%s (%d%%)", fmtTokens(m.Fill), pct) + reset
 	}
 	if m.Fill > 0 {
 		return th.Subtle + fmtTokens(m.Fill) + " tok" + reset
@@ -474,7 +479,7 @@ func contextPill(m Model, th Theme, withBar bool) string {
 	return ""
 }
 
-// footer is the project path, live context meter and shortcuts on the bottom row.
+// footer is the project path and shortcuts on the bottom row.
 func footer(m Model, w int, th Theme) string {
 	tail := shortProject(m.Project, max(12, w/3))
 	if m.Branch != "" {
@@ -493,10 +498,7 @@ func footer(m Model, w int, th Theme) string {
 	}
 
 	var rightParts []string
-	if ctx := contextPill(m, th, true); ctx != "" {
-		rightParts = append(rightParts, ctx)
-	}
-	if w >= 86 {
+	if w >= 72 {
 		rightParts = append(rightParts,
 			th.Text+"shift+tab"+reset+th.Subtle+" mode"+reset,
 			th.Text+"ctrl+s"+reset+th.Subtle+" sessions"+reset,
@@ -1086,8 +1088,8 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 		return th.Page + margin + bg + toneFor(*m, phase, i, th) + "┃" + fgReset + " " + s + strings.Repeat(" ", pad) + endCh + reset + gap
 	}
 
-	title := statusLabel(m.Status)
-	dashes := max(0, w-2*left-len(title)-2)
+	title := composerTitle(*m)
+	dashes := max(0, w-2*left-utf8.RuneCountInString(title)-2)
 	top := th.Page + margin + bg + toneFor(*m, phase, 0, th) + strings.Repeat("─", dashes) + " " + bold + title + boldOff + " " + reset + gap
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
@@ -1154,9 +1156,31 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 	if showBar {
 		meta += th.Muted + " │ " + reset + th.Subtle + fmt.Sprintf("L%d/%d", curRow0+1, m.InputTotal) + reset
 	}
+	if ctxRight := contextPill(*m, th, false); ctxRight != "" {
+		mw := utf8.RuneCountInString(strip(meta))
+		cw := utf8.RuneCountInString(strip(ctxRight))
+		if gapN := inner - mw - cw; gapN >= 2 {
+			meta += strings.Repeat(" ", gapN) + ctxRight
+		} else if gapN := inner - mw - cw; gapN >= 1 {
+			meta += " " + ctxRight
+		}
+	}
 	out = append(out, line(meta, len(rows)+2, ""))
 	out = append(out, th.Page+margin+bg+toneFor(*m, phase, len(rows)+3, th)+strings.Repeat("▔", max(1, w-2*left))+reset+gap)
 	return out, row, col, cvis
+}
+
+// composerTitle is the top-right status label on the composer border. When the
+// session is idle but background shells are still running, it advertises them
+// with the Down-arrow drawer cue.
+func composerTitle(m Model) string {
+	if (m.Status == "" || m.Status == "idle") && m.RunningProcs > 0 {
+		if m.RunningProcs == 1 {
+			return "↓ 1 Background shell"
+		}
+		return fmt.Sprintf("↓ %d Background shells", m.RunningProcs)
+	}
+	return statusLabel(m.Status)
 }
 
 // wrapWithCursor wraps multiline input and reports the 1-based row and 0-based
@@ -1202,6 +1226,9 @@ func toneFor(m Model, phase, row int, th Theme) string {
 		return wave(phase/3+row, th)
 	case "waiting":
 		return th.Warn
+	}
+	if m.RunningProcs > 0 {
+		return th.Accent
 	}
 	return th.Teal
 }

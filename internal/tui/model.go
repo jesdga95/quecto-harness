@@ -102,6 +102,7 @@ type Model struct {
 	Dirty        bool
 	MCPCount     int
 	MCPRunning   int
+	RunningProcs int
 	Version      string
 	SessionCount int
 	Banner       []string
@@ -178,6 +179,7 @@ func (m *Model) reset(s Snapshot) {
 	m.LastSeq = s.LastSeq
 	m.Items = nil
 	m.itemCache = nil
+	m.RunningProcs = 0
 	m.Perm = nil
 	m.Question = nil
 	m.PermIdx, m.QIdx = 0, 0
@@ -709,6 +711,7 @@ func (m *Model) proc(ev Event) {
 	switch ev.Type {
 	case "proc_start":
 		m.Items = append(m.Items, Item{Kind: itemProc, ID: e.ID, Text: "started", Running: true})
+		m.RunningProcs++
 	case "proc_output":
 		for i := len(m.Items) - 1; i >= 0; i-- {
 			if m.Items[i].Kind == itemProc && m.Items[i].ID == e.ID {
@@ -719,6 +722,9 @@ func (m *Model) proc(ev Event) {
 	case "proc_end":
 		for i := len(m.Items) - 1; i >= 0; i-- {
 			if m.Items[i].Kind == itemProc && m.Items[i].ID == e.ID {
+				if m.Items[i].Running && m.RunningProcs > 0 {
+					m.RunningProcs--
+				}
 				m.Items[i].Running = false
 				m.Items[i].Outcome = e.Status
 				m.Items[i].Exit = e.ExitCode

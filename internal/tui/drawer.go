@@ -256,6 +256,15 @@ func (a *app) openDrawer(tab drawerTab) {
 	if a.c != nil && a.root != nil && a.m.ID != "" {
 		if ps, err := a.c.Processes(a.root, a.m.ID); err == nil {
 			a.procs = ps
+			running := 0
+			for _, p := range ps {
+				if p.Status == "running" {
+					running++
+				}
+			}
+			a.mu.Lock()
+			a.m.RunningProcs = running
+			a.mu.Unlock()
 		}
 	}
 	a.mu.Lock()
@@ -270,9 +279,12 @@ func (a *app) openDefaultDrawer() {
 	a.mu.Lock()
 	hasTodos := len(a.m.Todos) > 0
 	hasKids := len(a.m.children) > 0
+	hasProcs := a.m.RunningProcs > 0
 	a.mu.Unlock()
 	tab := tabTodos
-	if !hasTodos && hasKids {
+	if hasProcs && !hasTodos {
+		tab = tabShells
+	} else if !hasTodos && hasKids {
 		tab = tabSubagents
 	}
 	a.openDrawer(tab)
@@ -335,6 +347,15 @@ func (a *app) drawerKey(k key) (bool, error) {
 				a.noticeErr(err.Error())
 			} else if updated, err := a.c.Processes(a.root, a.m.ID); err == nil {
 				a.procs = updated
+				running := 0
+				for _, p := range updated {
+					if p.Status == "running" {
+						running++
+					}
+				}
+				a.mu.Lock()
+				a.m.RunningProcs = running
+				a.mu.Unlock()
 			}
 		}
 	case k.is("enter"):
