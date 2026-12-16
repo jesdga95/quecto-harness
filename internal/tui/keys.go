@@ -276,7 +276,13 @@ func escapeFrom(r *byteReader) (key, error) {
 			}
 			body = append(body, b)
 			if len(body) >= 6 && string(body[len(body)-6:]) == "\x1b[201~" {
-				return key{Paste: string(body[:len(body)-6])}, nil
+				payload := string(body[:len(body)-6])
+				if payload == "" {
+					// Terminals send an empty bracketed paste on Cmd+V when
+					// the clipboard holds an image instead of plain text.
+					return key{Name: "empty-paste"}, nil
+				}
+				return key{Paste: payload}, nil
 			}
 		}
 	}
@@ -315,6 +321,11 @@ func decodeExtendedKey(code, shifted, mods int) (key, bool) {
 	shift := bits&1 != 0
 	alt := bits&2 != 0
 	ctrl := bits&4 != 0
+	super := bits&8 != 0
+
+	if super && !ctrl && !alt && (code == 'v' || code == 'V') {
+		return key{Name: "ctrl-v"}, true
+	}
 
 	switch code {
 	case 13: // Enter

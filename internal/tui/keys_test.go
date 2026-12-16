@@ -59,6 +59,8 @@ func TestReadKeyReadsKittyAndModifyOtherKeysShiftEnter(t *testing.T) {
 		{"\x1b[27u", "esc", 0},
 		{"\x1b[9;2u", "shift-tab", 0},
 		{"\x1b[97:65;2u", "", 'A'},
+		{"\x1b[118;9u", "ctrl-v", 0},
+		{"\x1b[200~\x1b[201~", "empty-paste", 0},
 	}
 	for _, tc := range cases {
 		k, err := readKey(bufio.NewReader(strings.NewReader(tc.seq)))

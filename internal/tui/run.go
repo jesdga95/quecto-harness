@@ -1183,7 +1183,7 @@ func (a *app) edit(k key) (bool, error) {
 			a.mu.Unlock()
 			a.ping()
 		}
-	case k.is("ctrl-v"):
+	case k.is("ctrl-v") || k.is("empty-paste"):
 		if !a.questionLocksInput() {
 			a.pasteFromClipboard()
 		}
