@@ -115,6 +115,7 @@ func (a *app) restoreDraftLocked(sessionID string) {
 	if !ok || d.empty() {
 		a.input = ""
 		a.cursor = 0
+		a.clearSelLocked()
 		a.inputScroll = 0
 		a.inputFollow = true
 		a.attachments = nil
@@ -133,6 +134,7 @@ func (a *app) restoreDraftLocked(sessionID string) {
 	}
 	a.input = d.Input
 	a.cursor = clamp(d.Cursor, 0, utf8.RuneCountInString(d.Input))
+	a.clearSelLocked()
 	a.inputScroll = max(0, d.InputScroll)
 	a.inputFollow = true
 	a.attachments = validAtt

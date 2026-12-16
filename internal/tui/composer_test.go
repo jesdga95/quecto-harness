@@ -116,3 +116,79 @@ func TestComposerTrailingSpacesAdvanceCursor(t *testing.T) {
 		t.Fatalf("trailing spaces did not advance cursor: row=%d col=%d (want 0,6)", row, col)
 	}
 }
+
+func TestComposerMouseDragSelectionIgnoresBorderAndReplacesText(t *testing.T) {
+	var out bytes.Buffer
+	a := &app{
+		out:         &out,
+		width:       80,
+		height:      24,
+		theme:       themes[0],
+		editing:     true,
+		follow:      true,
+		inputFollow: true,
+		anchorIdx:   -1,
+		histIdx:     -1,
+		selAnchor:   -1,
+		input:       "hello world today",
+		cursor:      17,
+	}
+	a.m.Items = []Item{{Kind: itemAssistant, Text: "hi"}}
+	a.draw()
+
+	textStartX := a.composerLeft() + 3 // 1-based col of 'h'
+	textRowY := a.m.BoxTop + 1
+
+	// Clicking directly on the ┃ border bar must not start a selection.
+	a.handle(key{Name: "mouse", Btn: 0, X: textStartX - 2, Y: textRowY, Down: true})
+	if a.selecting || a.selAnchor >= 0 {
+		t.Fatalf("border click started selection: selecting=%v anchor=%d", a.selecting, a.selAnchor)
+	}
+
+	// Press at "world" (offset 6), drag to offset 11, release.
+	a.handle(key{Name: "mouse", Btn: 0, X: textStartX + 6, Y: textRowY, Down: true})
+	a.handle(key{Name: "mouse", Btn: 32, X: textStartX + 11, Y: textRowY, Down: true})
+	a.handle(key{Name: "mouse", Btn: 0, X: textStartX + 11, Y: textRowY, Down: false})
+
+	lo, hi, ok := a.selRangeLocked()
+	if !ok || lo != 6 || hi != 11 {
+		t.Fatalf("expected selection [6,11), got [%d,%d) ok=%v", lo, hi, ok)
+	}
+
+	// Render with active selection: highlight appears and terminal cursor hides.
+	out.Reset()
+	a.draw()
+	frame := out.String()
+	if !strings.Contains(frame, "\x1b[7m") {
+		t.Fatal("selected range not highlighted in rendered frame")
+	}
+	if strings.Contains(frame, "\x1b[?25h") {
+		t.Fatal("terminal cursor stayed visible while selection was active")
+	}
+
+	// Typing replaces the selected word "world" with "quecto".
+	a.insertText("quecto")
+	if a.input != "hello quecto today" {
+		t.Fatalf("typing over selection gave %q, want %q", a.input, "hello quecto today")
+	}
+}
+
+func TestComposerShiftArrowSelectionAndBackspaceDelete(t *testing.T) {
+	a := &app{
+		editing:   true,
+		selAnchor: -1,
+		input:     "abcdef",
+		cursor:    1,
+	}
+	a.handle(key{Name: "shift-right"})
+	a.handle(key{Name: "shift-right"})
+	a.handle(key{Name: "shift-right"})
+	lo, hi, ok := a.selRangeLocked()
+	if !ok || lo != 1 || hi != 4 {
+		t.Fatalf("shift-right selection = [%d,%d) ok=%v", lo, hi, ok)
+	}
+	a.handle(key{Name: "backspace"})
+	if a.input != "aef" || a.cursor != 1 {
+		t.Fatalf("backspace on selection gave input=%q cursor=%d", a.input, a.cursor)
+	}
+}

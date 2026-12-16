@@ -260,6 +260,14 @@ func escapeFrom(r *byteReader) (key, error) {
 		return key{Name: "right"}, nil
 	case "D":
 		return key{Name: "left"}, nil
+	case "1;2A":
+		return key{Name: "shift-up"}, nil
+	case "1;2B":
+		return key{Name: "shift-down"}, nil
+	case "1;2C":
+		return key{Name: "shift-right"}, nil
+	case "1;2D":
+		return key{Name: "shift-left"}, nil
 	case "1;3C", "1;5C", "1;9C":
 		return key{Name: "word-right"}, nil
 	case "1;3D", "1;5D", "1;9D":

@@ -278,12 +278,65 @@ func readClipboardText(ctx context.Context) (string, bool) {
 	return "", false
 }
 
+// writeClipboardText copies plain text to the host clipboard using built-in
+// OS tools (pbcopy on macOS, wl-copy or xclip on Linux).
+func writeClipboardText(ctx context.Context, text string) bool {
+	if text == "" {
+		return false
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	cctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	runPipe := func(name string, args ...string) bool {
+		bin, err := exec.LookPath(name)
+		if err != nil {
+			return false
+		}
+		cmd := exec.CommandContext(cctx, bin, args...)
+		cmd.Stdin = strings.NewReader(text)
+		return cmd.Run() == nil
+	}
+	switch runtime.GOOS {
+	case "darwin":
+		return runPipe("pbcopy")
+	case "linux":
+		if runPipe("wl-copy") {
+			return true
+		}
+		return runPipe("xclip", "-selection", "clipboard")
+	}
+	return false
+}
+
 // encodeBase64 encodes bytes for POST /api/fs/paste.
 func encodeBase64(b []byte) string {
 	return base64.StdEncoding.EncodeToString(b)
 }
 
 var attachTagRe = regexp.MustCompile(`\[(Image|File) \d+\]`)
+
+// styleComposerSelected paints one composer visual line with a high-contrast
+// reverse highlight over the selected rune range [selLo, selHi).
+func styleComposerSelected(s string, lineStart, selLo, selHi int, th Theme) string {
+	runes := []rune(s)
+	n := len(runes)
+	lo := clamp(selLo-lineStart, 0, n)
+	hi := clamp(selHi-lineStart, 0, n)
+	if lo >= hi {
+		return styleComposerText(s, th)
+	}
+	var b strings.Builder
+	if lo > 0 {
+		b.WriteString(styleComposerText(string(runes[:lo]), th))
+	}
+	b.WriteString("\x1b[7m" + th.Edge + string(runes[lo:hi]) + "\x1b[27m" + reset)
+	if hi < n {
+		b.WriteString(styleComposerText(string(runes[hi:]), th))
+	}
+	return b.String()
+}
 
 // styleComposerText highlights [Image N] and [File N] attachment badges inside
 // the composer line without changing its visible column width.

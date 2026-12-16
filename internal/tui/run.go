@@ -64,13 +64,14 @@ func Run(ctx context.Context, opt Options) error {
 		theme:       themes[0],
 		anchorIdx:   -1,
 		histIdx:     -1,
+		selAnchor:   -1,
 		inputFollow: true,
 	}
 	a.m.Banner = loadBanner(homeDir)
-	fmt.Fprint(a.out, "\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[?1000h\x1b[?1006h")
+	fmt.Fprint(a.out, "\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1006h")
 	defer func() {
 		a.saveCurrentDraft()
-		fmt.Fprint(a.out, "\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[?25h\x1b[?1049l")
+		fmt.Fprint(a.out, "\x1b[?1006l\x1b[?1002l\x1b[?1000l\x1b[?2004l\x1b[?25h\x1b[?1049l")
 		term.Restore(int(os.Stdin.Fd()), state)
 	}()
 
@@ -256,36 +257,41 @@ type app struct {
 	editMCPIdx  int
 	mcpKVKind   string
 
-	phase       int
-	theme       Theme
-	prevTheme   Theme
-	themePath   string
-	draftsPath  string
-	drafts      map[string]sessionDraft
-	mu          sync.Mutex
-	m           Model
-	editing     bool
-	input       string
-	cursor      int
-	inputScroll int
-	inputFollow bool
-	attachments []pendingAttach
-	attachSeq   int
-	history     []string
-	histIdx     int
-	follow      bool
-	anchorIdx   int
-	anchorOff   int
-	project     string
-	sessions    []Session
-	sessIdx     int
-	stop        context.CancelFunc
-	gen         int
-	noticeGen   int
-	quitArm     bool
-	quitGen     int
-	stopArm     bool
-	stopGen     int
+	phase        int
+	theme        Theme
+	prevTheme    Theme
+	themePath    string
+	draftsPath   string
+	drafts       map[string]sessionDraft
+	mu           sync.Mutex
+	m            Model
+	editing      bool
+	input        string
+	cursor       int
+	selAnchor    int
+	selecting    bool
+	lastClickAt  time.Time
+	lastClickPos int
+	clickCount   int
+	inputScroll  int
+	inputFollow  bool
+	attachments  []pendingAttach
+	attachSeq    int
+	history      []string
+	histIdx      int
+	follow       bool
+	anchorIdx    int
+	anchorOff    int
+	project      string
+	sessions     []Session
+	sessIdx      int
+	stop         context.CancelFunc
+	gen          int
+	noticeGen    int
+	quitArm      bool
+	quitGen      int
+	stopArm      bool
+	stopGen      int
 
 	commands       bool
 	query          string
@@ -710,6 +716,11 @@ func (a *app) draw() {
 	m.AnchorIdx, m.AnchorOff = a.anchorIdx, a.anchorOff
 	m.InputScroll = a.inputScroll
 	m.InputFollow = a.inputFollow
+	if lo, hi, ok := a.selRangeLocked(); ok {
+		m.InputSelStart, m.InputSelEnd = lo, hi
+	} else {
+		m.InputSelStart, m.InputSelEnd = -1, -1
+	}
 	m.PendingAttach = append([]pendingAttach(nil), a.attachments...)
 	editing, input, cursor := a.editing, a.input, a.cursor
 	var over *overlay
@@ -1076,8 +1087,16 @@ func (a *app) edit(k key) (bool, error) {
 	switch {
 	case k.is("esc"):
 		a.mu.Lock()
-		inCustom := a.m.Question != nil && a.m.QCustom
+		_, _, hadSel := a.selRangeLocked()
+		if hadSel {
+			a.clearSelLocked()
+		}
+		inCustom := !hadSel && a.m.Question != nil && a.m.QCustom
 		a.mu.Unlock()
+		if hadSel {
+			a.ping()
+			return false, nil
+		}
 		if inCustom {
 			a.mu.Lock()
 			a.m.QCustom = false
@@ -1173,7 +1192,12 @@ func (a *app) edit(k key) (bool, error) {
 			break
 		}
 		a.mu.Lock()
-		a.cursor = max(0, a.cursor-1)
+		if lo, _, ok := a.selRangeLocked(); ok {
+			a.cursor = lo
+			a.clearSelLocked()
+		} else {
+			a.cursor = max(0, a.cursor-1)
+		}
 		a.inputFollow = true
 		a.mu.Unlock()
 		a.ping()
@@ -1182,10 +1206,23 @@ func (a *app) edit(k key) (bool, error) {
 			break
 		}
 		a.mu.Lock()
-		a.cursor = min(utf8.RuneCountInString(a.input), a.cursor+1)
+		if _, hi, ok := a.selRangeLocked(); ok {
+			a.cursor = hi
+			a.clearSelLocked()
+		} else {
+			a.cursor = min(utf8.RuneCountInString(a.input), a.cursor+1)
+		}
 		a.inputFollow = true
 		a.mu.Unlock()
 		a.ping()
+	case k.is("shift-left"):
+		a.extendSelectionHorizontal(-1)
+	case k.is("shift-right"):
+		a.extendSelectionHorizontal(1)
+	case k.is("shift-up"):
+		a.extendSelectionVertical(-1)
+	case k.is("shift-down"):
+		a.extendSelectionVertical(1)
 	case k.is("word-left"):
 		a.moveWord(-1)
 	case k.is("word-right"):
@@ -1221,6 +1258,15 @@ func (a *app) edit(k key) (bool, error) {
 		a.scroll(1)
 	case k.is("backspace"):
 		a.mu.Lock()
+		if a.deleteSelLocked() {
+			a.inputFollow = true
+			a.pruneRemovedAttachmentsLocked()
+			a.slashIdx = 0
+			a.slashDismissed = false
+			a.mu.Unlock()
+			a.ping()
+			break
+		}
 		r := []rune(a.input)
 		if a.cursor > 0 && a.cursor <= len(r) {
 			r = append(r[:a.cursor-1], r[a.cursor:]...)
@@ -1235,6 +1281,15 @@ func (a *app) edit(k key) (bool, error) {
 		a.ping()
 	case k.is("delete"):
 		a.mu.Lock()
+		if a.deleteSelLocked() {
+			a.inputFollow = true
+			a.pruneRemovedAttachmentsLocked()
+			a.slashIdx = 0
+			a.slashDismissed = false
+			a.mu.Unlock()
+			a.ping()
+			break
+		}
 		r := []rune(a.input)
 		if a.cursor >= 0 && a.cursor < len(r) {
 			r = append(r[:a.cursor], r[a.cursor+1:]...)
@@ -1299,6 +1354,7 @@ func (a *app) edit(k key) (bool, error) {
 
 func (a *app) insertText(s string) {
 	a.mu.Lock()
+	a.deleteSelLocked()
 	r := []rune(a.input)
 	pos := clamp(a.cursor, 0, len(r))
 	ins := []rune(s)
@@ -1308,12 +1364,144 @@ func (a *app) insertText(s string) {
 	out = append(out, r[pos:]...)
 	a.input = string(out)
 	a.cursor = pos + len(ins)
+	a.clearSelLocked()
 	a.inputFollow = true
 	a.histIdx = -1
 	a.slashIdx = 0
 	a.slashDismissed = false
 	a.mu.Unlock()
 	a.ping()
+}
+
+func (a *app) selRangeLocked() (int, int, bool) {
+	if a.selAnchor < 0 {
+		return 0, 0, false
+	}
+	n := utf8.RuneCountInString(a.input)
+	lo := clamp(min(a.selAnchor, a.cursor), 0, n)
+	hi := clamp(max(a.selAnchor, a.cursor), 0, n)
+	if lo >= hi {
+		return 0, 0, false
+	}
+	return lo, hi, true
+}
+
+func (a *app) clearSelLocked() {
+	a.selAnchor = -1
+	a.selecting = false
+}
+
+func (a *app) deleteSelLocked() bool {
+	lo, hi, ok := a.selRangeLocked()
+	if !ok {
+		return false
+	}
+	r := []rune(a.input)
+	a.input = string(append(r[:lo], r[hi:]...))
+	a.cursor = lo
+	a.clearSelLocked()
+	return true
+}
+
+func (a *app) copySelectionToClipboard() {
+	a.mu.Lock()
+	lo, hi, ok := a.selRangeLocked()
+	if !ok {
+		a.mu.Unlock()
+		return
+	}
+	r := []rune(a.input)
+	txt := string(r[lo:hi])
+	a.mu.Unlock()
+	if writeClipboardText(a.root, txt) {
+		a.notice(fmt.Sprintf("Copied %d chars", utf8.RuneCountInString(txt)))
+	}
+}
+
+func (a *app) extendSelectionHorizontal(dir int) {
+	a.mu.Lock()
+	if a.selAnchor < 0 {
+		a.selAnchor = a.cursor
+	}
+	n := utf8.RuneCountInString(a.input)
+	a.cursor = clamp(a.cursor+dir, 0, n)
+	if a.cursor == a.selAnchor {
+		a.selAnchor = -1
+	}
+	a.inputFollow = true
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) extendSelectionVertical(dir int) {
+	a.mu.Lock()
+	if a.input == "" {
+		a.mu.Unlock()
+		return
+	}
+	if a.selAnchor < 0 {
+		a.selAnchor = a.cursor
+	}
+	vlines := layoutComposer(a.input, a.composerInner())
+	row, col := cursorInLayout(vlines, a.cursor)
+	if dir < 0 && row > 0 {
+		a.cursor = runeAtLayout(vlines, row-1, col)
+	} else if dir > 0 && row < len(vlines)-1 {
+		a.cursor = runeAtLayout(vlines, row+1, col)
+	}
+	if a.cursor == a.selAnchor {
+		a.selAnchor = -1
+	}
+	a.inputFollow = true
+	a.mu.Unlock()
+	a.ping()
+}
+
+// composerRuneAtLocked maps a 1-based terminal (x, y) inside or near the
+// composer to the nearest rune offset in a.input. Columns to the left of the
+// text area (the left margin and the ┃ border bar) clamp to column 0 so the
+// border bar is never selectable.
+func (a *app) composerRuneAtLocked(x, y int) int {
+	vlines := layoutComposer(a.input, a.composerInner())
+	if len(vlines) == 0 {
+		return 0
+	}
+	textStartX := a.composerLeft() + 3 // 1-based column of the first text cell (past margin + ┃ + space)
+	localRow := y - (a.m.BoxTop + 1)
+	if localRow < 0 {
+		if a.inputScroll > 0 {
+			a.inputScroll--
+			a.inputFollow = false
+		}
+		localRow = 0
+	} else if a.m.InputVis > 0 && localRow >= a.m.InputVis {
+		maxSc := max(0, len(vlines)-a.m.InputVis)
+		if a.inputScroll < maxSc {
+			a.inputScroll++
+			a.inputFollow = false
+		}
+		localRow = a.m.InputVis - 1
+	}
+	col := max(0, x-textStartX)
+	return runeAtLayout(vlines, a.inputScroll+localRow, col)
+}
+
+func wordBoundsAt(runes []rune, pos int) (int, int) {
+	n := len(runes)
+	if n == 0 {
+		return 0, 0
+	}
+	pos = clamp(pos, 0, n-1)
+	isWord := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' }
+	want := isWord(runes[pos])
+	lo, hi := pos, pos+1
+	for lo > 0 && isWord(runes[lo-1]) == want {
+		lo--
+	}
+	for hi < n && isWord(runes[hi]) == want {
+		hi++
+	}
+	return lo, hi
 }
 
 func (a *app) composerLeft() int {
@@ -1348,6 +1536,7 @@ func (a *app) moveInputVertical(dir int) bool {
 	} else if dir > 0 && row < len(vlines)-1 {
 		a.cursor = runeAtLayout(vlines, row+1, col)
 	}
+	a.clearSelLocked()
 	a.inputFollow = true
 	a.mu.Unlock()
 	a.ping()
@@ -1371,6 +1560,7 @@ func (a *app) moveInputLineEdge(dir int) {
 			a.cursor = vlines[row].End
 		}
 	}
+	a.clearSelLocked()
 	a.inputFollow = true
 	a.mu.Unlock()
 	a.ping()
@@ -1609,6 +1799,7 @@ func (a *app) send() (bool, error) {
 	}
 	a.input = ""
 	a.cursor = 0
+	a.clearSelLocked()
 	a.inputScroll = 0
 	a.inputFollow = true
 	a.attachments = nil
@@ -3690,14 +3881,46 @@ func (a *app) setMode(mode string) {
 }
 
 // mouse routes wheel events to whichever pane the pointer hovers over (composer
-// when overflowing, drawer when open, otherwise the transcript) and places the
-// composer caret on click.
+// when overflowing, drawer when open, otherwise the transcript) and supports
+// click-to-cursor, drag selection, double/triple-click and copy-on-select in
+// the composer.
 func (a *app) mouse(k key) {
+	inBox := a.m.BoxRows > 0 && k.Y >= a.m.BoxTop && k.Y < a.m.BoxTop+a.m.BoxRows
+	btn := k.Btn &^ (4 | 8 | 16)
+
+	// Mouse button release ends an active composer drag selection and copies it.
 	if !k.Down {
+		a.mu.Lock()
+		wasSel := a.selecting
+		a.selecting = false
+		_, _, hasRange := a.selRangeLocked()
+		if wasSel && !hasRange {
+			a.selAnchor = -1
+		}
+		a.mu.Unlock()
+		if wasSel && hasRange {
+			a.copySelectionToClipboard()
+		}
+		if wasSel {
+			a.ping()
+		}
 		return
 	}
-	inBox := a.m.BoxRows > 0 && k.Y >= a.m.BoxTop && k.Y < a.m.BoxTop+a.m.BoxRows
-	switch k.Btn &^ (4 | 8 | 16) {
+
+	// Button-motion drag (SGR btn 32 = left button held while moving).
+	if btn == 32 {
+		a.mu.Lock()
+		if !a.selecting || a.input == "" || a.drawer.Open {
+			a.mu.Unlock()
+			return
+		}
+		a.cursor = a.composerRuneAtLocked(k.X, k.Y)
+		a.mu.Unlock()
+		a.ping()
+		return
+	}
+
+	switch btn {
 	case 64:
 		if inBox && !a.drawer.Open && a.m.InputTotal > a.m.InputVis {
 			a.scrollInput(-2)
@@ -3717,28 +3940,71 @@ func (a *app) mouse(k key) {
 		a.openDefaultDrawer()
 		return
 	}
-	if inBox {
+	if inBox && btn == 0 {
+		copiedMulti := false
 		a.mu.Lock()
 		if !a.drawer.Open {
 			a.editing = true
-			if a.input != "" {
-				// Box row 0 is the top border; text rows start at BoxTop+1.
-				localRow := k.Y - (a.m.BoxTop + 1)
-				if localRow >= 0 && localRow < a.m.InputVis {
-					vlines := layoutComposer(a.input, a.composerInner())
-					col := max(0, k.X-(a.composerLeft()+3))
-					a.cursor = runeAtLayout(vlines, a.inputScroll+localRow, col)
-					a.inputFollow = true
+			textStartX := a.composerLeft() + 3
+			localRow := k.Y - (a.m.BoxTop + 1)
+			// Ignore clicks on the top/bottom borders or on the ┃ bar when
+			// starting a selection; clicking inside text rows starts selection.
+			if a.input != "" && localRow >= 0 && localRow < a.m.InputVis && k.X >= textStartX {
+				pos := a.composerRuneAtLocked(k.X, k.Y)
+				now := time.Now()
+				if now.Sub(a.lastClickAt) < 350*time.Millisecond && absInt(pos-a.lastClickPos) <= 1 {
+					a.clickCount++
+				} else {
+					a.clickCount = 1
 				}
+				a.lastClickAt = now
+				a.lastClickPos = pos
+
+				switch a.clickCount {
+				case 2:
+					lo, hi := wordBoundsAt([]rune(a.input), pos)
+					a.selAnchor = lo
+					a.cursor = hi
+					a.selecting = false
+					copiedMulti = lo < hi
+				case 3:
+					vlines := layoutComposer(a.input, a.composerInner())
+					row, _ := cursorInLayout(vlines, pos)
+					a.selAnchor = vlines[row].Start
+					a.cursor = vlines[row].End
+					a.selecting = false
+					a.clickCount = 0
+					copiedMulti = a.selAnchor < a.cursor
+				default:
+					a.cursor = pos
+					a.selAnchor = pos
+					a.selecting = true
+				}
+				a.inputFollow = true
+			} else {
+				a.clearSelLocked()
 			}
 		}
 		a.mu.Unlock()
+		if copiedMulti {
+			a.copySelectionToClipboard()
+		}
 		a.ping()
 		return
 	}
+	a.mu.Lock()
+	a.clearSelLocked()
+	a.mu.Unlock()
 	if a.expand(k.Y) != "" {
 		a.ping()
 	}
+}
+
+func absInt(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
 }
 
 // expand folds or unfolds the card drawn on row y.

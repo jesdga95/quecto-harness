@@ -137,6 +137,8 @@ type Model struct {
 	InputFollow   bool
 	InputTotal    int
 	InputVis      int
+	InputSelStart int
+	InputSelEnd   int
 	PermIdx       int
 	QIdx          int
 	QChosen       map[int]bool

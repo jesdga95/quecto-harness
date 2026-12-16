@@ -997,6 +997,7 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 
 	isEmpty := input == ""
 	var rows []string
+	var lineStarts []int
 	var curRow0, col int
 	if isEmpty {
 		ph := placeholder
@@ -1023,8 +1024,10 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 		vlines := layoutComposer(input, inner)
 		curRow0, col = cursorInLayout(vlines, cursor)
 		rows = make([]string, len(vlines))
+		lineStarts = make([]int, len(vlines))
 		for i, vl := range vlines {
 			rows[i] = vl.Text
+			lineStarts[i] = vl.Start
 		}
 		m.InputTotal = len(rows)
 		vis := min(len(rows), maxVis)
@@ -1041,11 +1044,15 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 		}
 		m.InputScroll = sc
 		rows = rows[sc : sc+vis]
+		lineStarts = lineStarts[sc : sc+vis]
 	}
 
+	hasSel := !isEmpty && m.InputSelStart >= 0 && m.InputSelEnd > m.InputSelStart
 	showBar := !isEmpty && m.InputTotal > m.InputVis
 	thumbTop, thumbBot := scrollThumb(m.InputScroll, m.InputVis, m.InputTotal)
-	cvis := isEmpty || (curRow0 >= m.InputScroll && curRow0 < m.InputScroll+len(rows))
+	// Hide the terminal cursor while a selection highlight is active so the
+	// cursor block never overlaps or blends into selected text.
+	cvis := !hasSel && (isEmpty || (curRow0 >= m.InputScroll && curRow0 < m.InputScroll+len(rows)))
 	row := 1
 	if !isEmpty {
 		row = clamp(curRow0-m.InputScroll+1, 1, max(1, len(rows)))
@@ -1070,9 +1077,13 @@ func inputBoxAt(m *Model, w, h int, editing bool, input string, cursor int, phas
 	out := make([]string, 0, len(rows)+5)
 	out = append(out, top)
 	for i, r := range rows {
-		content := styleComposerText(r, th)
+		var content string
 		if isEmpty {
 			content = th.Subtle + r + reset
+		} else if hasSel {
+			content = styleComposerSelected(r, lineStarts[i], m.InputSelStart, m.InputSelEnd, th)
+		} else {
+			content = styleComposerText(r, th)
 		}
 		sb := ""
 		if showBar {
