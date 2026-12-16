@@ -145,7 +145,8 @@ func splitShellPaths(s string) []string {
 }
 
 // readClipboardImage reads raw PNG image bytes from the host clipboard using
-// built-in OS tools (osascript/sips on macOS, wl-paste/xclip on Linux).
+// built-in OS tools (osascript/sips on macOS, wl-paste/xclip on Linux,
+// PowerShell on Windows).
 func readClipboardImage(ctx context.Context) (string, []byte, bool) {
 	cctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
@@ -154,9 +155,34 @@ func readClipboardImage(ctx context.Context) (string, []byte, bool) {
 		return readMacClipboardImage(cctx)
 	case "linux":
 		return readLinuxClipboardImage(cctx)
+	case "windows":
+		return readWindowsClipboardImage(cctx)
 	default:
 		return "", nil, false
 	}
+}
+
+func readWindowsClipboardImage(ctx context.Context) (string, []byte, bool) {
+	tmp, err := os.CreateTemp("", "quecto-clip-*.png")
+	if err != nil {
+		return "", nil, false
+	}
+	tmpPath := tmp.Name()
+	tmp.Close()
+	defer os.Remove(tmpPath)
+	script := fmt.Sprintf(
+		`Add-Type -AssemblyName System.Windows.Forms; $img = [System.Windows.Forms.Clipboard]::GetImage(); if ($img -ne $null) { $img.Save('%s', [System.Drawing.Imaging.ImageFormat]::Png); Write-Output 'ok' }`,
+		strings.ReplaceAll(tmpPath, "'", "''"),
+	)
+	out, err := exec.CommandContext(ctx, "powershell", "-NoProfile", "-Command", script).Output()
+	if err != nil || strings.TrimSpace(string(out)) != "ok" {
+		return "", nil, false
+	}
+	data, err := os.ReadFile(tmpPath)
+	if err != nil || len(data) == 0 {
+		return "", nil, false
+	}
+	return "clipboard.png", data, true
 }
 
 func readMacClipboardImage(ctx context.Context) (string, []byte, bool) {
@@ -229,28 +255,46 @@ func readLinuxClipboardImage(ctx context.Context) (string, []byte, bool) {
 	return "", nil, false
 }
 
-// readClipboardFile checks if macOS Finder copied a file reference to the
-// clipboard (Cmd+C on a file in Finder) and returns its path.
+// readClipboardFile checks if the file manager copied a file reference to the
+// clipboard (Finder Cmd+C on macOS, Nautilus/Dolphin Ctrl+C text/uri-list on Linux).
 func readClipboardFile(ctx context.Context) (string, bool) {
-	if runtime.GOOS != "darwin" {
-		return "", false
-	}
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(cctx, "osascript", "-e", `try
+	switch runtime.GOOS {
+	case "darwin":
+		out, err := exec.CommandContext(cctx, "osascript", "-e", `try
 return POSIX path of (the clipboard as «class furl»)
 on error
 return ""
 end try`).Output()
-	if err != nil {
-		return "", false
-	}
-	p := strings.TrimSpace(string(out))
-	if p == "" {
-		return "", false
-	}
-	if info, err := os.Stat(p); err == nil && !info.IsDir() {
-		return p, true
+		if err != nil {
+			return "", false
+		}
+		p := strings.TrimSpace(string(out))
+		if p == "" {
+			return "", false
+		}
+		if info, err := os.Stat(p); err == nil && !info.IsDir() {
+			return p, true
+		}
+	case "linux":
+		var raw []byte
+		if bin, err := exec.LookPath("wl-paste"); err == nil {
+			raw, _ = exec.CommandContext(cctx, bin, "--no-newline", "--type", "text/uri-list").Output()
+		}
+		if len(raw) == 0 {
+			if bin, err := exec.LookPath("xclip"); err == nil {
+				raw, _ = exec.CommandContext(cctx, bin, "-selection", "clipboard", "-t", "text/uri-list", "-o").Output()
+			}
+		}
+		for _, line := range strings.Split(string(raw), "\n") {
+			p := normalizeDroppedPath(line)
+			if p != "" {
+				if info, err := os.Stat(p); err == nil && !info.IsDir() {
+					return p, true
+				}
+			}
+		}
 	}
 	return "", false
 }
@@ -274,12 +318,21 @@ func readClipboardText(ctx context.Context) (string, bool) {
 				return string(out), true
 			}
 		}
+		if bin, err := exec.LookPath("xsel"); err == nil {
+			if out, err := exec.CommandContext(cctx, bin, "--clipboard", "--output").Output(); err == nil && len(out) > 0 {
+				return string(out), true
+			}
+		}
+	case "windows":
+		if out, err := exec.CommandContext(cctx, "powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw").Output(); err == nil && len(out) > 0 {
+			return string(out), true
+		}
 	}
 	return "", false
 }
 
 // writeClipboardText copies plain text to the host clipboard using built-in
-// OS tools (pbcopy on macOS, wl-copy or xclip on Linux).
+// OS tools (pbcopy on macOS, wl-copy/xclip/xsel on Linux, clip on Windows).
 func writeClipboardText(ctx context.Context, text string) bool {
 	if text == "" {
 		return false
@@ -305,7 +358,12 @@ func writeClipboardText(ctx context.Context, text string) bool {
 		if runPipe("wl-copy") {
 			return true
 		}
-		return runPipe("xclip", "-selection", "clipboard")
+		if runPipe("xclip", "-selection", "clipboard") {
+			return true
+		}
+		return runPipe("xsel", "--clipboard", "--input")
+	case "windows":
+		return runPipe("clip")
 	}
 	return false
 }

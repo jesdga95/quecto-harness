@@ -323,8 +323,21 @@ func decodeExtendedKey(code, shifted, mods int) (key, bool) {
 	ctrl := bits&4 != 0
 	super := bits&8 != 0
 
-	if super && !ctrl && !alt && (code == 'v' || code == 'V') {
-		return key{Name: "ctrl-v"}, true
+	if super && !ctrl && !alt {
+		switch code {
+		case 'v', 'V':
+			return key{Name: "ctrl-v"}, true
+		case 'c', 'C':
+			return key{Name: "copy-sel"}, true
+		}
+	}
+	if ctrl && shift && !alt {
+		switch code {
+		case 'v', 'V':
+			return key{Name: "ctrl-v"}, true
+		case 'c', 'C':
+			return key{Name: "copy-sel"}, true
+		}
 	}
 
 	switch code {
@@ -341,7 +354,7 @@ func decodeExtendedKey(code, shifted, mods int) (key, bool) {
 	case 27: // Escape
 		return key{Name: "esc"}, true
 	case 127, 8: // Backspace
-		if alt {
+		if alt || ctrl {
 			return key{Name: "ctrl-w"}, true
 		}
 		return key{Name: "backspace"}, true

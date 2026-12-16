@@ -6,12 +6,10 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -86,9 +84,8 @@ func Run(ctx context.Context, opt Options) error {
 	}
 	go readKeys(os.Stdin, a.keys)
 
-	resize := make(chan os.Signal, 1)
-	signal.Notify(resize, syscall.SIGWINCH)
-	defer signal.Stop(resize)
+	resize, stopResize := watchResize()
+	defer stopResize()
 	anim := time.NewTicker(90 * time.Millisecond)
 	defer anim.Stop()
 	ageTick := time.NewTicker(30 * time.Second)
@@ -803,6 +800,15 @@ func (a *app) handle(k key) (bool, error) {
 	// open cards/modals on the first press.
 	if k.is("ctrl-c") {
 		return a.handleQuitKey(), nil
+	}
+	// Ctrl+Shift+C (Linux/Windows) or Cmd+C (macOS CSI-u) copies active selection.
+	if k.is("copy-sel") {
+		if a.chatSelLocked() != nil {
+			a.copyChatSelection()
+		} else {
+			a.copySelectionToClipboard()
+		}
+		return false, nil
 	}
 	if !k.is("mouse") {
 		a.disarmQuit()

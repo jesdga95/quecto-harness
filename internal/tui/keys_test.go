@@ -60,6 +60,10 @@ func TestReadKeyReadsKittyAndModifyOtherKeysShiftEnter(t *testing.T) {
 		{"\x1b[9;2u", "shift-tab", 0},
 		{"\x1b[97:65;2u", "", 'A'},
 		{"\x1b[118;9u", "ctrl-v", 0},
+		{"\x1b[118;6u", "ctrl-v", 0},
+		{"\x1b[99;6u", "copy-sel", 0},
+		{"\x1b[99;9u", "copy-sel", 0},
+		{"\x1b[127;5u", "ctrl-w", 0},
 		{"\x1b[200~\x1b[201~", "empty-paste", 0},
 	}
 	for _, tc := range cases {
