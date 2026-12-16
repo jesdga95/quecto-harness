@@ -545,6 +545,22 @@ func (a *app) open(ctx context.Context, id string) error {
 	}
 	a.mu.Lock()
 	a.m.reset(snap)
+	if a.m.Title == "" {
+		for _, s := range a.sessions {
+			if s.ID == id && s.Title != "" {
+				a.m.Title = s.Title
+				break
+			}
+		}
+	}
+	if a.m.Title == "" {
+		for _, it := range a.m.Items {
+			if it.Kind == itemUser && strings.TrimSpace(it.Text) != "" {
+				a.m.Title = clip(oneLine(it.Text), 60)
+				break
+			}
+		}
+	}
 	a.m.Agent = a.agentName
 	if a.m.Effort == "" {
 		a.m.Effort = a.effort
@@ -587,6 +603,14 @@ func (a *app) stream(ctx context.Context, id string) {
 		}
 		a.mu.Lock()
 		a.m.apply(ev)
+		if ev.Type == "title" && a.m.Title != "" {
+			for i := range a.sessions {
+				if a.sessions[i].ID == a.m.ID {
+					a.sessions[i].Title = a.m.Title
+					break
+				}
+			}
+		}
 		errStream := ev.Type == "error" && a.m.Notice != ""
 		var ngen int
 		if errStream {
@@ -1862,6 +1886,9 @@ func (a *app) send() (bool, error) {
 	a.mu.Lock()
 	if q == nil {
 		a.m.Items = append(a.m.Items, Item{Kind: itemUser, Text: text, Attachments: sentAtts})
+		if a.m.Title == "" && text != "" {
+			a.m.Title = clip(oneLine(text), 60)
+		}
 	}
 	a.input = ""
 	a.cursor = 0

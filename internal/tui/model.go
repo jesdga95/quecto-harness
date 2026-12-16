@@ -255,7 +255,14 @@ func (m *Model) entry(e Entry) {
 		m.Items = append(m.Items, Item{Kind: itemTool, ID: e.ToolCallID, Seq: int64(e.Seq), Name: e.ToolName, Output: e.Content, Exit: e.ExitCode, Truncated: e.Truncated})
 	case "compaction":
 		before, after := countMeta(e.Meta, "before"), countMeta(e.Meta, "after")
-		m.Items = append(m.Items, Item{Kind: itemCompaction, ID: fmt.Sprint("c", e.Seq), Seq: int64(e.Seq), Text: fmt.Sprintf("Compacted %d messages into %d. %s", before, after, e.Content)})
+		label := "Compacted conversation"
+		if before > 0 && after > 0 {
+			label = fmt.Sprintf("Compacted %s -> %s tokens", fmtTokens(before), fmtTokens(after))
+		}
+		if s := oneLine(e.Content); s != "" {
+			label += " · " + s
+		}
+		m.Items = append(m.Items, Item{Kind: itemCompaction, ID: fmt.Sprint("c", e.Seq), Seq: int64(e.Seq), Text: label})
 	case "status":
 		m.appendStatus(fmt.Sprint("s", e.Seq), int64(e.Seq), e.Content, "")
 	case "error":
@@ -495,7 +502,14 @@ func (m *Model) apply(ev Event) {
 			Summary string `json:"summary"`
 		}
 		json.Unmarshal(ev.Data, &e)
-		m.Items = append(m.Items, Item{Kind: itemCompaction, Text: fmt.Sprintf("Compacted %d messages into %d. %s", e.Before, e.After, e.Summary)})
+		label := "Compacted conversation"
+		if e.Before > 0 && e.After > 0 {
+			label = fmt.Sprintf("Compacted %s -> %s tokens", fmtTokens(e.Before), fmtTokens(e.After))
+		}
+		if s := oneLine(e.Summary); s != "" {
+			label += " · " + s
+		}
+		m.Items = append(m.Items, Item{Kind: itemCompaction, Text: label})
 	case "error":
 		var e struct {
 			Message string `json:"message"`
@@ -745,7 +759,7 @@ func (m *Model) lastUserSeq() int64 {
 }
 
 func silentDecision(d string) bool {
-	return d == "auto"
+	return d == "auto" || d == "full"
 }
 
 func boolMeta(meta map[string]any, key string) bool {
