@@ -44,6 +44,10 @@ func Run(ctx context.Context, opt Options) error {
 		homeDir = filepath.Dir(opt.ThemeFile)
 		themes = loadUserThemes(filepath.Join(homeDir, "themes"))
 	}
+	draftsPath := ""
+	if homeDir != "" {
+		draftsPath = filepath.Join(homeDir, "tui-drafts.json")
+	}
 	a := &app{
 		c:           NewClient(opt.Base, opt.Token),
 		out:         os.Stdout,
@@ -55,6 +59,8 @@ func Run(ctx context.Context, opt Options) error {
 		project:     opt.Project,
 		homeDir:     homeDir,
 		themePath:   opt.ThemeFile,
+		draftsPath:  draftsPath,
+		drafts:      loadDrafts(draftsPath),
 		theme:       themes[0],
 		anchorIdx:   -1,
 		histIdx:     -1,
@@ -63,6 +69,7 @@ func Run(ctx context.Context, opt Options) error {
 	a.m.Banner = loadBanner(homeDir)
 	fmt.Fprint(a.out, "\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[?1000h\x1b[?1006h")
 	defer func() {
+		a.saveCurrentDraft()
 		fmt.Fprint(a.out, "\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[?25h\x1b[?1049l")
 		term.Restore(int(os.Stdin.Fd()), state)
 	}()
@@ -253,6 +260,8 @@ type app struct {
 	theme       Theme
 	prevTheme   Theme
 	themePath   string
+	draftsPath  string
+	drafts      map[string]sessionDraft
 	mu          sync.Mutex
 	m           Model
 	editing     bool
@@ -496,7 +505,7 @@ func (a *app) list(ctx context.Context) error {
 	}
 	kept := s[:0]
 	for _, x := range s {
-		if x.Messages > 0 {
+		if x.Messages > 0 || a.hasDraft(x.ID) {
 			kept = append(kept, x)
 		}
 	}
@@ -508,8 +517,15 @@ func (a *app) list(ctx context.Context) error {
 	return nil
 }
 
-// open reads a snapshot and starts its stream. The previous stream ends.
+// open reads a snapshot and starts its stream. The previous stream ends, and
+// unsent composer text is preserved per session ID.
 func (a *app) open(ctx context.Context, id string) error {
+	a.mu.Lock()
+	prevID := a.m.ID
+	a.mu.Unlock()
+	if prevID != "" && prevID != id {
+		a.saveCurrentDraft()
+	}
 	snap, err := a.c.Transcript(ctx, id)
 	if err != nil {
 		return err
@@ -529,6 +545,9 @@ func (a *app) open(ctx context.Context, id string) error {
 	a.m.Notice = ""
 	a.m.NoticeErr = false
 	a.noticeGen++
+	if prevID != id {
+		a.restoreDraftLocked(id)
+	}
 	a.mu.Unlock()
 	a.ping()
 	a.stream(ctx, id)
@@ -1602,6 +1621,9 @@ func (a *app) send() (bool, error) {
 	a.anchorIdx, a.anchorOff = -1, 0
 	a.m.Notice = ""
 	a.mu.Unlock()
+	if q == nil {
+		a.deleteDraft(id)
+	}
 	a.ping()
 	return false, nil
 }
@@ -2169,17 +2191,27 @@ func (a *app) sessionItems() []command {
 	out := make([]command, 0, len(a.sessions)+1)
 	out = append(out, command{Name: "+ New session", Badge: "ctrl+n", Hint: "Start a fresh conversation"})
 	for _, s := range a.sessions {
+		hasD := a.hasDraft(s.ID)
 		title := clip(s.Title, 44)
+		if title == "" && hasD {
+			title = clip(a.draftPreview(s.ID), 44)
+		}
 		if title == "" {
 			title = "(untitled)"
 		}
-		badge := fmt.Sprintf("%d msg", s.Messages)
+		var bparts []string
+		if hasD {
+			bparts = append(bparts, "draft")
+		}
 		if s.State != "" && s.State != "idle" {
-			badge = s.State + " · " + badge
+			bparts = append(bparts, s.State)
+		}
+		if s.Messages > 0 {
+			bparts = append(bparts, fmt.Sprintf("%d msg", s.Messages))
 		}
 		out = append(out, command{
 			Name:   title,
-			Badge:  badge,
+			Badge:  strings.Join(bparts, " · "),
 			Active: s.ID == a.m.ID,
 			Hint:   s.ID,
 		})
@@ -2393,6 +2425,7 @@ func (a *app) projectItems() []command {
 // Modal openers.
 
 func (a *app) openSessions() {
+	a.saveCurrentDraft()
 	if a.c != nil && a.root != nil {
 		_ = a.list(a.root)
 	}
@@ -3081,6 +3114,7 @@ func (a *app) pickDelete(idx int) {
 				a.noticeErr(err.Error())
 				return
 			}
+			a.deleteDraft(s.ID)
 			_ = a.list(a.root)
 			if s.ID == a.m.ID {
 				if len(a.sessions) > 0 {
@@ -3127,10 +3161,6 @@ func (a *app) pickSelect(idx int) {
 			a.newSession()
 			return
 		}
-		a.mu.Lock()
-		a.input = ""
-		a.cursor = 0
-		a.mu.Unlock()
 		if idx-1 < len(a.sessions) {
 			if err := a.open(a.root, a.sessions[idx-1].ID); err != nil {
 				a.noticeErr(err.Error())
@@ -3305,6 +3335,7 @@ func (a *app) pickSelect(idx int) {
 		if target == a.project {
 			return
 		}
+		a.saveCurrentDraft()
 		a.project = target
 		if err := a.list(a.root); err != nil {
 			a.noticeErr(err.Error())
@@ -3767,10 +3798,7 @@ func (a *app) togglePlan() {
 }
 
 func (a *app) newSession() {
-	a.mu.Lock()
-	a.input = ""
-	a.cursor = 0
-	a.mu.Unlock()
+	a.saveCurrentDraft()
 	s, err := a.c.NewSession(a.root, a.project)
 	if err != nil {
 		a.noticeErr(err.Error())
