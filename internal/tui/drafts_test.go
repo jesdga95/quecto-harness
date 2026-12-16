@@ -84,4 +84,16 @@ func TestSessionSwitcherMarksDraftedSessions(t *testing.T) {
 	if strings.Contains(items[2].Badge, "draft") {
 		t.Fatalf("clean session wrongly marked as draft: %+v", items[2])
 	}
+
+	// Drawing the session switcher while a draft exists must never deadlock.
+	var out strings.Builder
+	a.out = &out
+	a.width, a.height = 80, 24
+	a.theme = themes[0]
+	a.pick = true
+	a.pickKind = ""
+	a.draw()
+	if !strings.Contains(strip(out.String()), "check the build log") {
+		t.Fatalf("drawn session switcher missing draft preview")
+	}
 }

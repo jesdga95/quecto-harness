@@ -58,14 +58,20 @@ func saveDraftsFile(path string, drafts map[string]sessionDraft) {
 	_ = os.Rename(tmp, path)
 }
 
+// hasDraft and draftPreview read a.drafts without taking a.mu because a.drafts
+// is owned exclusively by the main event loop goroutine (which may already
+// hold a.mu during draw()).
 func (a *app) hasDraft(sessionID string) bool {
 	if sessionID == "" {
 		return false
 	}
-	a.mu.Lock()
 	d, ok := a.drafts[sessionID]
-	a.mu.Unlock()
 	return ok && !d.empty()
+}
+
+func (a *app) draftPreview(sessionID string) string {
+	d := a.drafts[sessionID]
+	return strings.TrimSpace(oneLine(d.Input))
 }
 
 // saveCurrentDraft snapshots the composer state for the currently open session
@@ -160,11 +166,4 @@ func (a *app) deleteDraft(sessionID string) {
 	path := a.draftsPath
 	a.mu.Unlock()
 	saveDraftsFile(path, cp)
-}
-
-func (a *app) draftPreview(sessionID string) string {
-	a.mu.Lock()
-	d := a.drafts[sessionID]
-	a.mu.Unlock()
-	return strings.TrimSpace(oneLine(d.Input))
 }
