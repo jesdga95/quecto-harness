@@ -777,17 +777,39 @@ func (s *Session) contextMessages(a config.Agent, osName, date string, b brief, 
 	return s.contextMessagesUntil(a, osName, date, b, images, len(s.Entries))
 }
 
-// contextMessagesUntil is contextMessages over the entries before end. The
-// summary goes first, ahead of the messages it kept word for word, which sit
-// before it in the transcript. The caller holds the lock.
-func (s *Session) contextMessagesUntil(a config.Agent, osName, date string, b brief, images map[string]llm.Part, end int) []llm.Message {
-	msgs := []llm.Message{s.systemMessage(a, osName, date, b)}
+// promptDate is the calendar day pinned at the head of the system prompt: the
+// active compaction's day, else the session's creation day, else fallback.
+// Pinning the head prevents a midnight rollover from invalidating the KV
+// prefix cache of a long conversation.
+func (s *Session) promptDate(summary int, fallback string) string {
+	if summary >= 0 && !s.Entries[summary].At.IsZero() {
+		return s.Entries[summary].At.Local().Format("2006-01-02")
+	}
+	if !s.Created.IsZero() {
+		return s.Created.Local().Format("2006-01-02")
+	}
+	return fallback
+}
+
+// latestSummary returns the index of the latest in-context compaction entry,
+// or -1 when there is none. The caller holds the lock.
+func (s *Session) latestSummary(end int) int {
 	summary := -1
 	for i := 0; i < end; i++ {
 		if s.Entries[i].Kind == "compaction" && s.Entries[i].InContext {
 			summary = i
 		}
 	}
+	return summary
+}
+
+// contextMessagesUntil is contextMessages over the entries before end. The
+// summary goes first, ahead of the messages it kept word for word, which sit
+// before it in the transcript. The caller holds the lock.
+func (s *Session) contextMessagesUntil(a config.Agent, osName, date string, b brief, images map[string]llm.Part, end int) []llm.Message {
+	summary := s.latestSummary(end)
+	headDate := s.promptDate(summary, date)
+	msgs := []llm.Message{s.systemMessage(a, osName, headDate, b)}
 	// mode is the mode the messages so far were sent in. A message sent in
 	// another carries that mode's rules in front of it, so the rules enter the
 	// history where the mode changed and the head of the prompt never moves.
@@ -808,6 +830,7 @@ func (s *Session) contextMessagesUntil(a config.Agent, osName, date string, b br
 		msgs = append(msgs, llm.Message{Role: "user", Content: prompts.Compaction(prompts.CompactionVars{
 			Summary: e.Content, Todos: todos, Carry: carry, LastUser: last, Kept: kept})})
 	}
+	curDate := headDate
 	for i := 0; i < end; i++ {
 		e := s.Entries[i]
 		if !e.InContext {
@@ -820,6 +843,17 @@ func (s *Session) contextMessagesUntil(a config.Agent, osName, date string, b br
 				mode = m
 			} else if m != mode {
 				switched, mode = modeRules(m, b), m
+			}
+			if !e.At.IsZero() {
+				if day := e.At.Local().Format("2006-01-02"); curDate != "" && day != curDate {
+					note := prompts.DateChange(day)
+					if switched != "" {
+						switched = note + "\n\n" + switched
+					} else {
+						switched = note
+					}
+					curDate = day
+				}
 			}
 			msgs = append(msgs, userMessage(e, images, switched, s.features))
 		case "compaction":

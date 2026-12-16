@@ -1268,11 +1268,12 @@ func (e *Engine) schemaTokens(s *Session) int {
 // it reads is the one the next request is about to send.
 func (e *Engine) estimateBase(s *Session, a config.Agent, b brief) {
 	s.mu.Lock()
+	headDate := s.promptDate(s.latestSummary(len(s.Entries)), e.today())
 	baseBrief := b
 	baseBrief.globalRules, baseBrief.globalRulesPath = "", ""
 	baseBrief.rules, baseBrief.rulesName = "", ""
-	baseChars := len(s.systemMessage(a, e.os, e.today(), baseBrief).Content)
-	sysChars := len(s.systemMessage(a, e.os, e.today(), b).Content)
+	baseChars := len(s.systemMessage(a, e.os, headDate, baseBrief).Content)
+	sysChars := len(s.systemMessage(a, e.os, headDate, b).Content)
 	schemaChars := 0
 	if raw, err := json.Marshal(tools.Schemas(b.offer)); err == nil {
 		schemaChars = len(raw)

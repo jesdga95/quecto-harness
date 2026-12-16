@@ -2907,6 +2907,35 @@ func TestGlobalRulesReachTheRequestAheadOfProjectRules(t *testing.T) {
 	}
 }
 
+func TestMidnightRolloverKeepsSystemPromptPinnedAndNotesDateChangeOnUserMessage(t *testing.T) {
+	day1 := time.Date(2026, time.December, 15, 23, 55, 0, 0, time.Local)
+	day2 := time.Date(2026, time.December, 16, 0, 5, 0, 0, time.Local)
+	s := &Session{
+		Project: "/p",
+		Created: day1,
+		Entries: []store.Entry{
+			{Seq: 1, Kind: "user", Role: "user", Content: "before midnight", InContext: true, At: day1},
+			{Seq: 2, Kind: "assistant", Role: "assistant", Content: "ok", InContext: true, At: day1},
+			{Seq: 3, Kind: "user", Role: "user", Content: "after midnight", InContext: true, At: day2},
+			{Seq: 4, Kind: "assistant", Role: "assistant", Content: "noted", InContext: true, At: day2},
+			{Seq: 5, Kind: "user", Role: "user", Content: "second today", InContext: true, At: day2.Add(time.Minute)},
+		},
+	}
+	msgs := s.contextMessages(config.Agent{}, "darwin", "2026-12-16", minimalBrief(), nil)
+	if !strings.Contains(msgs[0].Content, "Today's date is 2026-12-15.") {
+		t.Fatalf("system prompt date moved across midnight: %q", msgs[0].Content)
+	}
+	if strings.Contains(msgs[1].Content, "2026-12-16") {
+		t.Fatalf("day-1 user message unexpectedly carries day-2 date: %q", msgs[1].Content)
+	}
+	if !strings.Contains(msgs[3].Content, "Today's date is now 2026-12-16.") {
+		t.Fatalf("first day-2 user message missing date change note: %q", msgs[3].Content)
+	}
+	if strings.Contains(msgs[5].Content, "Today's date is now") {
+		t.Fatalf("second day-2 user message repeated date change note: %q", msgs[5].Content)
+	}
+}
+
 // A file that grows between turns is a different prompt, and the estimate is
 // re-taken at the next turn start rather than the old one standing.
 func TestProjectRulesReestimatedWhenTheFileGrows(t *testing.T) {
