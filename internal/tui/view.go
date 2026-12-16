@@ -1228,7 +1228,7 @@ func toneFor(m Model, phase, row int, th Theme) string {
 		return th.Warn
 	}
 	if m.RunningProcs > 0 {
-		return th.Accent
+		return softWave(phase/10+row, th)
 	}
 	return th.Teal
 }
@@ -1244,6 +1244,23 @@ func wave(p int, th Theme) string {
 		return th.Vivid
 	case x >= 3:
 		return th.Mid
+	}
+	return th.Muted
+}
+
+// softWave is a gentler, lower-contrast wave for idle background shells:
+// slower than WRITING and capped at Mid/Teal instead of Vivid.
+func softWave(p int, th Theme) string {
+	const period = 16
+	x := p % period
+	if x > period/2 {
+		x = period - x
+	}
+	switch {
+	case x >= 6:
+		return th.Mid
+	case x >= 3:
+		return th.Teal
 	}
 	return th.Muted
 }

@@ -463,6 +463,19 @@ func TestComposerTitleAdvertisesBackgroundShellsWhenIdle(t *testing.T) {
 	if got := composerTitle(Model{Status: "running", RunningProcs: 2}); got != "CODING" {
 		t.Fatalf("active turn should keep CODING, got %q", got)
 	}
+	// Background shell wave must cycle gently without hitting Vivid.
+	th := themes[0]
+	seen := map[string]bool{}
+	for p := 0; p < 200; p += 10 {
+		c := toneFor(Model{Status: "idle", RunningProcs: 1}, p, 0, th)
+		if c == th.Vivid {
+			t.Fatalf("background shell wave hit Vivid at phase %d", p)
+		}
+		seen[c] = true
+	}
+	if len(seen) < 2 {
+		t.Fatalf("background shell border did not animate gently: %+v", seen)
+	}
 }
 
 func TestToastAlignsWithCenteredComposer(t *testing.T) {

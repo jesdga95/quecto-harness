@@ -101,7 +101,7 @@ func Run(ctx context.Context, opt Options) error {
 		case <-anim.C:
 			a.mu.Lock()
 			s := a.m.Status
-			spin := animatable(s) || a.hasRunningTool()
+			spin := animatable(s) || a.hasRunningTool() || a.m.RunningProcs > 0
 			if spin {
 				a.phase++
 			}
