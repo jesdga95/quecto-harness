@@ -278,9 +278,10 @@ type Child struct {
 }
 
 type Steer struct {
-	ID   string `json:"id"`
-	Text string `json:"text"`
-	From string `json:"from"`
+	ID          string       `json:"id"`
+	Text        string       `json:"text"`
+	From        string       `json:"from"`
+	Attachments []Attachment `json:"attachments,omitempty"`
 }
 
 // Breakdown is the per-category token count reported on a session.
@@ -601,13 +602,46 @@ func (c *Client) Transcript(ctx context.Context, id string) (Snapshot, error) {
 	return s, err
 }
 
+// SendResult reports whether POST /api/sessions/{id}/message started a turn or
+// queued the message behind a running turn.
+type SendResult struct {
+	Queued bool    `json:"queued"`
+	Steers []Steer `json:"steers"`
+}
+
 // Send posts a message with optional local file attachments. A turn already
-// running takes it as a steer.
-func (c *Client) Send(ctx context.Context, id, text string, attachments ...string) error {
+// running queues it as a steer and returns Queued=true with the live queue.
+func (c *Client) Send(ctx context.Context, id, text string, attachments ...string) (SendResult, error) {
 	if attachments == nil {
 		attachments = []string{}
 	}
-	return c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(id)+"/message", map[string]any{"text": text, "attachments": attachments}, nil)
+	var out SendResult
+	err := c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(id)+"/message", map[string]any{"text": text, "attachments": attachments}, &out)
+	return out, err
+}
+
+func (c *Client) DeleteSteer(ctx context.Context, sessionID, steerID string) ([]Steer, error) {
+	var out struct {
+		Steers []Steer `json:"steers"`
+	}
+	err := c.do(ctx, http.MethodDelete, "/sessions/"+url.PathEscape(sessionID)+"/steers/"+url.PathEscape(steerID), nil, &out)
+	return out.Steers, err
+}
+
+func (c *Client) MoveSteer(ctx context.Context, sessionID, steerID string, dir int) ([]Steer, error) {
+	var out struct {
+		Steers []Steer `json:"steers"`
+	}
+	err := c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(sessionID)+"/steers/"+url.PathEscape(steerID)+"/move", map[string]int{"dir": dir}, &out)
+	return out.Steers, err
+}
+
+func (c *Client) SendSteerNow(ctx context.Context, sessionID, steerID string) (bool, error) {
+	var out struct {
+		Cut bool `json:"cut"`
+	}
+	err := c.do(ctx, http.MethodPost, "/sessions/"+url.PathEscape(sessionID)+"/steers/"+url.PathEscape(steerID)+"/now", map[string]any{}, &out)
+	return out.Cut, err
 }
 
 // PasteUpload stores pasted image or file bytes in the harness's local uploads

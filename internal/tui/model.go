@@ -52,6 +52,14 @@ type Item struct {
 	Footer      *TurnFooter
 }
 
+// queueHit maps a 1-based screen row range to an index in m.Steers so clicking
+// a queued prompt card opens its action modal.
+type queueHit struct {
+	Top   int
+	Bot   int
+	Index int
+}
+
 // QuestionCard is one waiting ask_user_question or exit_plan_mode call.
 type QuestionCard struct {
 	ID      string
@@ -122,6 +130,7 @@ type Model struct {
 	AnchorOff     int
 	Todos         []Todo
 	Steers        []Steer
+	QueueHits     []queueHit
 	PendingAttach []pendingAttach
 	Perm          *Pending
 	Question      *QuestionCard

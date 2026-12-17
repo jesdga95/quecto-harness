@@ -265,6 +265,7 @@ type app struct {
 	toolsDbg    *ToolsDebug
 	editAgentID string
 	editMCPIdx  int
+	editSteerID string
 	mcpKVKind   string
 
 	phase            int
@@ -838,6 +839,7 @@ func (a *app) draw() {
 	a.m.BoxTop, a.m.BoxRows = m.BoxTop, m.BoxRows
 	a.m.DockTop, a.m.DockRows = m.DockTop, m.DockRows
 	a.m.StripRow = m.StripRow
+	a.m.QueueHits = m.QueueHits
 	a.m.InputScroll = m.InputScroll
 	a.m.InputTotal = m.InputTotal
 	a.m.InputVis = m.InputVis
@@ -1928,6 +1930,8 @@ func (a *app) send() (bool, error) {
 		}
 		sentAtts = append(sentAtts, Attachment{Path: pa.Name, Kind: kind})
 	}
+	queued := false
+	var queuedSteers []Steer
 	if q != nil {
 		a.answerQuestion(q.ID, nil, text)
 	} else {
@@ -1939,16 +1943,25 @@ func (a *app) send() (bool, error) {
 			id = a.m.ID
 			a.mu.Unlock()
 		}
-		if err := a.c.Send(a.root, id, text, attachPaths...); err != nil {
+		res, err := a.c.Send(a.root, id, text, attachPaths...)
+		if err != nil {
 			a.noticeErr(err.Error())
 			return false, nil
 		}
+		queued = res.Queued
+		queuedSteers = res.Steers
 	}
 	a.mu.Lock()
 	if q == nil {
-		a.m.Items = append(a.m.Items, Item{Kind: itemUser, Text: text, Attachments: sentAtts})
-		if a.m.Title == "" && text != "" {
-			a.m.Title = clip(oneLine(text), 60)
+		if queued {
+			if queuedSteers != nil {
+				a.m.Steers = queuedSteers
+			}
+		} else {
+			a.m.Items = append(a.m.Items, Item{Kind: itemUser, Text: text, Attachments: sentAtts})
+			if a.m.Title == "" && text != "" {
+				a.m.Title = clip(oneLine(text), 60)
+			}
 		}
 	}
 	a.input = ""
@@ -2049,6 +2062,8 @@ func (a *app) runSlash(raw string) bool {
 		a.openGitDiff()
 	case "ps", "proc", "procs", "processes":
 		a.openDrawer(tabShells)
+	case "queue", "queued":
+		a.openQueue()
 	case "todos", "tasks", "activity", "subagents":
 		if cmd == "subagents" {
 			a.openDrawer(tabSubagents)
@@ -2352,6 +2367,7 @@ func (a *app) commandItems() []command {
 		{Category: "Session", Name: "Context window", Badge: "/context", Hint: "Inspect context fill, token breakdown and window limit", run: func() bool { a.commands = false; a.openContext(); return false }},
 		{Category: "Session", Name: "Resend last message", Badge: "/resend", Hint: "Run the previous user message again", run: closeIt(a.resendLast)},
 		{Category: "Session", Name: "Answer now", Badge: "ctrl+o", Hint: "Ask a thinking reply to finish and answer", run: closeIt(a.answerNow)},
+		{Category: "Session", Name: "Queued messages", Badge: "/queue", Hint: "Reorder, edit, force send or delete queued prompts", run: func() bool { a.commands = false; a.openQueue(); return false }},
 
 		{Category: "Model & agent", Name: "Switch model", Badge: clip(a.m.Model, 22), Hint: "Choose a model on the active agent without loading it", run: func() bool { a.commands = false; a.openModels(); return false }},
 		{Category: "Model & agent", Name: "Switch agent", Badge: clip(a.agentName, 18), Hint: "Point the harness at another configured agent", run: func() bool { a.commands = false; a.openAgents(); return false }},
@@ -2531,6 +2547,29 @@ func (a *app) buildPickPalette() palette {
 			Title:  "Projects",
 			Items:  a.projectItems(),
 			Footer: "↑↓ move · Enter switch · a add path · Esc close",
+		}
+	case "queue":
+		return palette{
+			Title:    "Queued messages",
+			Subtitle: fmt.Sprintf("%d waiting in queue", len(a.m.Steers)),
+			Items:    a.queueListItems(),
+			Footer:   "↑↓ move · Enter actions · d delete · Esc close",
+		}
+	case "queue-item":
+		title := "Queued message"
+		sub := ""
+		if idx, st, ok := a.findSteer(a.editSteerID); ok {
+			title = fmt.Sprintf("Queued #%d of %d", idx+1, len(a.m.Steers))
+			sub = clip(oneLine(st.Text), 60)
+			if sub == "" && len(st.Attachments) > 0 {
+				sub = fmt.Sprintf("(%d attachment(s))", len(st.Attachments))
+			}
+		}
+		return palette{
+			Title:    title,
+			Subtitle: sub,
+			Items:    a.queueActionItems(),
+			Footer:   "↑↓ move · Enter run · Esc close",
 		}
 	default:
 		return palette{
@@ -2838,6 +2877,218 @@ func (a *app) processItems() []command {
 		})
 	}
 	return out
+}
+
+func (a *app) findSteer(id string) (int, Steer, bool) {
+	for i, st := range a.m.Steers {
+		if st.ID == id {
+			return i, st, true
+		}
+	}
+	return -1, Steer{}, false
+}
+
+func (a *app) queueListItems() []command {
+	out := make([]command, 0, len(a.m.Steers))
+	for i, st := range a.m.Steers {
+		lbl := clip(oneLine(st.Text), 48)
+		if lbl == "" && len(st.Attachments) > 0 {
+			lbl = fmt.Sprintf("(%d attachment(s))", len(st.Attachments))
+		}
+		out = append(out, command{
+			Name:  lbl,
+			Badge: fmt.Sprintf("#%d", i+1),
+			Hint:  "Enter for actions (force send, edit, move, delete)",
+		})
+	}
+	return out
+}
+
+func (a *app) queueActionItems() []command {
+	idx, _, ok := a.findSteer(a.editSteerID)
+	if !ok {
+		return nil
+	}
+	total := len(a.m.Steers)
+	out := []command{
+		{Name: "Force send now", Badge: "stop & send", Hint: "Stop the active turn and run this prompt immediately"},
+		{Name: "Edit message", Badge: "dequeue", Hint: "Pull out of queue into composer so it cannot send while editing"},
+	}
+	if idx > 0 {
+		out = append(out, command{Name: "Move up in queue", Badge: fmt.Sprintf("#%d -> #%d", idx+1, idx), Hint: "Raise priority ahead of the previous queued prompt"})
+	}
+	if idx < total-1 {
+		out = append(out, command{Name: "Move down in queue", Badge: fmt.Sprintf("#%d -> #%d", idx+1, idx+2), Hint: "Lower priority behind the next queued prompt"})
+	}
+	out = append(out, command{Name: "Delete from queue", Badge: "remove", Hint: "Discard this queued message permanently"})
+	return out
+}
+
+func (a *app) openQueue() {
+	a.mu.Lock()
+	n := len(a.m.Steers)
+	var firstID string
+	if n == 1 {
+		firstID = a.m.Steers[0].ID
+	}
+	a.mu.Unlock()
+	if n == 0 {
+		a.notice("No messages waiting in queue")
+		return
+	}
+	if n == 1 {
+		a.openQueueItem(firstID)
+		return
+	}
+	a.mu.Lock()
+	a.pick = true
+	a.pickKind = "queue"
+	a.pickQuery = ""
+	a.pickIdx = 0
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) openQueueItem(steerID string) {
+	a.mu.Lock()
+	a.editSteerID = steerID
+	a.pick = true
+	a.pickKind = "queue-item"
+	a.pickQuery = ""
+	a.pickIdx = 0
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) queueActionSelect(idx int) {
+	items := a.queueActionItems()
+	if idx < 0 || idx >= len(items) {
+		a.pick = false
+		return
+	}
+	action := items[idx].Name
+	a.mu.Lock()
+	sessID := a.m.ID
+	steerID := a.editSteerID
+	_, st, ok := a.findSteer(steerID)
+	a.mu.Unlock()
+	if !ok {
+		a.pick = false
+		a.notice("That message was already sent")
+		return
+	}
+
+	switch action {
+	case "Force send now":
+		a.pick = false
+		go a.forceSendSteer(sessID, st)
+	case "Edit message":
+		// Pull out of the queue immediately so the running turn can never
+		// consume or auto-send the message while the user is editing it.
+		a.pick = false
+		if a.c != nil && a.root != nil {
+			updated, err := a.c.DeleteSteer(a.root, sessID, steerID)
+			if err != nil {
+				a.noticeErr(err.Error())
+				return
+			}
+			a.mu.Lock()
+			a.m.Steers = updated
+			a.mu.Unlock()
+		}
+		a.mu.Lock()
+		a.input = st.Text
+		a.cursor = utf8.RuneCountInString(st.Text)
+		a.clearSelLocked()
+		a.inputFollow = true
+		a.editing = true
+		a.mu.Unlock()
+		a.notice("Removed from queue for editing: press Enter to send")
+	case "Move up in queue":
+		if a.c != nil && a.root != nil {
+			updated, err := a.c.MoveSteer(a.root, sessID, steerID, -1)
+			if err != nil {
+				a.noticeErr(err.Error())
+				return
+			}
+			a.mu.Lock()
+			a.m.Steers = updated
+			a.mu.Unlock()
+		}
+	case "Move down in queue":
+		if a.c != nil && a.root != nil {
+			updated, err := a.c.MoveSteer(a.root, sessID, steerID, 1)
+			if err != nil {
+				a.noticeErr(err.Error())
+				return
+			}
+			a.mu.Lock()
+			a.m.Steers = updated
+			a.mu.Unlock()
+		}
+	case "Delete from queue":
+		a.pick = false
+		if a.c != nil && a.root != nil {
+			updated, err := a.c.DeleteSteer(a.root, sessID, steerID)
+			if err != nil {
+				a.noticeErr(err.Error())
+				return
+			}
+			a.mu.Lock()
+			a.m.Steers = updated
+			a.mu.Unlock()
+		}
+		a.notice("Deleted queued message")
+	}
+}
+
+// forceSendSteer removes one queued message, stops the running turn, waits
+// briefly for the session to become idle, and sends the prompt immediately.
+func (a *app) forceSendSteer(sessID string, st Steer) {
+	if a.c == nil || a.root == nil {
+		return
+	}
+	if updated, err := a.c.DeleteSteer(a.root, sessID, st.ID); err != nil {
+		a.noticeErr(err.Error())
+		return
+	} else {
+		a.mu.Lock()
+		a.m.Steers = updated
+		a.mu.Unlock()
+		a.ping()
+	}
+	_ = a.c.Stop(a.root, sessID)
+	deadline := time.Now().Add(2500 * time.Millisecond)
+	for time.Now().Before(deadline) {
+		a.mu.Lock()
+		idle := a.m.Status == "" || a.m.Status == "idle"
+		a.mu.Unlock()
+		if idle {
+			break
+		}
+		time.Sleep(60 * time.Millisecond)
+	}
+	var attachPaths []string
+	for _, att := range st.Attachments {
+		if att.Path != "" {
+			attachPaths = append(attachPaths, att.Path)
+		}
+	}
+	res, err := a.c.Send(a.root, sessID, st.Text, attachPaths...)
+	if err != nil {
+		a.noticeErr(err.Error())
+		return
+	}
+	a.mu.Lock()
+	if res.Queued {
+		a.m.Steers = res.Steers
+	} else {
+		a.m.Items = append(a.m.Items, Item{Kind: itemUser, Text: st.Text, Attachments: st.Attachments})
+	}
+	a.follow = true
+	a.anchorIdx, a.anchorOff = -1, 0
+	a.mu.Unlock()
+	a.ping()
 }
 
 func (a *app) projectItems() []command {
@@ -3566,6 +3817,24 @@ func (a *app) pickDelete(idx int) {
 			return
 		}
 		a.allowlist = list
+	case "queue":
+		if idx < 0 || idx >= len(a.m.Steers) {
+			return
+		}
+		st := a.m.Steers[idx]
+		if a.c != nil && a.root != nil {
+			updated, err := a.c.DeleteSteer(a.root, a.m.ID, st.ID)
+			if err != nil {
+				a.noticeErr(err.Error())
+				return
+			}
+			a.mu.Lock()
+			a.m.Steers = updated
+			if len(updated) == 0 {
+				a.pick = false
+			}
+			a.mu.Unlock()
+		}
 	case "processes":
 		if idx < 0 || idx >= len(a.procs) {
 			return
@@ -3760,6 +4029,14 @@ func (a *app) pickSelect(idx int) {
 			Lines:    lines(out),
 		}
 		a.mu.Unlock()
+	case "queue":
+		if idx < 0 || idx >= len(a.m.Steers) {
+			a.pick = false
+			return
+		}
+		a.openQueueItem(a.m.Steers[idx].ID)
+	case "queue-item":
+		a.queueActionSelect(idx)
 	case "projects":
 		if idx < 0 || idx >= len(a.projects) {
 			a.pick = false
@@ -4221,6 +4498,14 @@ func (a *app) mouse(k key) {
 	if a.m.StripRow > 0 && k.Y == a.m.StripRow {
 		a.openDefaultDrawer()
 		return
+	}
+	if btn == 0 && !a.drawer.Open {
+		for _, qh := range a.m.QueueHits {
+			if k.Y >= qh.Top && k.Y <= qh.Bot && qh.Index >= 0 && qh.Index < len(a.m.Steers) {
+				a.openQueueItem(a.m.Steers[qh.Index].ID)
+				return
+			}
+		}
 	}
 	if inBox && btn == 0 {
 		copiedMulti := false

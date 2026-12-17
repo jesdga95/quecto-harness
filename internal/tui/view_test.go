@@ -527,6 +527,72 @@ func TestVerbosityHeaderIDGAFAndFramedUserCard(t *testing.T) {
 	}
 }
 
+func TestMarkdownRendersGFMTablesAndPreservesDiagrams(t *testing.T) {
+	md := "| Metric | Value |\n|---|---:|\n| `CPU temp` | **41 C** |\n| Load avg | 13.1 on a long wrapped description |\n\n┌───┐\n│ A │\n└───┘"
+	rows := renderMarkdown(md, 48, themes[0])
+	plain := strip(strings.Join(rows, "\n"))
+	for _, want := range []string{"╭", "┬", "╮", "├", "┼", "┤", "╰", "┴", "╯", "Metric", "CPU temp", "41 C", "┌───┐", "│ A │"} {
+		if !strings.Contains(plain, want) {
+			t.Fatalf("table/diagram missing %q:\n%s", want, plain)
+		}
+	}
+}
+
+func TestQueuedPromptCardsShowPriorityAndClickOpensActions(t *testing.T) {
+	var out bytes.Buffer
+	a := &app{
+		out:              &out,
+		width:            80,
+		height:           26,
+		theme:            themes[0],
+		editing:          true,
+		follow:           true,
+		inputFollow:      true,
+		anchorIdx:        -1,
+		histIdx:          -1,
+		selAnchor:        -1,
+		chatSelAnchorRow: -1,
+	}
+	a.m.Items = []Item{{Kind: itemAssistant, Text: "working"}}
+	a.m.Steers = []Steer{
+		{ID: "q1", Text: "first queued prompt"},
+		{ID: "q2", Text: "second queued prompt"},
+	}
+	a.draw()
+	plain := strip(out.String())
+	for _, want := range []string{"QUEUED #1/2", "first queued prompt", "QUEUED #2/2", "second queued prompt"} {
+		if !strings.Contains(plain, want) {
+			t.Fatalf("queued card missing %q:\n%s", want, plain)
+		}
+	}
+	if len(a.m.QueueHits) != 2 {
+		t.Fatalf("expected 2 QueueHits, got %d", len(a.m.QueueHits))
+	}
+
+	// Click card #2 -> opens queue-item modal with Move up (and no Move down).
+	a.handle(key{Name: "mouse", Btn: 0, X: 10, Y: a.m.QueueHits[1].Top, Down: true})
+	if !a.pick || a.pickKind != "queue-item" || a.editSteerID != "q2" {
+		t.Fatalf("clicking card #2 gave pick=%v kind=%q id=%q", a.pick, a.pickKind, a.editSteerID)
+	}
+	names := map[string]bool{}
+	for _, it := range a.queueActionItems() {
+		names[it.Name] = true
+	}
+	if !names["Force send now"] || !names["Edit message"] || !names["Move up in queue"] || names["Move down in queue"] || !names["Delete from queue"] {
+		t.Fatalf("unexpected actions for #2 of 2: %+v", names)
+	}
+
+	// Open card #1 -> offers Move down (and no Move up).
+	a.openQueueItem("q1")
+	names = map[string]bool{}
+	for _, it := range a.queueActionItems() {
+		names[it.Name] = true
+	}
+	if names["Move up in queue"] || !names["Move down in queue"] {
+		t.Fatalf("unexpected actions for #1 of 2: %+v", names)
+	}
+}
+
 func TestToastAlignsWithCenteredComposer(t *testing.T) {
 	var b bytes.Buffer
 	m := Model{Notice: "Saved settings"}

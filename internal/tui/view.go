@@ -43,9 +43,10 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 		left = max(1, (w-bw)/2)
 	}
 
-	// Build bottom pinned dock: toast notice + todos/steers strip + waiting
-	// permission/question card + composer box (or activity drawer) + footer.
+	// Build bottom pinned dock: toast notice + todos strip + queued prompt cards +
+	// waiting permission/question cards + composer box (or activity drawer) + footer.
 	var dockLines []string
+	var relQueueHits []queueHit
 	stripOffset := -1
 	if m.Notice != "" {
 		col := th.Ok
@@ -61,6 +62,12 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 		if stripRow := statusStrip(*m, w, left, th); stripRow != "" {
 			stripOffset = len(dockLines)
 			dockLines = append(dockLines, stripRow)
+		}
+		for qi, st := range m.Steers {
+			startOff := len(dockLines)
+			qCard := queuedPromptCard(st, qi, len(m.Steers), w, left, th)
+			dockLines = append(dockLines, qCard...)
+			relQueueHits = append(relQueueHits, queueHit{Top: startOff, Bot: len(dockLines) - 1, Index: qi})
 		}
 	}
 	for _, block := range dockBlocks(*m, max(1, w-2*boxLeft-6), th) {
@@ -183,6 +190,15 @@ func draw(out io.Writer, m *Model, w, h int, editing bool, input string, cursor 
 		m.StripRow = m.DockTop + stripOffset
 	} else {
 		m.StripRow = 0
+	}
+	if len(relQueueHits) > 0 {
+		hits := make([]queueHit, len(relQueueHits))
+		for i, h := range relQueueHits {
+			hits[i] = queueHit{Top: m.DockTop + h.Top, Bot: m.DockTop + h.Bot, Index: h.Index}
+		}
+		m.QueueHits = hits
+	} else {
+		m.QueueHits = nil
 	}
 	frame = append(frame, dockLines...)
 
@@ -446,13 +462,56 @@ func statusStrip(m Model, w, left int, th Theme) string {
 	if activeKids := len(filterSubagents(m.children, false)); activeKids > 0 {
 		parts = append(parts, th.Ok+fmt.Sprintf("● %d subagent", activeKids)+reset)
 	}
-	if len(m.Steers) > 0 {
-		parts = append(parts, th.Warn+fmt.Sprintf("↳ %d queued: ", len(m.Steers))+reset+th.Subtle+clip(m.Steers[0].Text, max(12, w/3))+reset)
-	}
 	if len(parts) == 0 {
 		return ""
 	}
 	return strings.Repeat(" ", left) + strings.Join(parts, th.Muted+"  │  "+reset) + th.Muted + "  (↓ details)" + reset
+}
+
+// queuedPromptCard draws one explicit queued prompt card showing its priority
+// position in the queue and a click hint to open the queue actions modal.
+func queuedPromptCard(st Steer, idx, total, w, margin int, th Theme) []string {
+	boxW := max(24, w-2*margin)
+	inner := max(10, boxW-4)
+	bg := th.BgCard
+	border := th.Warn
+	padSide := th.Page + strings.Repeat(" ", margin)
+	padRight := reset + th.Page + strings.Repeat(" ", margin) + reset
+
+	posTag := fmt.Sprintf(" QUEUED #%d ", idx+1)
+	if total > 1 {
+		posTag = fmt.Sprintf(" QUEUED #%d/%d ", idx+1, total)
+	}
+	hintTag := " click to manage "
+	fillDashes := max(1, boxW-2-utf8.RuneCountInString(posTag)-utf8.RuneCountInString(hintTag)-2)
+	top := padSide + bg + border + "╭─" + bold + posTag + boldOff + th.Muted + strings.Repeat("─", fillDashes) + th.Subtle + hintTag + border + "─╮" + padRight
+	bot := padSide + bg + border + "╰" + strings.Repeat("─", boxW-2) + "╯" + padRight
+
+	txt := strings.TrimSpace(st.Text)
+	if txt == "" && len(st.Attachments) > 0 {
+		txt = fmt.Sprintf("(%d attachment(s))", len(st.Attachments))
+	}
+	bodyLines := wrap(txt, inner)
+	if len(bodyLines) == 0 {
+		bodyLines = []string{""}
+	}
+	if len(bodyLines) > 2 {
+		bodyLines = []string{bodyLines[0], clip(bodyLines[1], max(4, inner-2)) + "…"}
+	}
+
+	out := make([]string, 0, len(bodyLines)+2)
+	out = append(out, top)
+	for _, l := range bodyLines {
+		styled := th.Text + sanitizeText(l) + reset
+		if utf8.RuneCountInString(strip(styled)) > inner {
+			styled = clip(styled, inner)
+		}
+		styled = strings.ReplaceAll(styled, reset, reset+bg)
+		pad := max(0, inner-utf8.RuneCountInString(strip(styled)))
+		out = append(out, padSide+bg+border+"│"+reset+bg+" "+styled+strings.Repeat(" ", pad)+" "+border+"│"+padRight)
+	}
+	out = append(out, bot)
+	return out
 }
 
 // contextPill formats the context window meter. When n_ctx is known it reports

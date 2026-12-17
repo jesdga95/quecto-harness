@@ -916,6 +916,25 @@ func (s *Server) postSteerNow(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"cut": cut})
 }
 
+// postSteerMove shifts one queued message up (dir < 0) or down (dir > 0).
+func (s *Server) postSteerMove(w http.ResponseWriter, r *http.Request) {
+	sess, ok := s.session(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Dir int `json:"dir"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if err := s.engine.MoveSteer(sess.ID, r.PathValue("steer"), body.Dir); err != nil {
+		writeEngineError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"steers": steersJSON(sess.Steers())})
+}
+
 // postResend runs the last message again, with the text rewritten when the
 // body carries one. Naming the message by its sequence number is what stops a
 // second tab editing a message it is no longer looking at.

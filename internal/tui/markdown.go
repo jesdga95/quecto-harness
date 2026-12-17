@@ -22,7 +22,8 @@ func renderMarkdown(text string, w int, th Theme) []string {
 	var out []string
 	inCode := false
 	codeLang := ""
-	for _, line := range raw {
+	for i := 0; i < len(raw); i++ {
+		line := raw[i]
 		trim := strings.TrimSpace(line)
 		if strings.HasPrefix(trim, "```") {
 			if !inCode {
@@ -54,6 +55,25 @@ func renderMarkdown(text string, w int, th Theme) []string {
 		}
 		if trim == "" {
 			out = append(out, "")
+			continue
+		}
+		// GFM Markdown table: header row followed by |---| separator row.
+		if i+1 < len(raw) && isTableRow(trim) && isTableSep(strings.TrimSpace(raw[i+1])) {
+			end := i + 2
+			for end < len(raw) && isTableRow(strings.TrimSpace(raw[end])) {
+				end++
+			}
+			out = append(out, renderTable(raw[i:end], w-4, th)...)
+			i = end - 1
+			continue
+		}
+		// Preserve pre-aligned ASCII/box-drawing diagrams without prose reflow.
+		if isDiagramLine(line) {
+			expanded := sanitizeText(line)
+			if utf8.RuneCountInString(expanded) > w-4 {
+				expanded = clip(expanded, w-4)
+			}
+			out = append(out, "  "+th.Text+expanded+reset)
 			continue
 		}
 		// Horizontal rule.
@@ -141,6 +161,234 @@ func isRule(s string) bool {
 		}
 	}
 	return true
+}
+
+func isTableRow(s string) bool {
+	return strings.Contains(s, "|") && (strings.HasPrefix(s, "|") || strings.Count(s, "|") >= 2)
+}
+
+func isTableSep(s string) bool {
+	if !strings.Contains(s, "-") || !strings.Contains(s, "|") {
+		return false
+	}
+	cells := splitTableCells(s)
+	if len(cells) == 0 {
+		return false
+	}
+	for _, c := range cells {
+		t := strings.TrimSpace(c)
+		if t == "" {
+			return false
+		}
+		dashes := 0
+		for _, r := range t {
+			switch r {
+			case '-':
+				dashes++
+			case ':':
+			default:
+				return false
+			}
+		}
+		if dashes == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func splitTableCells(line string) []string {
+	s := strings.TrimSpace(line)
+	s = strings.TrimPrefix(s, "|")
+	s = strings.TrimSuffix(s, "|")
+	parts := strings.Split(s, "|")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return parts
+}
+
+func isDiagramLine(s string) bool {
+	for _, r := range s {
+		if r >= 0x2500 && r <= 0x257F { // Unicode box-drawing block
+			return true
+		}
+	}
+	t := strings.TrimSpace(s)
+	return strings.HasPrefix(t, "+---") || strings.HasPrefix(t, "+===")
+}
+
+// renderTable formats a GFM markdown table into aligned Unicode box-drawing
+// rows with per-cell wrapping and inline emphasis support.
+func renderTable(rows []string, maxW int, th Theme) []string {
+	if len(rows) < 2 {
+		return nil
+	}
+	if maxW < 16 {
+		maxW = 16
+	}
+	header := splitTableCells(rows[0])
+	seps := splitTableCells(rows[1])
+	cols := max(len(header), len(seps))
+	body := make([][]string, 0, len(rows)-2)
+	for _, r := range rows[2:] {
+		cells := splitTableCells(r)
+		if len(cells) > cols {
+			cols = len(cells)
+		}
+		body = append(body, cells)
+	}
+	if cols == 0 {
+		return nil
+	}
+
+	// Column alignment from separator row (:---, :---:, ---:).
+	aligns := make([]byte, cols)
+	for c := 0; c < cols; c++ {
+		aligns[c] = 'l'
+		if c < len(seps) {
+			t := strings.TrimSpace(seps[c])
+			left := strings.HasPrefix(t, ":")
+			right := strings.HasSuffix(t, ":")
+			if left && right {
+				aligns[c] = 'c'
+			} else if right {
+				aligns[c] = 'r'
+			}
+		}
+	}
+
+	// Measure natural visible width per column (after stripping markdown markers).
+	colW := make([]int, cols)
+	measureRow := func(cells []string) {
+		for c := 0; c < cols && c < len(cells); c++ {
+			vis := utf8.RuneCountInString(strip(styleInline(cells[c], th)))
+			if vis > colW[c] {
+				colW[c] = vis
+			}
+		}
+	}
+	measureRow(header)
+	for _, r := range body {
+		measureRow(r)
+	}
+	for c := range colW {
+		if colW[c] < 3 {
+			colW[c] = 3
+		}
+	}
+
+	// Fit total table width (cols*3 + 1 chrome + sum(colW)) inside maxW by
+	// trimming the widest columns first.
+	chrome := cols*3 + 1
+	avail := max(cols*3, maxW-chrome)
+	sumW := func() int {
+		s := 0
+		for _, cw := range colW {
+			s += cw
+		}
+		return s
+	}
+	for sumW() > avail {
+		widest := 0
+		for c := 1; c < cols; c++ {
+			if colW[c] > colW[widest] {
+				widest = c
+			}
+		}
+		if colW[widest] <= 4 {
+			break
+		}
+		colW[widest]--
+	}
+
+	borderLine := func(l, mid, r string) string {
+		var b strings.Builder
+		b.WriteString("  " + th.Muted + l)
+		for c, cw := range colW {
+			b.WriteString(strings.Repeat("─", cw+2))
+			if c < cols-1 {
+				b.WriteString(mid)
+			}
+		}
+		b.WriteString(r + reset)
+		return b.String()
+	}
+
+	formatCell := func(plain string, cw int, align byte, isHead bool) string {
+		var styled string
+		if isHead {
+			styled = bold + th.Edge + sanitizeText(plain) + reset
+		} else {
+			styled = styleInline(plain, th)
+		}
+		vis := utf8.RuneCountInString(strip(styled))
+		if vis > cw {
+			styled = clip(styled, cw)
+			vis = cw
+		}
+		pad := max(0, cw-vis)
+		switch align {
+		case 'r':
+			return strings.Repeat(" ", pad) + styled
+		case 'c':
+			lp := pad / 2
+			return strings.Repeat(" ", lp) + styled + strings.Repeat(" ", pad-lp)
+		default:
+			return styled + strings.Repeat(" ", pad)
+		}
+	}
+
+	emitRow := func(cells []string, isHead bool) []string {
+		wrapped := make([][]string, cols)
+		maxLines := 1
+		for c := 0; c < cols; c++ {
+			txt := ""
+			if c < len(cells) {
+				txt = cells[c]
+			}
+			// Keep intact on one line whenever the rendered visible width fits,
+			// so inline `code` or **bold** markers never force a spurious wrap.
+			visW := utf8.RuneCountInString(strip(styleInline(txt, th)))
+			var cellLines []string
+			if visW <= colW[c] {
+				cellLines = []string{txt}
+			} else {
+				cellLines = wrap(strip(styleInline(txt, th)), colW[c])
+			}
+			if len(cellLines) == 0 {
+				cellLines = []string{""}
+			}
+			wrapped[c] = cellLines
+			if len(cellLines) > maxLines {
+				maxLines = len(cellLines)
+			}
+		}
+		res := make([]string, 0, maxLines)
+		for li := 0; li < maxLines; li++ {
+			var b strings.Builder
+			b.WriteString("  " + th.Muted + "│" + reset)
+			for c := 0; c < cols; c++ {
+				seg := ""
+				if li < len(wrapped[c]) {
+					seg = wrapped[c][li]
+				}
+				b.WriteString(" " + formatCell(seg, colW[c], aligns[c], isHead) + " " + th.Muted + "│" + reset)
+			}
+			res = append(res, b.String())
+		}
+		return res
+	}
+
+	var out []string
+	out = append(out, borderLine("╭", "┬", "╮"))
+	out = append(out, emitRow(header, true)...)
+	out = append(out, borderLine("├", "┼", "┤"))
+	for _, r := range body {
+		out = append(out, emitRow(r, false)...)
+	}
+	out = append(out, borderLine("╰", "┴", "╯"))
+	return out
 }
 
 func parseHeading(s string) (int, string, bool) {

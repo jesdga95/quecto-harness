@@ -87,6 +87,7 @@ var slashCommands = []slashCmd{
 	{Name: "/plan", Desc: "Switch session to Plan mode"},
 	{Name: "/project", Desc: "Switch active project folder"},
 	{Name: "/ps", Desc: "View or stop background shell processes"},
+	{Name: "/queue", Desc: "Manage queued prompts (reorder, edit, force send, delete)"},
 	{Name: "/quit", Desc: "Exit the terminal UI"},
 	{Name: "/rename", HasArgs: true, Desc: "Rename the current session"},
 	{Name: "/resend", Desc: "Resend the last user message"},

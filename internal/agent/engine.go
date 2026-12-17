@@ -697,6 +697,31 @@ func (e *Engine) SendNow(id, steerID string) (bool, error) {
 	return true, nil
 }
 
+// MoveSteer shifts a queued message earlier (dir < 0) or later (dir > 0) in
+// the queue and publishes the updated order.
+func (e *Engine) MoveSteer(id, steerID string, dir int) error {
+	s, err := e.Get(id)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	i := slices.IndexFunc(s.steers, func(st *Steer) bool { return st.ID == steerID })
+	if i < 0 {
+		s.mu.Unlock()
+		return ErrSteerGone
+	}
+	j := i - 1
+	if dir > 0 {
+		j = i + 1
+	}
+	if j >= 0 && j < len(s.steers) {
+		s.steers[i], s.steers[j] = s.steers[j], s.steers[i]
+		e.publish(s.ID, ev("queued", steerFields(s.steersLocked())))
+	}
+	s.mu.Unlock()
+	return nil
+}
+
 // publishMessage draws a message no browser has drawn for itself. A message
 // typed into a composer is on the page before the harness has it; one taken
 // off the queue is not. The stream numbers its events as seq, so the entry's
