@@ -375,6 +375,62 @@ func encodeBase64(b []byte) string {
 
 var attachTagRe = regexp.MustCompile(`\[(Image|File) \d+\]`)
 
+// attachRuneSpans returns all [Image N] / [File N] token spans as [lo, hi)
+// rune offsets inside input.
+func attachRuneSpans(input string) [][2]int {
+	byteLocs := attachTagRe.FindAllStringIndex(input, -1)
+	if len(byteLocs) == 0 {
+		return nil
+	}
+	out := make([][2]int, 0, len(byteLocs))
+	for _, loc := range byteLocs {
+		lo := len([]rune(input[:loc[0]]))
+		hi := lo + len([]rune(input[loc[0]:loc[1]]))
+		out = append(out, [2]int{lo, hi})
+	}
+	return out
+}
+
+// attachSpanTouchingBack returns the [lo, hi) rune span of an attachment token
+// if cursor sits at its end or inside it, so one Backspace removes the whole
+// token atomically.
+func attachSpanTouchingBack(input string, cursor int) (int, int, bool) {
+	for _, sp := range attachRuneSpans(input) {
+		if cursor > sp[0] && cursor <= sp[1] {
+			return sp[0], sp[1], true
+		}
+	}
+	return 0, 0, false
+}
+
+// attachSpanTouchingForward returns the [lo, hi) rune span of an attachment
+// token if cursor sits at its start or inside it, so one Delete removes the
+// whole token atomically.
+func attachSpanTouchingForward(input string, cursor int) (int, int, bool) {
+	for _, sp := range attachRuneSpans(input) {
+		if cursor >= sp[0] && cursor < sp[1] {
+			return sp[0], sp[1], true
+		}
+	}
+	return 0, 0, false
+}
+
+// stepOverAttach moves cursor by dir (-1 or +1) while jumping cleanly over
+// [Image N] / [File N] tokens as single atomic units.
+func stepOverAttach(input string, cursor, dir int) int {
+	n := len([]rune(input))
+	next := clamp(cursor+dir, 0, n)
+	for _, sp := range attachRuneSpans(input) {
+		if next > sp[0] && next < sp[1] {
+			if dir < 0 {
+				return sp[0]
+			}
+			return sp[1]
+		}
+	}
+	return next
+}
+
 // styleComposerSelected paints one composer visual line with a high-contrast
 // reverse highlight over the selected rune range [selLo, selHi).
 func styleComposerSelected(s string, lineStart, selLo, selHi int, th Theme) string {

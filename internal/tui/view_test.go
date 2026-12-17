@@ -478,6 +478,55 @@ func TestComposerTitleAdvertisesBackgroundShellsWhenIdle(t *testing.T) {
 	}
 }
 
+func TestVerbosityHeaderIDGAFAndFramedUserCard(t *testing.T) {
+	th := themes[0]
+	// Header shows IDGAF for full permissions and distinct verbosity styling.
+	lowH := headerBar(Model{Title: "T", Permissions: "full", Verbosity: "low"}, 100, th)[0]
+	medH := headerBar(Model{Title: "T", Permissions: "full", Verbosity: "medium"}, 100, th)[0]
+	highH := headerBar(Model{Title: "T", Permissions: "full", Verbosity: "high"}, 100, th)[0]
+	if !strings.Contains(strip(highH), "IDGAF") || strings.Contains(strip(highH), "FULL AUTO") {
+		t.Fatalf("expected IDGAF badge in header: %q", strip(highH))
+	}
+	if !strings.Contains(lowH, dim+th.Muted+"verbose") {
+		t.Fatalf("low verbosity pill wrong: %q", lowH)
+	}
+	if !strings.Contains(medH, th.Text+"verbose") {
+		t.Fatalf("medium verbosity pill wrong: %q", medH)
+	}
+	if !strings.Contains(highH, bold+th.Red+"verbose") {
+		t.Fatalf("high verbosity pill wrong: %q", highH)
+	}
+
+	// Low verbosity hides collapsed thoughts; high auto-expands them.
+	thought := Item{Kind: itemReasoning, Text: "line 1\nline 2\nline 3"}
+	if got := itemLinesVerb(thought, 60, 0, "low", th); len(got) != 0 {
+		t.Fatalf("low verbosity did not hide thought: %q", got)
+	}
+	if got := itemLinesVerb(thought, 60, 0, "high", th); len(got) < 3 {
+		t.Fatalf("high verbosity did not auto-expand thought: %q", got)
+	}
+
+	// Human user message gets a full 360-degree border; Background process does not.
+	m := Model{Items: []Item{
+		{Kind: itemUser, Text: "run sleep"},
+		{Kind: itemUser, Agent: "Background process", Text: "p-1 exited"},
+	}}
+	rows, owner := transcript(m, 60, 0, th)
+	humanFramed, bgFramed := false, false
+	for i, r := range rows {
+		pl := strip(r)
+		if owner[i] == 0 && strings.Contains(pl, "╭") {
+			humanFramed = true
+		}
+		if owner[i] == 1 && strings.Contains(pl, "╭") {
+			bgFramed = true
+		}
+	}
+	if !humanFramed || bgFramed {
+		t.Fatalf("card framing wrong: humanFramed=%v bgFramed=%v", humanFramed, bgFramed)
+	}
+}
+
 func TestToastAlignsWithCenteredComposer(t *testing.T) {
 	var b bytes.Buffer
 	m := Model{Notice: "Saved settings"}

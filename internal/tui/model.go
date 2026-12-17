@@ -68,21 +68,22 @@ type QuestionCard struct {
 // typing and live streaming never re-parse markdown or re-wrap hundreds of
 // unchanged historical items on every frame.
 type itemCacheEntry struct {
-	kind     ItemKind
-	w        int
-	theme    string
-	textLen  int
-	argsLen  int
-	outLen   int
-	attLen   int
-	expanded bool
-	running  bool
-	repeat   int
-	outcome  string
-	hasFoot  bool
-	footAge  string
-	phase    int
-	rows     []string
+	kind      ItemKind
+	w         int
+	theme     string
+	verbosity string
+	textLen   int
+	argsLen   int
+	outLen    int
+	attLen    int
+	expanded  bool
+	running   bool
+	repeat    int
+	outcome   string
+	hasFoot   bool
+	footAge   string
+	phase     int
+	rows      []string
 }
 
 // Model is everything the screen draws. It changes from stream frames and
@@ -98,6 +99,7 @@ type Model struct {
 	Effort       string
 	Permissions  string
 	Toolset      string
+	Verbosity    string
 	Branch       string
 	Dirty        bool
 	MCPCount     int

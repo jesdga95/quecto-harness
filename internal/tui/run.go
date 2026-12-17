@@ -43,8 +43,10 @@ func Run(ctx context.Context, opt Options) error {
 		themes = loadUserThemes(filepath.Join(homeDir, "themes"))
 	}
 	draftsPath := ""
+	verbPath := ""
 	if homeDir != "" {
 		draftsPath = filepath.Join(homeDir, "tui-drafts.json")
+		verbPath = filepath.Join(homeDir, "tui-verbosity")
 	}
 	a := &app{
 		c:                NewClient(opt.Base, opt.Token),
@@ -57,6 +59,8 @@ func Run(ctx context.Context, opt Options) error {
 		project:          opt.Project,
 		homeDir:          homeDir,
 		themePath:        opt.ThemeFile,
+		verbosityPath:    verbPath,
+		verbosity:        "medium",
 		draftsPath:       draftsPath,
 		drafts:           loadDrafts(draftsPath),
 		theme:            themes[0],
@@ -66,6 +70,14 @@ func Run(ctx context.Context, opt Options) error {
 		chatSelAnchorRow: -1,
 		inputFollow:      true,
 	}
+	if verbPath != "" {
+		if raw, err := os.ReadFile(verbPath); err == nil {
+			if v := strings.TrimSpace(string(raw)); v == "low" || v == "medium" || v == "high" {
+				a.verbosity = v
+			}
+		}
+	}
+	a.m.Verbosity = a.verbosity
 	a.m.Banner = loadBanner(homeDir)
 	fmt.Fprint(a.out, "\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1006h\x1b[>4;2m\x1b[>1u")
 	defer func() {
@@ -259,6 +271,8 @@ type app struct {
 	theme            Theme
 	prevTheme        Theme
 	themePath        string
+	verbosity        string
+	verbosityPath    string
 	draftsPath       string
 	drafts           map[string]sessionDraft
 	mu               sync.Mutex
@@ -762,6 +776,7 @@ func (a *app) slashMenu() *slashMenuState {
 func (a *app) draw() {
 	a.mu.Lock()
 	m := a.m
+	m.Verbosity = nonEmpty(a.verbosity, "medium")
 	m.Follow = a.follow
 	m.AnchorIdx, m.AnchorOff = a.anchorIdx, a.anchorOff
 	m.InputScroll = a.inputScroll
@@ -980,6 +995,8 @@ func (a *app) handle(k key) (bool, error) {
 		a.openSessions()
 	case k.is("ctrl-t"):
 		a.openDefaultDrawer()
+	case k.is("ctrl-l"):
+		a.cycleVerbosity()
 	case k.is("ctrl-g"):
 		a.openGitDiff()
 	case k.is("ctrl-e"):
@@ -1220,6 +1237,8 @@ func (a *app) edit(k key) (bool, error) {
 		a.openSessions()
 	case k.is("ctrl-t"):
 		a.openDefaultDrawer()
+	case k.is("ctrl-l"):
+		a.cycleVerbosity()
 	case k.is("ctrl-g"):
 		a.openGitDiff()
 	case k.is("ctrl-e"):
@@ -1262,7 +1281,7 @@ func (a *app) edit(k key) (bool, error) {
 			a.cursor = lo
 			a.clearSelLocked()
 		} else {
-			a.cursor = max(0, a.cursor-1)
+			a.cursor = stepOverAttach(a.input, a.cursor, -1)
 		}
 		a.inputFollow = true
 		a.mu.Unlock()
@@ -1276,7 +1295,7 @@ func (a *app) edit(k key) (bool, error) {
 			a.cursor = hi
 			a.clearSelLocked()
 		} else {
-			a.cursor = min(utf8.RuneCountInString(a.input), a.cursor+1)
+			a.cursor = stepOverAttach(a.input, a.cursor, 1)
 		}
 		a.inputFollow = true
 		a.mu.Unlock()
@@ -1334,6 +1353,18 @@ func (a *app) edit(k key) (bool, error) {
 			break
 		}
 		r := []rune(a.input)
+		if lo, hi, ok := attachSpanTouchingBack(a.input, a.cursor); ok {
+			// Delete the entire [Image N] / [File N] token atomically in one press.
+			a.input = string(append(r[:lo], r[hi:]...))
+			a.cursor = lo
+			a.inputFollow = true
+			a.pruneRemovedAttachmentsLocked()
+			a.slashIdx = 0
+			a.slashDismissed = false
+			a.mu.Unlock()
+			a.ping()
+			break
+		}
 		if a.cursor > 0 && a.cursor <= len(r) {
 			r = append(r[:a.cursor-1], r[a.cursor:]...)
 			a.input = string(r)
@@ -1357,6 +1388,18 @@ func (a *app) edit(k key) (bool, error) {
 			break
 		}
 		r := []rune(a.input)
+		if lo, hi, ok := attachSpanTouchingForward(a.input, a.cursor); ok {
+			// Delete the entire [Image N] / [File N] token atomically in one press.
+			a.input = string(append(r[:lo], r[hi:]...))
+			a.cursor = lo
+			a.inputFollow = true
+			a.pruneRemovedAttachmentsLocked()
+			a.slashIdx = 0
+			a.slashDismissed = false
+			a.mu.Unlock()
+			a.ping()
+			break
+		}
 		if a.cursor >= 0 && a.cursor < len(r) {
 			r = append(r[:a.cursor], r[a.cursor+1:]...)
 			a.input = string(r)
@@ -1992,6 +2035,12 @@ func (a *app) runSlash(raw string) bool {
 		a.openAllowlist()
 	case "tools", "toolset":
 		a.openTools()
+	case "verbosity", "verbose":
+		if arg != "" {
+			a.setVerbosity(strings.ToLower(arg))
+		} else {
+			a.openVerbosity()
+		}
 	case "settings", "config":
 		a.openSettings()
 	case "mcp", "mcps":
@@ -2321,6 +2370,7 @@ func (a *app) commandItems() []command {
 		{Category: "Harness settings", Name: "General settings", Badge: "/settings", Hint: "Edit compaction threshold, shell, timeouts and limits", run: func() bool { a.commands = false; a.openSettings(); return false }},
 
 		{Category: "Appearance & system", Name: "Theme", Badge: a.theme.Name, Hint: "Live preview built-in and ~/.quecto-harness/themes/*.json themes", run: func() bool { a.commands = false; a.openThemes(); return false }},
+		{Category: "Appearance & system", Name: "Verbosity", Badge: "ctrl+l · " + nonEmpty(a.verbosity, "medium"), Hint: "Control transcript detail: low, medium or high", run: func() bool { a.commands = false; a.openVerbosity(); return false }},
 		{Category: "Appearance & system", Name: "Export theme template", Badge: "/theme-export", Hint: "Write a customizable JSON theme into ~/.quecto-harness/themes", run: closeIt(a.exportTheme)},
 		{Category: "Appearance & system", Name: "View status", Badge: "/status", Hint: "Show active mode, agent, model, context fill and policy", run: closeIt(a.status)},
 		{Category: "Appearance & system", Name: "Help & keybindings", Badge: "/help", Hint: "Show shortcuts, slash commands and customization paths", run: func() bool { a.commands = false; a.openHelp(); return false }},
@@ -2359,6 +2409,13 @@ func (a *app) buildPickPalette() palette {
 			Subtitle: "Custom themes load from ~/.quecto-harness/themes/*.json",
 			Items:    a.themeItems(),
 			Footer:   "↑↓ live preview · Enter save · Esc revert",
+		}
+	case "verbosity":
+		return palette{
+			Title:    "Verbosity",
+			Subtitle: "Controls transcript detail (saved in ~/.quecto-harness/tui-verbosity)",
+			Items:    a.verbosityItems(),
+			Footer:   "↑↓ move · Enter apply · Esc close",
 		}
 	case "model":
 		return palette{
@@ -2604,8 +2661,79 @@ func (a *app) permissionItems() []command {
 	return []command{
 		{Name: "Ask", Badge: "ask", Active: cur == "ask", Hint: "Every write and command asks before running"},
 		{Name: "Allowlist", Badge: "allowlist", Active: cur == "allowlist", Hint: "Writes and allowlisted commands run automatically; the rest ask"},
-		{Name: "Full auto", Badge: "full", Active: cur == "full", Hint: "Every tool call runs unreviewed (asks confirmation)"},
+		{Name: "IDGAF (full auto)", Badge: "full", Active: cur == "full", Hint: "Every tool call runs unreviewed (asks confirmation)"},
 	}
+}
+
+var verbosityLevels = []struct {
+	id   string
+	hint string
+}{
+	{"low", "Minimal: hides thoughts and collapses tool output to one line"},
+	{"medium", "Balanced: collapsed thoughts and compact tool previews"},
+	{"high", "Full detail: expands thoughts and up to 40 lines of tool output"},
+}
+
+func (a *app) verbosityItems() []command {
+	cur := nonEmpty(a.verbosity, "medium")
+	out := make([]command, 0, len(verbosityLevels))
+	for _, lv := range verbosityLevels {
+		out = append(out, command{
+			Name:   lv.id,
+			Active: lv.id == cur,
+			Hint:   lv.hint,
+		})
+	}
+	return out
+}
+
+func (a *app) openVerbosity() {
+	a.mu.Lock()
+	a.pick = true
+	a.pickKind = "verbosity"
+	a.pickQuery = ""
+	a.pickIdx = 1
+	cur := nonEmpty(a.verbosity, "medium")
+	for i, lv := range verbosityLevels {
+		if lv.id == cur {
+			a.pickIdx = i
+			break
+		}
+	}
+	a.mu.Unlock()
+	a.ping()
+}
+
+func (a *app) setVerbosity(level string) {
+	switch level {
+	case "low", "medium", "high":
+	default:
+		a.noticeErr("Verbosity must be low, medium or high")
+		return
+	}
+	a.mu.Lock()
+	a.verbosity = level
+	a.m.Verbosity = level
+	path := a.verbosityPath
+	a.mu.Unlock()
+	if path != "" {
+		_ = os.WriteFile(path, []byte(level+"\n"), 0o600)
+	}
+	a.notice("Verbosity set to " + level)
+}
+
+func (a *app) cycleVerbosity() {
+	cur := nonEmpty(a.verbosity, "medium")
+	next := "medium"
+	switch cur {
+	case "low":
+		next = "medium"
+	case "medium":
+		next = "high"
+	case "high":
+		next = "low"
+	}
+	a.setVerbosity(next)
 }
 
 func (a *app) allowlistItems() []command {
@@ -3457,6 +3585,11 @@ func (a *app) pickSelect(idx int) {
 	case "theme":
 		a.pick = false
 		a.applyTheme(idx)
+	case "verbosity":
+		a.pick = false
+		if idx >= 0 && idx < len(verbosityLevels) {
+			a.setVerbosity(verbosityLevels[idx].id)
+		}
 	case "":
 		a.pick = false
 		if idx == 0 {

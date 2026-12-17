@@ -60,6 +60,36 @@ func TestDroppedFileCreatesBadgeAndPrunesOnDelete(t *testing.T) {
 	}
 }
 
+func TestAttachmentBadgeDeletesAtomicallyWithOneBackspaceOrDelete(t *testing.T) {
+	dir := t.TempDir()
+	img := filepath.Join(dir, "shot.png")
+	if err := os.WriteFile(img, []byte("png"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a := &app{editing: true, selAnchor: -1, chatSelAnchorRow: -1}
+	a.insertText("see ")
+	a.attachLocalPath(img, "shot.png")
+	// Input is now "see [Image 1] " with cursor at end; move left past trailing space.
+	a.handle(key{Name: "left"})
+	// One Backspace right after [Image 1] must erase the entire token and prune attachment.
+	a.handle(key{Name: "backspace"})
+	if strings.Contains(a.input, "Image") || strings.Contains(a.input, "[") || len(a.attachments) != 0 {
+		t.Fatalf("one backspace did not remove whole badge: input=%q att=%d", a.input, len(a.attachments))
+	}
+
+	// Re-attach and verify Left jumps over the whole [Image 1] atom, and Delete removes it in one press.
+	a.attachLocalPath(img, "shot.png")
+	a.handle(key{Name: "left"}) // before trailing space -> right after ']'
+	a.handle(key{Name: "left"}) // must jump straight before '['!
+	if lo, _, ok := attachSpanTouchingForward(a.input, a.cursor); !ok || a.cursor != lo {
+		t.Fatalf("left arrow did not jump cleanly over badge: input=%q cursor=%d", a.input, a.cursor)
+	}
+	a.handle(key{Name: "delete"})
+	if strings.Contains(a.input, "Image") || len(a.attachments) != 0 {
+		t.Fatalf("one delete did not remove whole badge: input=%q att=%d", a.input, len(a.attachments))
+	}
+}
+
 func TestUserCardRendersAttachmentChips(t *testing.T) {
 	m := Model{Items: []Item{{
 		Kind: itemUser,

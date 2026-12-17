@@ -378,13 +378,14 @@ func headerBar(m Model, w int, th Theme) []string {
 		}
 		pills = append(pills, dot+reset+" "+th.Subtle+fmt.Sprintf("%d MCP", m.MCPCount)+reset)
 	}
+	pills = append(pills, verbosityPill(m.Verbosity, th))
 	if m.Permissions != "" {
 		pCol := th.Subtle
 		pLbl := m.Permissions
 		switch m.Permissions {
 		case "full":
 			pCol = th.Red + bold
-			pLbl = "FULL AUTO"
+			pLbl = "IDGAF"
 		case "allowlist":
 			pCol = th.Teal
 			pLbl = "allowlist"
@@ -399,6 +400,19 @@ func headerBar(m Model, w int, th Theme) []string {
 	top := left + strings.Repeat(" ", gap) + right
 	rule := "  " + th.Muted + strings.Repeat("─", max(1, w-4)) + reset
 	return []string{top, rule}
+}
+
+// verbosityPill renders the header verbosity indicator across its three tiers:
+// low (light muted gray), medium (lighter crisp gray) and high (bold red).
+func verbosityPill(v string, th Theme) string {
+	switch v {
+	case "low":
+		return dim + th.Muted + "verbose" + reset
+	case "high":
+		return bold + th.Red + "verbose" + reset
+	default:
+		return th.Text + "verbose" + reset
+	}
 }
 
 // statusStrip draws a compact 1-row bar above the composer when there are
@@ -488,7 +502,7 @@ func footer(m Model, w int, th Theme) string {
 			tail += "*"
 		}
 	}
-	left := " " + th.Subtle + tail + reset
+	left := strings.Repeat(" ", boxLeft) + th.Subtle + tail + reset
 	if empty(m) && m.MCPCount > 0 {
 		dot := th.Subtle + "○"
 		if m.MCPRunning > 0 {
@@ -510,7 +524,7 @@ func footer(m Model, w int, th Theme) string {
 			th.Text+"ctrl+x"+reset+th.Subtle+" commands"+reset,
 		)
 	}
-	right := strings.Join(rightParts, "  ") + " "
+	right := strings.Join(rightParts, "  ") + strings.Repeat(" ", boxLeft)
 	lw := utf8.RuneCountInString(strip(left))
 	rw := utf8.RuneCountInString(strip(right))
 	gap := max(1, w-lw-rw)
@@ -646,6 +660,7 @@ func transcriptCached(m *Model, w int, phase int, th Theme) ([]string, []int) {
 		lines = append(lines, "")
 		owner = append(owner, -1)
 	}
+	verb := nonEmpty(m.Verbosity, "medium")
 	for i, it := range m.Items {
 		footAge := ""
 		if it.Footer != nil && !it.Footer.At.IsZero() {
@@ -660,6 +675,7 @@ func transcriptCached(m *Model, w int, phase int, th Theme) ([]string, []int) {
 			c.kind == it.Kind &&
 			c.w == w &&
 			c.theme == th.Name &&
+			c.verbosity == verb &&
 			c.textLen == len(it.Text) &&
 			c.argsLen == len(it.Args) &&
 			c.outLen == len(it.Output) &&
@@ -678,8 +694,16 @@ func transcriptCached(m *Model, w int, phase int, th Theme) ([]string, []int) {
 		}
 
 		bg := ""
+		framedUser := false
 		switch it.Kind {
-		case itemUser, itemReport:
+		case itemUser:
+			if it.Agent == "" {
+				bg = th.BgUser
+				framedUser = true
+			} else {
+				bg = th.BgThink
+			}
+		case itemReport:
 			bg = th.BgUser
 		case itemReasoning:
 			bg = th.BgThink
@@ -687,37 +711,43 @@ func transcriptCached(m *Model, w int, phase int, th Theme) ([]string, []int) {
 			bg = th.BgCode
 		}
 		wItem := inner
-		if bg == "" {
+		if framedUser {
+			wItem = max(1, w-2*boxLeft-6)
+		} else if bg == "" {
 			wItem = max(1, w-5)
 		}
-		body := itemLines(it, wItem, phase, th)
+		body := itemLinesVerb(it, wItem, phase, verb, th)
 		if len(body) == 0 {
 			c.rows = nil
 			continue
 		}
 		var rendered []string
-		if bg != "" {
+		switch {
+		case framedUser:
+			rendered = frameUserCard(body, w, boxLeft, th)
+		case bg != "":
 			body = indent(append([]string{""}, append(body, "")...), 1, bg)
 			rendered = span(body, bg, w, boxLeft, boxLeft, th.Page)
-		} else {
+		default:
 			rendered = indent(body, 2, th.Page)
 		}
 		*c = itemCacheEntry{
-			kind:     it.Kind,
-			w:        w,
-			theme:    th.Name,
-			textLen:  len(it.Text),
-			argsLen:  len(it.Args),
-			outLen:   len(it.Output),
-			attLen:   len(it.Attachments),
-			expanded: it.Expanded,
-			running:  it.Running,
-			repeat:   it.Repeat,
-			outcome:  it.Outcome,
-			hasFoot:  it.Footer != nil,
-			footAge:  footAge,
-			phase:    spinPhase,
-			rows:     rendered,
+			kind:      it.Kind,
+			w:         w,
+			theme:     th.Name,
+			verbosity: verb,
+			textLen:   len(it.Text),
+			argsLen:   len(it.Args),
+			outLen:    len(it.Output),
+			attLen:    len(it.Attachments),
+			expanded:  it.Expanded,
+			running:   it.Running,
+			repeat:    it.Repeat,
+			outcome:   it.Outcome,
+			hasFoot:   it.Footer != nil,
+			footAge:   footAge,
+			phase:     spinPhase,
+			rows:      rendered,
 		}
 		add(rendered, i)
 		gap()
@@ -728,27 +758,72 @@ func transcriptCached(m *Model, w int, phase int, th Theme) ([]string, []int) {
 	return lines, owner
 }
 
+// frameUserCard wraps a human user's message in a full 360-degree border using
+// the same border tone and surface colour as the composer box, visually
+// separating user prompts from automated background/agent notifications.
+func frameUserCard(body []string, w, margin int, th Theme) []string {
+	boxW := max(8, w-2*margin)
+	inner := max(1, boxW-4) // │ + space + content + space + │
+	bg := th.BgUser
+	border := th.Teal
+	padSide := th.Page + strings.Repeat(" ", margin)
+	padRight := reset + th.Page + strings.Repeat(" ", margin) + reset
+
+	top := padSide + bg + border + "╭" + strings.Repeat("─", boxW-2) + "╮" + padRight
+	bot := padSide + bg + border + "╰" + strings.Repeat("─", boxW-2) + "╯" + padRight
+	out := make([]string, 0, len(body)+2)
+	out = append(out, top)
+	for _, l := range body {
+		if utf8.RuneCountInString(strip(l)) > inner {
+			l = clip(l, inner)
+		}
+		l = strings.ReplaceAll(l, reset, reset+bg)
+		pad := max(0, inner-utf8.RuneCountInString(strip(l)))
+		out = append(out, padSide+bg+border+"│"+reset+bg+" "+l+strings.Repeat(" ", pad)+" "+border+"│"+padRight)
+	}
+	out = append(out, bot)
+	return out
+}
+
 func itemLines(it Item, w int, phase int, th Theme) []string {
+	return itemLinesVerb(it, w, phase, "medium", th)
+}
+
+func itemLinesVerb(it Item, w int, phase int, verb string, th Theme) []string {
 	var out []string
 	switch it.Kind {
 	case itemUser:
-		who := ""
+		// Automated system/subagent/background-process notices stay subtle so
+		// they never look like a prompt typed by the person.
 		if it.Agent != "" {
-			who = th.Subtle + " (" + it.Agent + ")" + reset
+			body := wrap(it.Text, max(4, w-4))
+			if len(body) == 0 {
+				body = []string{""}
+			}
+			tag := th.Muted + "[" + it.Agent + "] " + reset
+			for k, l := range body {
+				if k == 0 {
+					out = append(out, th.Muted+"│"+reset+" "+tag+th.Subtle+l+reset)
+					continue
+				}
+				out = append(out, th.Muted+"│"+reset+" "+th.Subtle+l+reset)
+			}
+			break
 		}
+		who := ""
 		if it.Steer {
-			who += th.Warn + " steered" + reset
+			who = th.Warn + " (steered)" + reset
 		}
-		body := wrap(it.Text, w-4)
+		body := wrap(it.Text, max(4, w))
 		if len(body) == 0 {
 			body = []string{""}
 		}
 		for k, l := range body {
 			if k == 0 {
-				out = append(out, th.Edge+"┃"+reset+" "+bold+styleComposerText(l, th)+boldOff+who)
+				out = append(out, bold+styleComposerText(l, th)+boldOff+who)
 				continue
 			}
-			out = append(out, th.Edge+"┃"+reset+" "+styleComposerText(l, th))
+			out = append(out, styleComposerText(l, th))
 		}
 		if len(it.Attachments) > 0 {
 			var chips []string
@@ -769,8 +844,7 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 				}
 				chips = append(chips, th.BgSelect+bold+badgeCol+" "+badge+" "+boldOff+reset+" "+th.Subtle+clip(base, 28)+reset)
 			}
-			out = append(out, th.Edge+"┃"+reset)
-			out = append(out, th.Edge+"┃"+reset+" "+strings.Join(chips, "   "))
+			out = append(out, "", strings.Join(chips, "   "))
 		}
 	case itemAssistant:
 		out = append(out, renderMarkdown(it.Text, w, th)...)
@@ -780,9 +854,12 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 			}
 		}
 	case itemReasoning:
+		if verb == "low" && !it.Expanded {
+			return nil
+		}
 		full := wrap(it.Text, max(8, w-5))
-		if it.Expanded {
-			out = append(out, th.Subtle+"▾ Thought"+reset+th.Muted+fmt.Sprintf(" · %d lines (click to fold)", len(full))+reset)
+		if it.Expanded || verb == "high" {
+			out = append(out, th.Subtle+"▾ Thought"+reset+th.Muted+fmt.Sprintf(" · %d lines", len(full))+reset)
 			for _, l := range full {
 				out = append(out, th.Muted+"  │ "+reset+th.Subtle+l+reset)
 			}
@@ -816,11 +893,16 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 		}
 		head += state
 		out = append(out, head)
-		if it.Output != "" {
+		failed := (it.Exit != nil && *it.Exit != 0) || strings.HasPrefix(it.Output, "not run:")
+		if it.Output != "" && (verb != "low" || it.Expanded || failed) {
 			body := lines(it.Output)
+			limit := 8
+			if verb == "high" {
+				limit = 40
+			}
 			show := len(body)
-			if !it.Expanded && show > 8 {
-				show = 8
+			if !it.Expanded && show > limit {
+				show = limit
 			}
 			diffMode := isDiffTool(it.Name)
 			for _, l := range body[:show] {
@@ -874,15 +956,22 @@ func itemLines(it Item, w int, phase int, th Theme) []string {
 			}
 		}
 	case itemProc:
+		if verb == "low" && !it.Expanded {
+			return nil
+		}
 		icon := th.Ok + "▸" + reset
 		if it.Running {
 			icon = th.Warn + spinnerFrames[phase%len(spinnerFrames)] + reset
 		}
 		out = append(out, icon+" "+th.Accent+"shell "+clip(it.ID, 10)+reset+th.Subtle+" "+sanitizeText(it.Text)+reset)
 		body := lines(it.Output)
+		limit := 6
+		if verb == "high" {
+			limit = 24
+		}
 		show := len(body)
-		if !it.Expanded && show > 6 {
-			show = 6
+		if !it.Expanded && show > limit {
+			show = limit
 		}
 		for _, l := range body[:show] {
 			out = append(out, th.Muted+"  │ "+reset+th.Subtle+clip(sanitizeText(l), max(4, w-5))+reset)
