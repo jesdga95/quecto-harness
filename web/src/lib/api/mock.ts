@@ -1214,9 +1214,8 @@ export class MockApi implements HarnessApi {
     await this.tick();
   }
 
-  async readFile(id: string, path: string): Promise<ProjectFile> {
+  async readFile(_project: string, path: string): Promise<ProjectFile> {
     await this.tick();
-    if (!this.transcripts.has(id)) throw new Error(`session ${id} not found`);
     const clean = path.replace(/^\.\//, "").replace(/^\/Users\/jay\/Projects\/Personal\/quecto-harness\//, "");
     const content = this.files.get(clean);
     if (content === undefined) throw new Error(`No such file: ${clean}`);
@@ -1232,9 +1231,8 @@ export class MockApi implements HarnessApi {
       .slice(0, 30);
   }
 
-  async listDir(id: string, path: string): Promise<ProjectDir> {
+  async listDir(project: string, path: string): Promise<ProjectDir> {
     await this.tick();
-    if (!this.transcripts.has(id)) throw new Error(`session ${id} not found`);
     const prefix = path ? `${path}/` : "";
     const seen = new Map<string, { name: string; dir: boolean; bytes: number }>();
     for (const [file, content] of this.files) {
@@ -1247,7 +1245,7 @@ export class MockApi implements HarnessApi {
     const entries = [...seen.values()].sort((a, b) =>
       a.dir !== b.dir ? (a.dir ? -1 : 1) : a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
     );
-    return { root: this.config.projects[0] ?? "", path, entries };
+    return { root: project || (this.config.projects[0] ?? ""), path, entries };
   }
 
   attachmentUrl(file: string): string {
@@ -1258,8 +1256,8 @@ export class MockApi implements HarnessApi {
     return `/api/fs/picked?path=${encodeURIComponent(path)}`;
   }
 
-  fileUrl(id: string, path: string): string {
-    return `/api/sessions/${encodeURIComponent(id)}/file?raw=1&path=${encodeURIComponent(path)}`;
+  fileUrl(project: string, path: string): string {
+    return `/api/projects/file?project=${encodeURIComponent(project)}&raw=1&path=${encodeURIComponent(path)}`;
   }
 
   async renameSession(id: string, title: string): Promise<void> {

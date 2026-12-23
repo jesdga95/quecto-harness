@@ -1735,16 +1735,16 @@ class HttpApi implements HarnessApi {
     return { output: wire.output ?? "", truncated: wire.truncated ?? false };
   }
 
-  async fileAction(id: string, path: string, action: FileAction): Promise<void> {
+  async fileAction(project: string, path: string, action: FileAction): Promise<void> {
     await call<unknown>(
-      `/sessions/${encodeURIComponent(id)}/files/${action}?path=${encodeURIComponent(path)}`,
+      `/projects/files/${action}?project=${encodeURIComponent(project)}&path=${encodeURIComponent(path)}`,
       "POST",
     );
   }
 
-  async readFile(id: string, path: string): Promise<ProjectFile> {
+  async readFile(project: string, path: string): Promise<ProjectFile> {
     const wire = await call<{ path?: string; kind?: string; bytes?: number; content?: string }>(
-      `/sessions/${encodeURIComponent(id)}/file?path=${encodeURIComponent(path)}`,
+      `/projects/file?project=${encodeURIComponent(project)}&path=${encodeURIComponent(path)}`,
     );
     const kind = wire.kind;
     return {
@@ -1762,12 +1762,12 @@ class HttpApi implements HarnessApi {
     return (wire.files ?? []).filter((f): f is string => typeof f === "string" && f !== "");
   }
 
-  async listDir(id: string, path: string): Promise<ProjectDir> {
+  async listDir(project: string, path: string): Promise<ProjectDir> {
     const wire = await call<{
       root?: string;
       path?: string;
       entries?: { name?: string; dir?: boolean; bytes?: number }[] | null;
-    }>(`/sessions/${encodeURIComponent(id)}/dir?path=${encodeURIComponent(path)}`);
+    }>(`/projects/dir?project=${encodeURIComponent(project)}&path=${encodeURIComponent(path)}`);
     return {
       root: wire.root ?? "",
       path: wire.path ?? path,
@@ -1785,8 +1785,8 @@ class HttpApi implements HarnessApi {
     return `${BASE}/fs/picked?path=${encodeURIComponent(path)}`;
   }
 
-  fileUrl(id: string, path: string): string {
-    return `${BASE}/sessions/${encodeURIComponent(id)}/file?raw=1&path=${encodeURIComponent(path)}`;
+  fileUrl(project: string, path: string): string {
+    return `${BASE}/projects/file?project=${encodeURIComponent(project)}&raw=1&path=${encodeURIComponent(path)}`;
   }
 
   async renameSession(id: string, title: string): Promise<void> {

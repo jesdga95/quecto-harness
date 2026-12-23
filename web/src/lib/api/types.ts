@@ -979,19 +979,19 @@ export interface HarnessApi {
   shellAction(id: string, call: string, action: "background" | "stop"): Promise<void>;
   /** One command's output, cut to the panel's limit. */
   processOutput(id: string, proc: string): Promise<{ output: string; truncated: boolean }>;
-  /** One file in the session's project. Rejects with the harness's message
-      for a path outside the project, a folder, or a file that is not there. */
-  readFile(id: string, path: string): Promise<ProjectFile>;
-  /** Acts on a file or folder of the session's project through the desktop of
-      the machine the harness runs on: show it in the file manager, put the
-      file on the clipboard, or open an HTML file in the default browser. */
-  fileAction(id: string, path: string, action: FileAction): Promise<void>;
+  /** One file in the project. Rejects with the harness's message for a path
+      outside the project, a folder, or a file that is not there. */
+  readFile(project: string, path: string): Promise<ProjectFile>;
+  /** Acts on a file or folder of the project through the desktop of the
+      machine the harness runs on: show it in the file manager, put the file
+      on the clipboard, or open an HTML file in the default browser. */
+  fileAction(project: string, path: string, action: FileAction): Promise<void>;
   /** Files in a project whose path holds every word of q, best first. */
   findFiles(project: string, q: string): Promise<string[]>;
-  /** One folder in the session's project, folders first. */
-  listDir(id: string, path: string): Promise<ProjectDir>;
-  /** Where an image in the session's project is served from. */
-  fileUrl(id: string, path: string): string;
+  /** One folder in the project, folders first. */
+  listDir(project: string, path: string): Promise<ProjectDir>;
+  /** Where an image in the project is served from. */
+  fileUrl(project: string, path: string): string;
   /** Where a file chosen in the file dialog is served from, for a preview. */
   pickedUrl(path: string): string;
   /** Where a file the harness stored for a message is served from. */
