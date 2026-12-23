@@ -18,12 +18,12 @@ import (
 // handed the request to the desktop.
 const fileActionTimeout = 10 * time.Second
 
-// postFileAction acts on a file or folder of the session's project through
-// the desktop of the machine the harness runs on: reveal shows it in the file
-// manager, copy puts the file on the clipboard, open shows a page in the
-// default browser.
+// postFileAction acts on a file or folder of the project through the desktop
+// of the machine the harness runs on: reveal shows it in the file manager,
+// copy puts the file on the clipboard, open shows a page in the default
+// browser.
 func (s *Server) postFileAction(w http.ResponseWriter, r *http.Request) {
-	sess, ok := s.session(w, r)
+	project, ok := s.fileProject(w, r)
 	if !ok {
 		return
 	}
@@ -32,7 +32,7 @@ func (s *Server) postFileAction(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "No such file action: "+action)
 		return
 	}
-	abs, rel, err := tools.Locate(sess.Project, r.URL.Query().Get("path"))
+	abs, rel, err := tools.Locate(project, r.URL.Query().Get("path"))
 	switch {
 	case errors.Is(err, tools.ErrOutside):
 		writeError(w, http.StatusForbidden, "That path is outside the project")

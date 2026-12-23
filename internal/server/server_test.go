@@ -1436,6 +1436,55 @@ func TestProjectDirRoute(t *testing.T) {
 	}
 }
 
+// The panel browses a project before any conversation exists, so the file
+// routes take the project in the query as well as through a session.
+func TestProjectRoutesWithoutASession(t *testing.T) {
+	f := newFixture(t)
+	os.MkdirAll(filepath.Join(f.project, "web"), 0o755)
+	os.WriteFile(filepath.Join(f.project, "hello.py"), []byte("print('hi')\n"), 0o644)
+	outside := filepath.Join(t.TempDir(), "secret.txt")
+	os.WriteFile(outside, []byte("no"), 0o644)
+	q := func(values url.Values) string {
+		values.Set("project", f.project)
+		return values.Encode()
+	}
+
+	dir := decode(t, f.do(t, "GET", "/api/projects/dir?"+q(url.Values{"path": {""}}), nil))
+	if dir["root"] != f.project {
+		t.Errorf("root = %v, want %v", dir["root"], f.project)
+	}
+	var names []string
+	for _, e := range dir["entries"].([]any) {
+		names = append(names, e.(map[string]any)["name"].(string))
+	}
+	if strings.Join(names, ",") != "web,hello.py" {
+		t.Errorf("entries = %v, want web and hello.py", names)
+	}
+	if w := f.do(t, "GET", "/api/projects/dir?"+q(url.Values{"path": {".."}}), nil); w.Code != http.StatusForbidden {
+		t.Errorf("parent = %d, want 403", w.Code)
+	}
+
+	body := decode(t, f.do(t, "GET", "/api/projects/file?"+q(url.Values{"path": {"hello.py"}}), nil))
+	if body["kind"] != "text" || body["content"] != "print('hi')\n" {
+		t.Errorf("file = %v", body)
+	}
+	if w := f.do(t, "GET", "/api/projects/file?"+q(url.Values{"path": {outside}}), nil); w.Code != http.StatusForbidden {
+		t.Errorf("outside = %d, want 403", w.Code)
+	}
+	if w := f.do(t, "GET", "/api/projects/dir?project=/nope&path=", nil); w.Code != http.StatusNotFound {
+		t.Errorf("unknown project = %d, want 404", w.Code)
+	}
+
+	// An action on a path outside the project is refused before the desktop
+	// is asked, and an unknown action names itself.
+	if w := f.do(t, "POST", "/api/projects/files/reveal?"+q(url.Values{"path": {outside}}), nil); w.Code != http.StatusForbidden {
+		t.Errorf("outside action = %d, want 403", w.Code)
+	}
+	if w := f.do(t, "POST", "/api/projects/files/nope?"+q(url.Values{"path": {"hello.py"}}), nil); w.Code != http.StatusNotFound {
+		t.Errorf("unknown action = %d, want 404", w.Code)
+	}
+}
+
 func TestProjectFilesRoute(t *testing.T) {
 	f := newFixture(t)
 	for _, name := range []string{"hello.py", "web/src/hello_test.py", "node_modules/hello.py", "notes/say-hello.md", "readme.md"} {

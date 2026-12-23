@@ -604,17 +604,36 @@ const (
 // is read in ranges, so it has no size limit.
 var rawVideos = map[string]bool{"video/mp4": true, "video/webm": true}
 
-// getProjectFile reads one file in the session's project for the panel a file
-// link opens. Text comes back as JSON. raw=1 serves the bytes of an image or a
+// fileProject resolves the project a file route acts on. A session route
+// names it through the session; a project route takes it in the query, since
+// the panel browses a project before any session exists.
+func (s *Server) fileProject(w http.ResponseWriter, r *http.Request) (string, bool) {
+	if r.PathValue("id") != "" {
+		sess, ok := s.session(w, r)
+		if !ok {
+			return "", false
+		}
+		return sess.Project, true
+	}
+	project := r.URL.Query().Get("project")
+	if !s.cfg.HasProject(project) {
+		writeError(w, http.StatusNotFound, "No project at that path: add it first")
+		return "", false
+	}
+	return project, true
+}
+
+// getProjectFile reads one file in the project for the panel a file link
+// opens. Text comes back as JSON. raw=1 serves the bytes of an image or a
 // video and of nothing else, since a page or drawing served from this origin
 // would run with the reader's session.
 func (s *Server) getProjectFile(w http.ResponseWriter, r *http.Request) {
-	sess, ok := s.session(w, r)
+	project, ok := s.fileProject(w, r)
 	if !ok {
 		return
 	}
 	arg := r.URL.Query().Get("path")
-	v, err := tools.ViewFile(sess.Project, arg, viewLimit)
+	v, err := tools.ViewFile(project, arg, viewLimit)
 	switch {
 	case errors.Is(err, tools.ErrOutside):
 		writeError(w, http.StatusForbidden, "That path is outside the project")
@@ -664,14 +683,14 @@ func (s *Server) getProjectFile(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, "", info.ModTime(), f)
 }
 
-// getProjectDir lists one folder in the session's project for the panel's
-// file browser.
+// getProjectDir lists one folder in the project for the panel's file
+// browser.
 func (s *Server) getProjectDir(w http.ResponseWriter, r *http.Request) {
-	sess, ok := s.session(w, r)
+	project, ok := s.fileProject(w, r)
 	if !ok {
 		return
 	}
-	rel, entries, err := tools.ListDir(sess.Project, r.URL.Query().Get("path"))
+	rel, entries, err := tools.ListDir(project, r.URL.Query().Get("path"))
 	switch {
 	case errors.Is(err, tools.ErrOutside):
 		writeError(w, http.StatusForbidden, "That path is outside the project")
@@ -682,7 +701,7 @@ func (s *Server) getProjectDir(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, err.Error())
 	default:
-		writeJSON(w, http.StatusOK, map[string]any{"root": sess.Project, "path": rel, "entries": entries})
+		writeJSON(w, http.StatusOK, map[string]any{"root": project, "path": rel, "entries": entries})
 	}
 }
 

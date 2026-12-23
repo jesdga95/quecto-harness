@@ -1,7 +1,10 @@
 <script lang="ts">
+  import ArrowUUpLeft from "phosphor-svelte/lib/ArrowUUpLeftIcon";
   import Hero from "./lib/components/Hero.svelte";
   import Onboarding from "./lib/components/Onboarding.svelte";
+  import PanelButton from "./lib/components/PanelButton.svelte";
   import SessionView from "./lib/components/SessionView.svelte";
+  import SidePanel from "./lib/components/SidePanel.svelte";
   import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
   import Settings from "./lib/components/Settings.svelte";
   import Agents from "./lib/components/Agents.svelte";
@@ -13,8 +16,9 @@
   import ContextMenu from "./lib/components/ContextMenu.svelte";
   import PlusCircle from "phosphor-svelte/lib/PlusCircleIcon";
   import SidebarSimple from "phosphor-svelte/lib/SidebarSimpleIcon";
-  import { app, init, loadGit, newSession } from "./lib/state/app.svelte";
+  import { activeSession, app, init, loadGit, newSession, selectSession } from "./lib/state/app.svelte";
   import { isNewSessionKey, isRoutinesKey, isSearchKey, SEARCH_EVENT } from "./lib/keys";
+  import { shortPath } from "./lib/format";
   import { overlayOpen } from "./lib/overlay";
   import { tick } from "svelte";
 
@@ -49,6 +53,23 @@
       app.settingsAt = pane;
     };
   }
+
+  // The header and the panel beside the conversation belong to the project,
+  // not to a conversation, so the empty screen carries them as well. Its
+  // buttons open and close the panel's sections.
+  const session = $derived(activeSession());
+  const projectName = $derived(
+    app.projects.find((p) => p.path === app.projectPath)?.name ?? "Session",
+  );
+  // Below this width the conversation and the panel cannot sit side by side,
+  // so an open panel takes all of it.
+  const SIDE_BY_SIDE = 760;
+  let column = $state(0);
+  $effect(() => {
+    app.dockCrowded = app.projectPath !== "" && column > 0 && column < SIDE_BY_SIDE;
+  });
+  // Hidden rather than removed, so a message being typed survives the expand.
+  const hideMain = $derived(app.panel && (app.artifactsWide || app.dockCrowded));
 
   // Below this width the sidebar leaves the page and opens over it instead.
   const NARROW = 860;
@@ -112,10 +133,43 @@
     {/if}
     <main class="relative isolate flex min-w-0 flex-1 flex-col">
       <Backdrop />
-      {#if app.items.length === 0}
+      {#if !app.projectPath}
         <Hero />
       {:else}
-        <SessionView />
+        <header class="session-head">
+          {#if session?.parent}
+            <button
+              class="icon-btn shrink-0"
+              aria-label="Back to the conversation that launched this"
+              onclick={() => void selectSession(session.parent)}
+            >
+              <ArrowUUpLeft size={16} />
+            </button>
+          {/if}
+          <div class="flex min-w-0 items-baseline gap-3">
+            <h1 class="max-w-[420px] truncate text-[15px] font-medium">{session?.title ?? projectName}</h1>
+            {#if session?.parent}
+              <span class="shrink-0 text-[12.5px] text-muted">Working for another agent</span>
+            {:else}
+              <span class="session-path truncate text-[12.5px] text-muted">{shortPath(app.projectPath)}</span>
+            {/if}
+          </div>
+          <div class="ml-auto flex shrink-0 items-center">
+            <PanelButton />
+          </div>
+        </header>
+        <div class="flex min-h-0 flex-1" bind:clientWidth={column}>
+          <div class="flex min-w-0 flex-1 flex-col" class:hidden={hideMain}>
+            {#if app.items.length === 0}
+              <Hero />
+            {:else}
+              <SessionView />
+            {/if}
+          </div>
+          {#if app.panel}
+            <SidePanel />
+          {/if}
+        </div>
       {/if}
       <!-- After the page, so its no-drag region outranks the header's drag
            region in the desktop window. -->

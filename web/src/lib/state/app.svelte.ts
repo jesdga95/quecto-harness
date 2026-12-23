@@ -1275,19 +1275,20 @@ export function openAttachment(key: string): void {
   app.attachment = key;
 }
 
-/** Shows the project folder in the Files section. */
+/** Shows the project folder in the Files section. The project is read with no
+    session open, since browsing does not need a conversation. */
 export async function browse(path = app.browseDir?.path ?? ""): Promise<void> {
   showSection("files");
   app.artifactId = "";
-  const id = app.sessionId;
-  if (!id) return;
+  const project = app.projectPath;
+  if (!project) return;
   try {
-    const dir = await api.listDir(id, path);
-    if (app.sessionId !== id) return;
+    const dir = await api.listDir(project, path);
+    if (app.projectPath !== project) return;
     app.browseDir = dir;
     app.browseError = "";
   } catch (err) {
-    if (app.sessionId === id) app.browseError = err instanceof Error ? err.message : String(err);
+    if (app.projectPath === project) app.browseError = err instanceof Error ? err.message : String(err);
   }
 }
 
@@ -1307,13 +1308,14 @@ export function toggleArtifactsWide(): void {
 }
 
 /** Reads a file in the project into the panel's cache. A failure is kept
-    against the path for the panel to say, and toasted when asked for. */
+    against the path for the panel to say, and toasted when asked for. The
+    read goes through the project, with no session open or not. */
 /** Acts on a file of the session's project through the desktop. A failure
     is a toast, since the menu that asked has already closed. */
 export async function fileAction(path: string, action: FileAction): Promise<boolean> {
-  if (!app.sessionId) return false;
+  if (!app.projectPath) return false;
   try {
-    await api.fileAction(app.sessionId, path, action);
+    await api.fileAction(app.projectPath, path, action);
     return true;
   } catch (err) {
     toast(err instanceof Error ? err.message : String(err));
@@ -1322,18 +1324,18 @@ export async function fileAction(path: string, action: FileAction): Promise<bool
 }
 
 export async function loadFile(raw: string, loud = false): Promise<ProjectFile | null> {
-  const id = app.sessionId;
-  if (!id) return null;
-  const path = inProject(raw, app.projectPath);
+  const project = app.projectPath;
+  if (!project) return null;
+  const path = inProject(raw, project);
   try {
-    const file = await api.readFile(id, path);
-    if (app.sessionId !== id) return null;
+    const file = await api.readFile(project, path);
+    if (app.projectPath !== project) return null;
     app.files[file.path] = file;
     delete app.fileErrors[file.path];
     return file;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (app.sessionId === id) app.fileErrors[path] = message;
+    if (app.projectPath === project) app.fileErrors[path] = message;
     if (loud) toast(message);
     return null;
   }
@@ -1366,7 +1368,7 @@ export async function pickedText(path: string): Promise<string | null> {
 }
 
 export function fileUrl(path: string): string {
-  return app.sessionId ? api.fileUrl(app.sessionId, path) : "";
+  return app.projectPath ? api.fileUrl(app.projectPath, path) : "";
 }
 
 function resetArtifacts(): void {

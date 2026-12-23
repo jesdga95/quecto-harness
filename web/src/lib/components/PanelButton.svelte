@@ -123,8 +123,12 @@
   {/if}
   {@render button("files", writing)}
   {@render button("git", !!repo)}
-  {@render button("agents", app.runs.length > 0)}
-  {@render button("processes", app.procs.length > 0)}
+  <!-- Agents and Shell list the open conversation's own work, so with no
+       conversation open they have nothing to show and no button. -->
+  {#if app.sessionId}
+    {@render button("agents", app.runs.length > 0)}
+    {@render button("processes", app.procs.length > 0)}
+  {/if}
   {#if use.measured || attached > 0}
     <span class="entry-divider"></span>
   {/if}

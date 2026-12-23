@@ -122,7 +122,10 @@
   const firsts = $derived(requests.filter((r) => r.firstMs > 0).map((r) => r.firstMs));
 
   // A line through a series, scaled to a 100 by 28 box with a little room.
+  // A series with no spread draws nothing: the extremes of an empty or single
+  // value are not numbers a line can be drawn through.
   function spark(values: number[]): string {
+    if (values.length < 2) return "";
     const lo = Math.min(...values);
     const hi = Math.max(...values);
     const span = hi - lo || 1;
