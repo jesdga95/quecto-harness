@@ -1,13 +1,13 @@
 //! The session's attachments: a row per file grouped by message, and one file
 //! at a time with its preview.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, path::Path, sync::Arc};
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, Bounds, ClipboardItem, Context, Entity, ImageSource, KeystrokeEvent,
-    ObjectFit, Pixels, RenderImage, ScrollEvent, ScrollHandle, SharedString, Subscription, Window,
-    canvas, div, img,
+    AnyElement, App, Bounds, Context, Entity, ImageSource, KeystrokeEvent, ObjectFit, Pixels,
+    RenderImage, ScrollEvent, ScrollHandle, SharedString, Subscription, WeakEntity, Window, canvas,
+    div, img,
 };
 use media::{Frame, PdfView, TempMedia, VideoView};
 use state::{
@@ -365,14 +365,19 @@ impl AttachmentsPane {
     }
 
     fn open_outside(&mut self, cx: &mut Context<Self>) {
-        let Some(Open {
+        if let Some(Open {
             body: Body::Pdf(_, bytes),
             ..
         }) = &self.open
-        else {
-            return;
-        };
-        match TempMedia::new(bytes, "pdf") {
+        {
+            let bytes = bytes.clone();
+            self.hand_over(&bytes, "pdf", cx);
+        }
+    }
+
+    /// Opens a copy in the application the system picks for this extension.
+    fn hand_over(&mut self, bytes: &[u8], extension: &str, cx: &mut Context<Self>) {
+        match TempMedia::new(bytes, extension) {
             Ok(temp) => {
                 cx.open_with_system(temp.path());
                 self.handed = Some(temp);
@@ -701,10 +706,6 @@ impl AttachmentsPane {
         let scale = self
             .zoom
             .unwrap_or_else(|| self.fitted(&image, t.zoom()).max(0.0));
-        let copied = self
-            .open
-            .as_ref()
-            .map(|o| (o.file.clone(), self.store.clone()));
         let zoomed = self.zoom.is_some();
         // What shows through transparent parts, and through the hairline edge.
         let squares = canvas(
@@ -777,9 +778,6 @@ impl AttachmentsPane {
                             cx.stop_propagation();
                         }
                     }))
-                    .when_some(copied, |d, (file, store)| {
-                        d.context_items(move |_, _| copy_items(&store, &file))
-                    })
                     .child(picture),
             )
             .into_any_element()
@@ -1108,32 +1106,42 @@ fn about(file: &Attached) -> String {
     parts.join(" · ")
 }
 
-/// The menu of a picture that was attached.
-fn copy_items(store: &Store, file: &Attached) -> Vec<MenuItem> {
+/// The menu of an attached file the harness stored.
+fn stored_items(
+    pane: &WeakEntity<AttachmentsPane>,
+    store: &Store,
+    file: &Attached,
+) -> Vec<MenuItem> {
     let Some(stored) = file.file.clone() else {
         return Vec::new();
     };
-    let (store, path) = (store.clone(), file.path.clone());
-    vec![MenuItem::new("Copy image", Icon::Copy, move |_, cx| {
-        let got = picture::fetch(&store, picture::Source::Stored(stored.clone()), cx);
-        let (store, path) = (store.clone(), path.clone());
-        cx.spawn(async move |cx| {
-            let body = got.await.ok();
-            cx.update(|cx| {
-                let copied = body
-                    .and_then(|body| picture::clip(&path, body))
-                    .map(|image| cx.write_to_clipboard(ClipboardItem::new_image(&image)))
-                    .is_some();
-                let (message, kind) = if copied {
-                    ("Image copied", ToastKind::Ok)
-                } else {
-                    ("The image could not be copied.", ToastKind::Info)
-                };
-                store.toast(message, kind, false, cx);
-            });
-        })
-        .detach();
-    })]
+    let mut items = Vec::new();
+    if preview_kind(&file.path, Some(&file.kind)) == PreviewKind::Image {
+        let (store, stored, path) = (store.clone(), stored.clone(), file.path.clone());
+        items.push(MenuItem::new("Copy image", Icon::Copy, move |_, cx| {
+            picture::copy(&store, picture::Source::Stored(stored.clone()), &path, cx)
+        }));
+    }
+    let (pane, store, path) = (pane.clone(), store.clone(), file.path.clone());
+    items.push(MenuItem::new(
+        "Open externally",
+        Icon::ArrowSquareOut,
+        move |_, cx| {
+            let got = picture::fetch(&store, picture::Source::Stored(stored.clone()), cx);
+            let extension = Path::new(&path)
+                .extension()
+                .map_or_else(String::new, |e| e.to_string_lossy().into_owned());
+            let (pane, store) = (pane.clone(), store.clone());
+            cx.spawn(async move |cx| match got.await {
+                Ok(body) => {
+                    let _ = pane.update(cx, |p, cx| p.hand_over(&body, &extension, cx));
+                }
+                Err(e) => cx.update(|cx| store.toast(&e, ToastKind::Error, false, cx)),
+            })
+            .detach();
+        },
+    ));
+    items
 }
 
 impl Render for AttachmentsPane {
@@ -1144,6 +1152,19 @@ impl Render for AttachmentsPane {
         let refused = self.open.as_ref().and_then(|o| o.file.refused.clone());
         let head = self.head(cx);
         let body = self.body(cx);
+        let menu = self.open.as_ref().map(|o| o.file.clone());
+        let (pane, store) = (cx.weak_entity(), self.store.clone());
+        let body = div()
+            .id("att-body")
+            .debug_selector(|| "attachment.body".into())
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(gpui::px(0.0))
+            .when_some(menu, |d, file| {
+                d.context_items(move |_, _| stored_items(&pane, &store, &file))
+            })
+            .child(body);
         section(cx)
             .child(head)
             .children(refused.map(|why| note(format!("Not sent: {why}"), cx)))

@@ -7,6 +7,7 @@ use gpui::RenderImage;
 use objc2_core_graphics::{
     CGBitmapContextCreate, CGColorSpace, CGContext, CGImageAlphaInfo, CGImageByteOrderInfo,
 };
+use resvg::tiny_skia;
 
 /// Draws into a white bitmap of `width` by `height` pixels, origin at the
 /// bottom left.
@@ -39,4 +40,35 @@ pub(crate) fn picture(
         image::Frame::new(buffer),
         1,
     ))))
+}
+
+/// The first frame of a decoded picture as a PNG. Its pixels are BGRA, with alpha apart.
+pub fn png(picture: &RenderImage) -> Option<Vec<u8>> {
+    let size = picture.size(0);
+    let (width, height) = (size.width.0 as u32, size.height.0 as u32);
+    let mut out = tiny_skia::Pixmap::new(width, height)?;
+    let pixels = picture.as_bytes(0)?.chunks_exact(4);
+    for (to, from) in out.pixels_mut().iter_mut().zip(pixels) {
+        *to = tiny_skia::ColorU8::from_rgba(from[2], from[1], from[0], from[3]).premultiply();
+    }
+    out.encode_png().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_copied_picture_keeps_its_colours_and_its_holes() {
+        let bgra = vec![10, 20, 200, 255, 0, 0, 0, 0];
+        let buffer = image::RgbaImage::from_raw(2, 1, bgra).expect("two pixels");
+        let frame = smallvec::SmallVec::from_elem(image::Frame::new(buffer), 1);
+        let png = png(&RenderImage::new(frame)).expect("a picture");
+        let back = tiny_skia::Pixmap::decode_png(&png).expect("a PNG");
+        let seen = back.pixels().iter().map(|p| p.demultiply());
+        let seen: Vec<_> = seen
+            .map(|c| (c.red(), c.green(), c.blue(), c.alpha()))
+            .collect();
+        assert_eq!(seen, [(200, 20, 10, 255), (0, 0, 0, 0)]);
+    }
 }

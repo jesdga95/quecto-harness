@@ -10,9 +10,8 @@ use std::{
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, Entity, ImageSource, ObjectFit, RenderImage,
-    ScrollHandle, SharedString, Subscription, UniformListScrollHandle, Window, div, img, px,
-    uniform_list,
+    AnyElement, App, Context, Entity, ImageSource, ObjectFit, RenderImage, ScrollHandle,
+    SharedString, Subscription, UniformListScrollHandle, Window, div, img, px, uniform_list,
 };
 use media::{Drawing, PageView};
 use state::{
@@ -697,12 +696,22 @@ impl FilesPane {
                 }
                 if let Some((_, view)) = &self.drawing {
                     view.update(cx, |d, cx| d.set_source(a.source.clone(), a.complete, cx));
+                    let (store, path) = (self.store.clone(), a.path.clone());
+                    let source = SharedString::from(a.source.clone());
                     out.push(
                         div()
+                            .id("dock-drawing")
+                            .debug_selector(|| "dock.drawing".into())
                             .relative()
                             .flex_1()
                             .min_h(px(0.0))
                             .bg(page_bg)
+                            // One still being written is not there to copy yet.
+                            .when(a.complete, |d| {
+                                d.context_items(move |_, _| {
+                                    drawing_items(&store, source.clone(), &path)
+                                })
+                            })
                             .child(view.clone())
                             .into_any_element(),
                     );
@@ -827,52 +836,27 @@ fn reveal_item(store: &Store, path: &str) -> MenuItem {
     })
 }
 
-/// Copies a picture in the project to the clipboard.
-fn copy_picture(store: &Store, path: &str, cx: &mut App) {
-    let svg = preview_of(path) == Preview::Svg;
-    let session = store.session.read(cx).id.clone();
-    let got = picture::fetch(
-        store,
-        picture::Source::Project {
-            session,
-            path: path.to_owned(),
-        },
-        cx,
-    );
-    let (store, path) = (store.clone(), path.to_owned());
-    cx.spawn(async move |cx| {
-        let copied = match got.await {
-            Err(_) => false,
-            Ok(body) if svg => match String::from_utf8(body) {
-                Ok(source) => {
-                    let copy = cx.update(|cx| media::copy_drawing(source.into(), cx));
-                    copy.await.is_ok()
-                }
-                Err(_) => false,
-            },
-            Ok(body) => cx.update(|cx| {
-                picture::clip(&path, body)
-                    .map(|image| cx.write_to_clipboard(ClipboardItem::new_image(&image)))
-                    .is_some()
-            }),
-        };
-        cx.update(|cx| {
-            let (message, kind) = if copied {
-                ("Image copied", ToastKind::Ok)
-            } else {
-                ("The image could not be copied.", ToastKind::Info)
-            };
-            store.toast(message, kind, false, cx);
-        });
-    })
-    .detach();
-}
-
 fn copy_item(store: &Store, path: &str) -> MenuItem {
     let (store, path) = (store.clone(), path.to_owned());
     MenuItem::new("Copy image", Icon::Copy, move |_, cx| {
-        copy_picture(&store, &path, cx)
+        let source = picture::Source::Project {
+            session: store.session.read(cx).id.clone(),
+            path: path.clone(),
+        };
+        picture::copy(&store, source, &path, cx)
     })
+}
+
+/// The menu of a drawing. One that is only in the conversation has no path.
+fn drawing_items(store: &Store, source: SharedString, path: &str) -> Vec<MenuItem> {
+    let copy = store.clone();
+    let mut items = vec![MenuItem::new("Copy image", Icon::Copy, move |_, cx| {
+        picture::copy_drawing(&copy, source.clone(), cx)
+    })];
+    if !path.is_empty() {
+        items.push(reveal_item(store, path));
+    }
+    items
 }
 
 /// The menu of a picture in the project.

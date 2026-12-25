@@ -87,6 +87,15 @@ pub fn play(mut world: World) -> Stage {
         s.click("header.section:attachments");
         s.until_named("attachments.tile:*");
         s.shot("grid");
+        s.click_text("shot.png");
+        s.wait(500);
+        s.right_click("attachment.body");
+        s.shot("attachment-menu");
+        s.expect_text("Open externally");
+        let copied = s.copies_a_png("Copy image");
+        s.check(copied, "the attached picture was not copied");
+        s.key("escape");
+        s.until_named("attachments.tile:*");
         s.expect_text("facts.txt");
         s.click("attachments.tile:*");
         s.wait(500);
@@ -165,6 +174,13 @@ pub fn play(mut world: World) -> Stage {
             s.click_text(name);
             s.wait(400);
             s.shot(name);
+            if name == "heron.svg" {
+                s.right_click("dock.drawing");
+                s.shot("drawing-menu");
+                s.expect_text("Show in folder");
+                let copied = s.copies_a_png("Copy image");
+                s.check(copied, "the drawing was not copied as a PNG");
+            }
             if !what.is_empty() {
                 s.expect_text(what);
             }

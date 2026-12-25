@@ -12,6 +12,7 @@ mod temp;
 pub mod tile;
 mod video;
 
+pub use bitmap::png;
 pub use document::PAGE_LIMIT;
 pub use drawing::{Drawing, copy_drawing, drawing_png};
 pub use native::Frame;
