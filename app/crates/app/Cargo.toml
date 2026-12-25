@@ -1,0 +1,38 @@
+[package]
+name = "app"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "quecto-harness-app"
+path = "src/main.rs"
+
+[[test]]
+name = "smoke"
+harness = false
+
+[[test]]
+name = "overlays"
+harness = false
+
+[dependencies]
+gpui.workspace = true
+theme.workspace = true
+text.workspace = true
+state.workspace = true
+client.workspace = true
+anyhow.workspace = true
+shell = { path = "../shell" }
+root = { path = "../root" }
+transcript = { path = "../transcript" }
+composer = { path = "../composer" }
+settings = { path = "../settings" }
+ui.workspace = true
+dock = { path = "../dock" }
+panels = { path = "../panels" }
+
+[dev-dependencies]
+serde_json.workspace = true
+gpui = { workspace = true, features = ["test-support"] }
+testkit = { path = "../testkit", features = ["headless"] }
