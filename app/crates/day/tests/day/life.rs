@@ -91,6 +91,9 @@ pub fn play(mut world: World) -> Stage {
             s.session.read(cx).status == TurnStatus::Idle
         });
         s.wait(500);
+        // What came in the last moment before the kill may be gone.
+        s.expect_text("The first");
+        s.expect_text("the harness stopped while this turn was running");
         s.shot("back");
         s.world.model.queue([text("Picked up again.")]);
         s.ask("carry on");
@@ -188,6 +191,30 @@ pub fn play(mut world: World) -> Stage {
         // The page fades in first.
         s.wait(800);
         s.shot("failed-reopened");
+    });
+
+    s.journey("a message half written when the app is closed", |s| {
+        s.click("composer.input");
+        s.write("Ask it about otters");
+        s.wait(1300);
+        s.reopen();
+        s.until_text("Ask it about otters");
+        s.wait(800);
+        s.shot("draft-kept");
+        s.world.model.queue([text("Otters hold hands.")]);
+        s.click("composer.input");
+        s.key("enter");
+        s.until_text("Otters hold hands.");
+        s.idle();
+        s.wait(1300);
+        s.reopen();
+        s.until_text("Otters hold hands.");
+        let times = s
+            .lines()
+            .iter()
+            .filter(|(line, ..)| line.contains("Ask it about otters"))
+            .count();
+        s.same(times, 1, "places the sent message shows");
     });
 
     s.journey("a fresh start of both", |s| {

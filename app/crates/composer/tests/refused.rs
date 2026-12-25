@@ -1,4 +1,5 @@
-//! A refused message is given back, against the mock harness.
+//! A refused message is given back, and an unsent one is kept over a restart,
+//! against the mock harness.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -71,12 +72,17 @@ struct Run<'a> {
 
 impl<'a> Run<'a> {
     fn new(answer: Value, cx: &'a mut TestAppContext) -> Run<'a> {
+        Run::over(None, answer, cx)
+    }
+
+    /// An app whose preferences, and drafts beside them, are in a file.
+    fn over(prefs: Option<PathBuf>, answer: Value, cx: &'a mut TestAppContext) -> Run<'a> {
         let mock = Mock::new(seed(&answer), ".".into());
         let client = mock.client();
         let store = cx.update(|cx| {
             theme::init(cx).expect("the theme");
             ui::init(cx);
-            Store::new(client, None, cx)
+            Store::new(client, prefs, cx)
         });
         let held = store.clone();
         let (frame, cx) = cx
@@ -240,4 +246,38 @@ fn a_taken_message_stays_gone(cx: &mut TestAppContext) {
     run.send("first");
     run.pass(ANSWER_MS * 2);
     assert_eq!(run.shown(), ("".into(), 0, 0));
+}
+
+#[gpui::test]
+fn drafts_are_kept_over_a_restart(cx: &mut TestAppContext) {
+    let folder = std::env::temp_dir().join(format!("quecto-drafts-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("a folder");
+    let prefs = || Some(folder.join("app.json"));
+    let file = folder.join("drafts.json");
+    {
+        let mut run = Run::over(prefs(), refusal(), cx);
+        run.open("s1");
+        let (composer, attached) = (run.composer.clone(), run.file.clone());
+        run.cx
+            .update(|_, cx| composer.update(cx, |c, cx| c.attach_paths(vec![attached], cx)));
+        run.write("half a thought");
+        run.open("s2");
+        run.write("another");
+        run.pass(1200);
+    }
+    assert!(file.exists());
+    {
+        let mut run = Run::over(prefs(), refusal(), cx);
+        run.open("s1");
+        assert_eq!(run.shown(), ("half a thought".into(), 0, 1));
+        run.open("s2");
+        assert_eq!(run.shown(), ("another".into(), 0, 0));
+        // Quitting writes what the timer has not.
+        run.write("another one");
+        TestAppContext::update(run.cx, |cx| cx.shutdown());
+    }
+    let kept = std::fs::read_to_string(&file).expect("the drafts");
+    assert!(kept.contains("another one"), "{kept}");
+    assert!(kept.contains("half a thought"), "{kept}");
+    let _ = std::fs::remove_dir_all(folder);
 }

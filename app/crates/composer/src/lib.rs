@@ -3,6 +3,7 @@
 
 mod chips;
 mod input;
+mod kept;
 mod mention;
 mod refused;
 mod stack;
@@ -18,10 +19,10 @@ use gpui::{
     Context, Entity, ExternalPaths, FocusHandle, Focusable as _, SharedString, Subscription, Task,
     WeakEntity, Window, canvas, div, px,
 };
-use state::Store;
 use state::client::protocol::{Effort, PermMode, WorkMode};
 use state::client::{Steer, Todo, TranscriptItem, TurnStatus};
 use state::quote::{Quote, with_quotes};
+use state::{SessionChanged, Store};
 use theme::{ActiveTheme as _, FontExt as _, u};
 use ui::input::AreaState;
 use ui::input::engine::{InputEditorStyle, InputEvent};
@@ -139,6 +140,7 @@ pub struct Composer {
     files: Vec<Attachment>,
     /// Drafts left behind in other sessions.
     drafts: HashMap<String, Draft>,
+    kept: kept::Kept,
     /// What was typed before a queued message was taken in to be reworded.
     held: String,
     /// The first message of the empty screen, while it is on its way.
@@ -164,8 +166,20 @@ impl Composer {
         let cards = cx.new(|cx| CardDock::new(store.clone(), window, cx));
         let quotes_seen = store.quotes.read(cx).added;
         let composer = cx.entity().downgrade();
+        let (kept, drafts) = kept::Kept::open(store.drafts_path());
         let subscriptions =
             vec![
+                cx.observe_self(|this, cx| this.keep_soon(cx)),
+                cx.on_app_quit(|this, cx| {
+                    this.keep(cx);
+                    async {}
+                }),
+                cx.subscribe(&store.session, |this, _, event: &SessionChanged, cx| {
+                    if let SessionChanged::Deleted(id) = event {
+                        this.drafts.remove(id);
+                        this.keep_soon(cx);
+                    }
+                }),
                 cx.subscribe_in(&field, window, |this, _, event: &InputEvent, window, cx| {
                     match event {
                         InputEvent::Change => this.typed(window, cx),
@@ -214,7 +228,8 @@ impl Composer {
             within: cx.focus_handle(),
             shown,
             files: Vec::new(),
-            drafts: HashMap::new(),
+            drafts,
+            kept,
             held: String::new(),
             first: None,
             recalled: None,
@@ -242,6 +257,7 @@ impl Composer {
             quotes: self.store.quotes.update(cx, |q, _| q.take()),
         };
         self.drafts.insert(self.shown.draft_key(), left);
+        self.kept.stop();
         Drafts(std::mem::take(&mut self.drafts), self.home.clone())
     }
 
@@ -309,6 +325,7 @@ impl Composer {
                 self.drafts.insert(old_key, left);
                 let draft = self.drafts.remove(&key).unwrap_or_default();
                 self.files = draft.files;
+                self.load_previews(cx);
                 self.quote_first(draft.quotes, cx);
                 if editing.is_empty() {
                     self.set_text(draft.text, window, cx);

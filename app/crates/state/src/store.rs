@@ -42,6 +42,8 @@ pub enum SessionChanged {
     Reset,
     /// These rows were added, changed or removed.
     Updated(Rows),
+    /// The session with this id is gone. It need not be the open one.
+    Deleted(String),
 }
 
 impl EventEmitter<SessionChanged> for SessionData {}
@@ -188,6 +190,12 @@ impl Store {
             prefs_path,
             tasks: Rc::default(),
         }
+    }
+
+    /// Where unsent messages are kept, beside the preferences.
+    pub fn drafts_path(&self) -> Option<PathBuf> {
+        let path = self.prefs_path.as_deref()?;
+        Some(path.with_file_name("drafts.json"))
     }
 
     /// Runs `work` on the foreground with a handle on the store.
@@ -761,6 +769,10 @@ impl Store {
             if was_open {
                 cx.update(|cx| store.clear_session(cx));
             }
+            cx.update(|cx| {
+                let gone = SessionChanged::Deleted(id);
+                store.session.update(cx, |_, cx| cx.emit(gone));
+            });
             store.load_sessions(&mut cx).await;
             if was_open {
                 cx.update(|cx| {

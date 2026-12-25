@@ -29,6 +29,17 @@ pub(crate) fn read_local(path: &str) -> Preview {
 }
 
 impl Composer {
+    /// Fills in the tiles of a draft read back from disk.
+    pub(crate) fn load_previews(&mut self, cx: &mut Context<Self>) {
+        let plain = self
+            .files
+            .iter()
+            .filter(|f| matches!(f.preview, Preview::Plain));
+        for path in plain.map(|f| f.path.clone()).collect::<Vec<_>>() {
+            self.load_preview(path, false, cx);
+        }
+    }
+
     /// Fills in the tile of a file just attached. `picked` files are read
     /// through the server, others from disk.
     pub(crate) fn load_preview(&mut self, path: String, picked: bool, cx: &mut Context<Self>) {

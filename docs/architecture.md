@@ -312,8 +312,8 @@ lost, the app offers to restart it, and rebuilds the screen around the new conne
 keeping drafts. A panic is written to `log/` and reported by a second process. App Nap is
 held off while any session is working.
 
-`desktop.json` holds theme and zoom, `window.json` the window's place, and `app.json` the
-store's preferences. A build from `tools/bundle` is "Quecto Harness" using
+`desktop.json` holds theme and zoom, `window.json` the window's place, `app.json` the
+store's preferences, and `drafts.json` the messages not sent yet. A build from `tools/bundle` is "Quecto Harness" using
 `~/.quecto-harness`; a plain `cargo` build is "Quecto Harness Dev" using
 `~/.quecto-harness-dev`.
 

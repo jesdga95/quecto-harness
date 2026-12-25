@@ -868,6 +868,7 @@ dependencies = [
  "media",
  "parity",
  "root",
+ "serde",
  "serde_json",
  "shell",
  "state",

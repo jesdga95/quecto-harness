@@ -11,6 +11,8 @@ ui.workspace = true
 state.workspace = true
 cards = { path = "../cards" }
 media = { path = "../media" }
+serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
@@ -23,7 +25,6 @@ testkit = { path = "../testkit", features = ["screen"] }
 client.workspace = true
 anyhow.workspace = true
 gpui_platform.workspace = true
-serde_json.workspace = true
 
 [[example]]
 name = "parity"
