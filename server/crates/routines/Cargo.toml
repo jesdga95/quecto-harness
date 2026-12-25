@@ -1,0 +1,17 @@
+[package]
+name = "routines"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+config.workspace = true
+gojson.workspace = true
+gostd = { workspace = true  }
+jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-always"] }
+tokio.workspace = true
+tokio-util.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
