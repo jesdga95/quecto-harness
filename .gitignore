@@ -4,3 +4,9 @@ internal/web/dist/*
 !internal/web/dist/.gitkeep
 /quecto-harness
 .DS_Store
+
+/target
+/parity/out
+/.quiet-lock
+/.capture-lock
+/tools/slots
