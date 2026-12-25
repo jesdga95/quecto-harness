@@ -1,0 +1,32 @@
+name: Install GPUI Linux dependencies
+description: Install the native development libraries needed to build GPUI on Ubuntu
+
+runs:
+  using: composite
+  steps:
+    - name: Install system packages
+      shell: bash
+      run: |
+        # Ubuntu mirrors occasionally serve indexes mid-sync, which fails with
+        # a hash/size mismatch. Retry with a delay to let the sync finish.
+        for attempt in 1 2 3; do
+          if sudo apt-get update; then
+            break
+          fi
+          if [ "$attempt" -eq 3 ]; then
+            echo "apt-get update failed after $attempt attempts" >&2
+            exit 1
+          fi
+          echo "apt-get update failed (attempt $attempt), retrying in 30s..."
+          sleep 30
+        done
+        sudo apt-get install -y --no-install-recommends \
+          build-essential \
+          libfontconfig-dev \
+          libwayland-dev \
+          libx11-xcb-dev \
+          libxcb-randr0-dev \
+          libxcb-xfixes0-dev \
+          libxkbcommon-dev \
+          libxkbcommon-x11-dev \
+          pkg-config

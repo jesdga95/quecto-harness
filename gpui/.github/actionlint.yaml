@@ -1,0 +1,14 @@
+self-hosted-runner:
+  labels:
+    - namespace-profile-2x4-ubuntu-2404
+    - namespace-profile-4x8-ubuntu-2204
+    - namespace-profile-8x16-ubuntu-2204
+    - namespace-profile-16x32-ubuntu-2204
+    - namespace-profile-mac-small
+    - namespace-profile-mac-large
+    - namespace-profile-mac-large-xcode26
+    - namespace-profile-16x32-windows-2022-gpui
+    # A cache tag moves a job onto its own Namespace cache volume.
+    - namespace-profile-*;overrides.cache-tag=gpui-*
+    # A cache tag moves a job onto its own Namespace cache volume.
+    - namespace-profile-*;overrides.cache-tag=gpui-*

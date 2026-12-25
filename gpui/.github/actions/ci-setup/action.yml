@@ -1,0 +1,56 @@
+name: Configure Rust CI
+description: Apply the CI-only Cargo settings and configure the build caches
+inputs:
+  r2-account-id:
+    description: R2 account for trusted cache writers
+    required: false
+  r2-access-key-id:
+    description: R2 access key ID
+    required: false
+  r2-secret-access-key:
+    description: R2 secret access key
+    required: false
+  bucket:
+    description: Approved sccache bucket
+    required: false
+runs:
+  using: composite
+  steps:
+    - if: runner.os != 'Windows'
+      uses: namespacelabs/nscloud-cache-action@a90bb5d4b27522ce881c6e98eebd7d7e6d1653f9
+      with:
+        cache: rust
+        path: ~/.rustup
+    - name: Apply CI Cargo settings to the clean checkout
+      shell: bash
+      run: cat .cargo/ci-config.toml >> .cargo/config.toml
+    - name: Check cache configuration
+      if: github.event_name == 'push' && github.repository == 'zed-industries/gpui' && (inputs.bucket != '' || inputs.r2-account-id != '' || inputs.r2-access-key-id != '' || inputs.r2-secret-access-key != '')
+      shell: bash
+      env:
+        ACCOUNT: ${{ inputs.r2-account-id }}
+        KEY_ID: ${{ inputs.r2-access-key-id }}
+        SECRET_KEY: ${{ inputs.r2-secret-access-key }}
+        BUCKET: ${{ inputs.bucket }}
+      run: |
+        if [[ -z "$ACCOUNT" || -z "$KEY_ID" || -z "$SECRET_KEY" || -z "$BUCKET" ]]; then
+          echo '::warning::R2 cache not provisioned. Continuing uncached; this run cannot qualify remote caching.'
+        fi
+    - name: Configure sccache (Unix)
+      if: runner.os != 'Windows' && github.event_name == 'push' && github.repository == 'zed-industries/gpui' && inputs.bucket != '' && inputs.r2-account-id != '' && inputs.r2-access-key-id != '' && inputs.r2-secret-access-key != ''
+      shell: bash
+      env:
+        R2_ACCOUNT_ID: ${{ inputs.r2-account-id }}
+        R2_ACCESS_KEY_ID: ${{ inputs.r2-access-key-id }}
+        R2_SECRET_ACCESS_KEY: ${{ inputs.r2-secret-access-key }}
+        SCCACHE_BUCKET: ${{ inputs.bucket }}
+      run: ./script/setup-sccache
+    - name: Configure sccache (Windows)
+      if: runner.os == 'Windows' && github.event_name == 'push' && github.repository == 'zed-industries/gpui' && inputs.bucket != '' && inputs.r2-account-id != '' && inputs.r2-access-key-id != '' && inputs.r2-secret-access-key != ''
+      shell: pwsh
+      env:
+        R2_ACCOUNT_ID: ${{ inputs.r2-account-id }}
+        R2_ACCESS_KEY_ID: ${{ inputs.r2-access-key-id }}
+        R2_SECRET_ACCESS_KEY: ${{ inputs.r2-secret-access-key }}
+        SCCACHE_BUCKET: ${{ inputs.bucket }}
+      run: ./script/setup-sccache.ps1

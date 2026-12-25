@@ -1,0 +1,12 @@
+[files]
+ignore-hidden = false
+extend-exclude = [".git/", "crates/gpui_renderer_d3d11/src/directx_renderer.rs", "crates/gpui_platform_windows/src/events.rs", "crates/gpui_platform_windows/src/direct_write.rs", "crates/gpui_platform_windows/src/window.rs"]
+
+[default]
+extend-ignore-re = ["PNG", "cl\\[ist]", "\"ba\"", "doas", "protols", "requestor", "#fof", "typ", "noet", "PnP", "numer", "fo", "\"/Fo\"", "composit", "caf\u2026", "\\[elete\\]", "GHIzJ", "NOTHINGmATCHEStHIS", "2: \"nd\""]
+
+[default.extend-words]
+"flate" = "flate"
+"scap" = "scap"
+"OIF" = "OIF"
+"writeable" = "writeable"

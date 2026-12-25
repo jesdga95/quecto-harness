@@ -1,0 +1,4 @@
+[env]
+# Match the macOS 12 minimum used by gpui_platform_apple/build.rs for Metal shaders;
+# rustc otherwise defaults to an older deployment target on both Mac architectures.
+MACOSX_DEPLOYMENT_TARGET = "12.0"

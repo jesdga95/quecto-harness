@@ -1,0 +1,229 @@
+name: GPUI platform qualification
+
+on:
+  workflow_call:
+    # The caller selects the platforms a change can affect.
+    inputs:
+      linux: { type: boolean, required: true }
+      windows: { type: boolean, required: true }
+      metal: { type: boolean, required: true }
+      web: { type: boolean, required: true }
+      ios: { type: boolean, required: true }
+    secrets:
+      R2_ACCOUNT_ID:
+        required: false
+      R2_ACCESS_KEY_ID:
+        required: false
+      R2_SECRET_ACCESS_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  RUST_BACKTRACE: '1'
+
+jobs:
+  linux:
+    if: inputs.linux
+    name: Linux ${{ matrix.backend }} window
+    # Jobs on one runner profile share a cache volume, and the job that
+    # finishes last replaces it. A cache tag gives this build its own volume.
+    runs-on: namespace-profile-16x32-ubuntu-2204;overrides.cache-tag=gpui-smoke-${{ matrix.backend }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - backend: x11
+            packages: xvfb xauth
+          - backend: wayland
+            packages: sway
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup
+        with: &cache
+          r2-account-id: ${{ vars.ENABLE_R2_SCCACHE == 'true' && github.event_name == 'push' && github.repository == 'zed-industries/gpui' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/import/gpui') && secrets.R2_ACCOUNT_ID || '' }}
+          r2-access-key-id: ${{ vars.ENABLE_R2_SCCACHE == 'true' && github.event_name == 'push' && github.repository == 'zed-industries/gpui' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/import/gpui') && secrets.R2_ACCESS_KEY_ID || '' }}
+          r2-secret-access-key: ${{ vars.ENABLE_R2_SCCACHE == 'true' && github.event_name == 'push' && github.repository == 'zed-industries/gpui' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/import/gpui') && secrets.R2_SECRET_ACCESS_KEY || '' }}
+          bucket: ${{ vars.ENABLE_R2_SCCACHE == 'true' && vars.SCCACHE_BUCKET || '' }}
+      - uses: ./.github/actions/linux-deps
+      - name: Install the test compositor
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          read -r -a packages <<< "$PACKAGES"
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers "${packages[@]}"
+      - name: Exercise the window and presentation loop
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: bash .github/scripts/linux-window-smoke.sh "$BACKEND"
+
+  windows:
+    if: inputs.windows
+    name: Windows window
+    runs-on: namespace-profile-16x32-windows-2022-gpui
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup
+        with: *cache
+      - name: Build the window smoke example with MSVC
+        shell: pwsh
+        run: cargo build --locked -p gpui_platform --no-default-features --example platform_smoke
+      - name: Open and close a window in the runner's desktop session
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'target' }
+          $stderr = Join-Path $env:RUNNER_TEMP 'platform-smoke.stderr'
+          $smoke = Start-Process -FilePath (Join-Path $target 'debug/examples/platform_smoke.exe') -NoNewWindow -PassThru -RedirectStandardError $stderr
+          try {
+            if (-not $smoke.WaitForExit(45000)) {
+              throw 'GPUI did not close its Windows smoke window within 45 seconds.'
+            }
+            $diagnostic = Get-Content -Raw $stderr
+            if ($diagnostic) { Write-Host $diagnostic }
+            if ($smoke.ExitCode -ne 0 -and $diagnostic -match 'cannot open windows while headless') {
+              Write-Warning 'Windows GUI not qualified: this runner has no visible window station. Move this smoke to a desktop-capable runner.'
+              'Windows window presentation was not tested: runner started headless.' >> $env:GITHUB_STEP_SUMMARY
+              exit 0
+            }
+            exit $smoke.ExitCode
+          } finally {
+            if (-not $smoke.HasExited) { $smoke.Kill($true) }
+            $smoke.Dispose()
+          }
+
+  metal:
+    if: inputs.metal
+    name: Headless Metal atlas uploads
+    runs-on: namespace-profile-mac-large;overrides.cache-tag=gpui-metal
+    timeout-minutes: 45
+    env:
+      BENCH_MEASUREMENT: wall-time
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup
+        with: *cache
+      - name: Build the Metal benchmark
+        shell: bash
+        run: |
+          if ! xcrun --sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          fi
+          feature_tree=$(cargo tree --locked -p gpui_platform --features bench-support -e normal,build,dev,features)
+          if grep -F 'feature "test-support"' <<< "$feature_tree"; then
+            echo 'The Metal smoke must not enable test-support.' >&2
+            exit 1
+          fi
+          cargo bench --locked -p gpui_platform --features bench-support --bench atlas_upload --no-run
+      - name: Exercise atlas uploads and validate pixels
+        timeout-minutes: 5
+        run: cargo bench --locked -p gpui_platform --features bench-support --bench atlas_upload -- --test
+
+  wasm:
+    if: inputs.web
+    name: Stable Wasm and threaded Chromium
+    # Jobs on one runner profile share a cache volume, and the job that
+    # finishes last replaces it. A cache tag gives this build its own volume.
+    runs-on: namespace-profile-8x16-ubuntu-2204;overrides.cache-tag=gpui-wasm
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup
+        with: *cache
+      # The gallery is its own workspace, so its build is outside ./target.
+      - name: Cache the gallery build and Trunk's tools
+        uses: namespacelabs/nscloud-cache-action@a90bb5d4b27522ce881c6e98eebd7d7e6d1653f9
+        with:
+          path: |
+            crates/gpui_platform_web/examples/hello_web/target
+            ~/.cache/trunk
+      - name: Check single-threaded Wasm on the workspace toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check --locked -p gpui_platform_web --no-default-features --target wasm32-unknown-unknown
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Install Trunk and Chromium
+        env:
+          TRUNK_VERSION: '0.21.14'
+          TRUNK_SHA256: f2b4680cd239693a646a2795e4633c625328d7b2a044fbe749fa3a2fe9e7036b
+          CHROME_VERSION: '158.0.8127.88'
+          CHROME_SHA256: 59e3b43f8b3aaa292238fbdcfb36a93127debd53e212510dcdc2cc8812b4b57e
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2 libatk-bridge2.0-0 libgbm1 libgtk-3-0 libnss3 libvulkan1 \
+            libx11-xcb1 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 fonts-noto-color-emoji unzip
+          tools="$RUNNER_TEMP/gpui-web-tools"
+          mkdir -p "$tools"
+          cd "$tools"
+          curl --fail --silent --show-error --location --retry 3 --output trunk.tar.gz \
+            "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$TRUNK_SHA256  trunk.tar.gz" | sha256sum --check
+          tar -xzf trunk.tar.gz
+          curl --fail --silent --show-error --location --retry 3 --output chrome.zip \
+            "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64/chrome-linux64.zip"
+          echo "$CHROME_SHA256  chrome.zip" | sha256sum --check
+          unzip -q chrome.zip
+          ./trunk --version
+          ./chrome-linux64/chrome --version
+          echo "$tools" >> "$GITHUB_PATH"
+          echo "CHROME_BINARY=$tools/chrome-linux64/chrome" >> "$GITHUB_ENV"
+      - name: Build atomic Wasm and run browser tests
+        run: bash .github/scripts/web-browser-smoke.sh
+      - name: Upload browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: gpui-browser-diagnostics
+          retention-days: 7
+          path: |
+            target/ci-web/
+            crates/gpui_platform_web/examples/hello_web/target/*-test/*/chrome.log
+            crates/gpui_platform_web/examples/hello_web/target/canvas-fallback-test/*/input.png
+
+  ios-simulator:
+    if: inputs.ios
+    name: iOS simulator app and native text input
+    runs-on: namespace-profile-mac-large-xcode26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup
+        with: *cache
+      - name: Prepare Metal and Rust for the iOS simulator
+        shell: bash
+        run: |
+          if ! xcrun --sdk iphonesimulator metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphonesimulator metal --version
+          fi
+          rustup target add aarch64-apple-ios-sim
+      - name: Launch the example and run UIKit text input checks
+        run: bash .github/scripts/ios-simulator-smoke.sh
+      - name: Upload simulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: gpui-ios-simulator-diagnostics
+          retention-days: 7
+          path: target/ci-ios/

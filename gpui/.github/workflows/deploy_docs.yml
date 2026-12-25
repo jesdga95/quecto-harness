@@ -1,0 +1,116 @@
+name: Build and deploy GPUI website
+
+on:
+  pull_request:
+    paths:
+      - "website/**"
+      - "docs/**"
+      - "crates/gpui/examples/**"
+      - ".github/workflows/deploy_docs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "docs/**"
+      - "crates/gpui/examples/**"
+      - ".github/workflows/deploy_docs.yml"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Cloudflare Pages deployment target
+        type: choice
+        options: [preview, production]
+        default: preview
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpui-website-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || inputs.target == 'preview' && 'preview' || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  website:
+    if: github.event_name != 'workflow_dispatch' || (github.repository == 'zed-industries/gpui' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: website
+    steps:
+      # This job holds the Cloudflare credentials, so record its outbound traffic.
+      - uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411
+        with: { egress-policy: audit }
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with: { persist-credentials: false }
+
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
+        with:
+          version: "10.12.1"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.23.4"
+          cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
+
+      - name: Install Trunk
+        run: |
+          archive=trunk-x86_64-unknown-linux-gnu.tar.gz
+          curl --fail --silent --show-error --location \
+            "https://github.com/trunk-rs/trunk/releases/download/v0.21.14/$archive" \
+            --output "$RUNNER_TEMP/$archive"
+          printf '%s  %s\n' f2b4680cd239693a646a2795e4633c625328d7b2a044fbe749fa3a2fe9e7036b \
+            "$RUNNER_TEMP/$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/trunk-bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/trunk-bin" trunk
+          echo "$RUNNER_TEMP/trunk-bin" >> "$GITHUB_PATH"
+
+      - name: Install website dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build the browser demo
+        run: |
+          rustup target add wasm32-unknown-unknown
+          pnpm demo:build
+      - name: Build and check the site and docs
+        env:
+          GITHUB_PERSONAL_ACCESS_TOKEN: ${{ github.token }}
+        run: |
+          pnpm test:docs
+          test -s dist/demos/counter/index.html
+
+      - name: Publish to Cloudflare Pages
+        if: >-
+          github.repository == 'zed-industries/gpui' &&
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'workflow_dispatch' ||
+           (github.event_name == 'push' && vars.GPUI_SITE_AUTO_DEPLOY == 'true'))
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          TARGET: ${{ inputs.target || 'production' }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set the CLOUDFLARE_ACCOUNT_ID Actions secret}"
+          : "${CLOUDFLARE_API_TOKEN:?Set the CLOUDFLARE_API_TOKEN Actions secret}"
+          : "${CLOUDFLARE_PAGES_PROJECT:?Set the CLOUDFLARE_PAGES_PROJECT Actions variable}"
+
+          project=$(curl --fail --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$CLOUDFLARE_PAGES_PROJECT")
+          production_branch=$(jq -er '.result.production_branch | select(type == "string" and length > 0)' <<< "$project")
+          case "$TARGET" in
+            preview)
+              branch=launch-preview
+              if [[ "$branch" == "$production_branch" ]]; then
+                echo "::error::launch-preview is the production branch of this Pages project."
+                exit 1
+              fi
+              ;;
+            production) branch=$production_branch ;;
+            *) echo "::error::Unknown Pages deployment target."; exit 1 ;;
+          esac
+
+          pnpm exec wrangler pages deploy dist \
+            --project-name="$CLOUDFLARE_PAGES_PROJECT" --branch="$branch" \
+            --commit-hash="$GITHUB_SHA" --commit-dirty=false
