@@ -1,0 +1,26 @@
+[package]
+name = "steps"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui.workspace = true
+theme.workspace = true
+ui.workspace = true
+client.workspace = true
+state.workspace = true
+text = { workspace = true }
+code = { path = "../code" }
+media = { path = "../media" }
+serde_json.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+parity = { path = "../../../parity", features = ["screen"] }
+testkit = { path = "../testkit", features = ["screen"] }
+root = { path = "../root" }
+shell = { path = "../shell" }
+transcript = { path = "../transcript" }
+anyhow.workspace = true
+serde_json.workspace = true
