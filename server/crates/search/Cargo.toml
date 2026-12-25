@@ -1,0 +1,15 @@
+[package]
+name = "search"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+gohttp = { workspace = true  }
+gojson.workspace = true
+gostd = { workspace = true  }
+tokio.workspace = true
+tokio-util.workspace = true
+
+[dev-dependencies]
+gohttp = { workspace = true, features = ["testing"] }
