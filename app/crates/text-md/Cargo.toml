@@ -1,0 +1,9 @@
+[package]
+name = "text-md"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+client.workspace = true
+comrak = { version = "=1.4.0", default-features = false }
