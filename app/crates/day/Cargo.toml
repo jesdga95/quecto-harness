@@ -1,0 +1,23 @@
+[package]
+name = "day"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[test]]
+name = "day"
+path = "tests/day/main.rs"
+harness = false
+
+[dev-dependencies]
+app = { path = "../app" }
+shell = { path = "../shell" }
+client.workspace = true
+ui.workspace = true
+state.workspace = true
+theme.workspace = true
+gpui = { workspace = true, features = ["test-support"] }
+testkit = { path = "../testkit", features = ["headless"] }
+futures = "0.3"
+serde_json.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }

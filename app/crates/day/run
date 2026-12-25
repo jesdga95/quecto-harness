@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Uses the whole app for a day, a part at a time and several parts at once.
+
+  run [--release] [--keep] [--jobs N] [part...]
+
+Pictures and logs go to the
+folder printed at the end; --out names another."""
+import argparse, glob, os, shutil, signal, subprocess, sys, tempfile, time
+from concurrent.futures import ThreadPoolExecutor
+
+here = os.path.dirname(os.path.abspath(__file__))
+top = os.path.dirname(os.path.dirname(os.path.dirname(here)))
+ask = argparse.ArgumentParser(description="Uses the whole app for a day against a real server.")
+ask.add_argument("--release", action="store_true", help="use release builds of the app and the server")
+ask.add_argument("--no-build", action="store_true", help="use the test as it was last built")
+ask.add_argument("--keep", action="store_true", help="keep the state folders")
+ask.add_argument("--jobs", type=int, default=4)
+ask.add_argument("--out", help="folder for pictures and logs")
+ask.add_argument("parts", nargs="*")
+args = ask.parse_args()
+
+target = os.environ.get("CARGO_TARGET_DIR") or os.path.join(top, "target", "x")
+env = dict(os.environ, CARGO_TARGET_DIR=target)
+cargo = os.path.join(top, "tools", "cargo")
+
+profile = "release" if args.release else "debug"
+more = ["--release"] if args.release else []
+# gpui records the names the journeys look for only with its assertions on.
+names = ["--config", "profile.release.package.gpui.debug-assertions=true", "--features", "gpui/inspector"] if args.release else []
+server = os.path.join(target, profile, "quecto-harness")
+if not args.no_build:
+    subprocess.run([cargo, "build", "--manifest-path", f"{top}/server/Cargo.toml", "-p", "quecto-harness", *more], env=env, check=True)
+    subprocess.run([cargo, "test", "--manifest-path", f"{top}/app/Cargo.toml", "-p", "day", "--no-run", *more, *names], env=env, check=True)
+built = os.path.join(target, profile)
+tests = [f for where in ("deps/day-*", "build/day/*/out/day-*") for f in glob.glob(os.path.join(built, where)) if "." not in os.path.basename(f)]
+if not tests:
+    sys.exit("The test is not built: run without --no-build")
+test = max(tests, key=os.path.getmtime)
+
+parts = args.parts or subprocess.check_output([test, "--list"], text=True).split()
+out = args.out or tempfile.mkdtemp(prefix=f"quecto-day-")
+os.makedirs(out, exist_ok=True)
+
+def play(part):
+    root = tempfile.mkdtemp(prefix=f"qd-{part[:4]}-")
+    log = os.path.join(out, f"{part}.log")
+    start = time.time()
+    with open(log, "w") as f:
+        child = subprocess.Popen([test, part], stdout=f, stderr=subprocess.STDOUT, start_new_session=True,
+                                 env=dict(env, DAY_ROOT=root, DAY_OUT=out, DAY_SERVER=server))
+        try:
+            code = child.wait(timeout=400)
+        except subprocess.TimeoutExpired:
+            code = -1
+            f.write("\nFAIL %s: ran for more than 400 seconds\n" % part)
+        # The server is in the part's own group, and goes with it however it ended.
+        try:
+            os.killpg(child.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        child.wait()
+    if args.keep:
+        print(f"{part} kept {root}")
+    else:
+        shutil.rmtree(root, ignore_errors=True)
+    lines = open(log, errors="replace").read().splitlines()
+    said = [l[:600] for l in lines if l.startswith(("PASS", "FAIL", "  - "))]
+    if code and not any(l.startswith("DONE") for l in lines):
+        said.append(f"FAIL {part}: the test ended early with {code}")
+        said += ["  " + l[:300] for l in lines[-12:]]
+    print("\n".join(said + [f"{part}: {time.time() - start:.0f} s"]), flush=True)
+    return sum(l.startswith("FAIL") for l in said), sum(l.startswith("PASS") for l in said)
+
+with ThreadPoolExecutor(args.jobs) as pool:
+    done = list(pool.map(play, parts))
+bad, good = sum(d[0] for d in done), sum(d[1] for d in done)
+print(f"\n{good} journeys passed and {bad} failed, {profile} build. Pictures and logs: {out}")
+sys.exit(1 if bad else 0)
