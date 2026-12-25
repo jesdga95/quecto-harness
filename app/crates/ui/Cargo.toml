@@ -1,0 +1,16 @@
+[package]
+name = "ui"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+gpui.workspace = true
+gpui-base.workspace = true
+theme.workspace = true
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSSpellChecker"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSRange", "NSString"] }
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
