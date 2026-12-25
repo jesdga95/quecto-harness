@@ -1,0 +1,117 @@
+=== suite 950dd1cc7ba300f9 ===
+=== api ===
+> GET /api/state
+< 401 [Content-Type: application/json] {"error":"Not authorized: open the URL printed by quecto-harness"}
+> GET /api/events/sessions
+< 401 [Content-Type: application/json] {"error":"Not authorized: open the URL printed by quecto-harness"}
+> GET /api/state?token=conformance-token
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"autoload":false,"build":"","config":{"agent":"<agt:1>","permissions":"ask","toolset":"full","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":120,"background_after_s":30,"output_limit_bytes":16384,"max_tool_calls":50,"subagent_wait":false,"listen":"127.0.0.1:8137"},"config_notes":[],"detect_error":"","detect_kind":"","mode":"single","models":[{"id":"test-model","status":"loaded","ctx_hint":0,"ctx_source":"","modalities":[],"failed":false}],"models_error":"","models_kind":"","os":"linux","projects":["<root>/project"],"protocols":[{"name":"llamacpp","label":"llama.cpp","hint":"A llama.cpp server, one model or a router.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"],"default":true},{"name":"basalt","label":"Basalt","hint":"A Basalt local inference server.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"]},{"name":"chat","label":"Chat","hint":"Any OpenAI-compatible chat completions endpoint.","sampling":["temperature","top_p","seed"]},{"name":"responses","label":"Responses","hint":"The OpenAI Responses API.","sampling":["temperature","top_p"]},{"name":"anthropic","label":"Anthropic","hint":"The Anthropic Messages API.","sampling":[]}],"search":{"provider":"","paused":false,"max_hits":10,"max_chars":4000,"timeout_s":20,"providers":[{"name":"exa","url":"https://api.exa.ai","key":""}],"known":["exa"],"ready":false},"version":"0.1.0"}
+> GET /api/state [Cookie: qh=conformance-token]
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"autoload":false,"build":"","config":{"agent":"<agt:1>","permissions":"ask","toolset":"full","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":120,"background_after_s":30,"output_limit_bytes":16384,"max_tool_calls":50,"subagent_wait":false,"listen":"127.0.0.1:8137"},"config_notes":[],"detect_error":"","detect_kind":"","mode":"single","models":[{"id":"test-model","status":"loaded","ctx_hint":0,"ctx_source":"","modalities":[],"failed":false}],"models_error":"","models_kind":"","os":"linux","projects":["<root>/project"],"protocols":[{"name":"llamacpp","label":"llama.cpp","hint":"A llama.cpp server, one model or a router.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"],"default":true},{"name":"basalt","label":"Basalt","hint":"A Basalt local inference server.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"]},{"name":"chat","label":"Chat","hint":"Any OpenAI-compatible chat completions endpoint.","sampling":["temperature","top_p","seed"]},{"name":"responses","label":"Responses","hint":"The OpenAI Responses API.","sampling":["temperature","top_p"]},{"name":"anthropic","label":"Anthropic","hint":"The Anthropic Messages API.","sampling":[]}],"search":{"provider":"","paused":false,"max_hits":10,"max_chars":4000,"timeout_s":20,"providers":[{"name":"exa","url":"https://api.exa.ai","key":""}],"known":["exa"],"ready":false},"version":"0.1.0"}
+> GET /api/state [Cookie: qh=wrong]
+< 401 [Content-Type: application/json] {"error":"Not authorized: open the URL printed by quecto-harness"}
+> GET /api/state [Host: evil.example]
+< 403 [Content-Type: application/json] {"error":"The Host header names another server: open the URL printed by quecto-harness"}
+> GET /api/state [Host: localhost:1]
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"autoload":false,"build":"","config":{"agent":"<agt:1>","permissions":"ask","toolset":"full","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":120,"background_after_s":30,"output_limit_bytes":16384,"max_tool_calls":50,"subagent_wait":false,"listen":"127.0.0.1:8137"},"config_notes":[],"detect_error":"","detect_kind":"","mode":"single","models":[{"id":"test-model","status":"loaded","ctx_hint":0,"ctx_source":"","modalities":[],"failed":false}],"models_error":"","models_kind":"","os":"linux","projects":["<root>/project"],"protocols":[{"name":"llamacpp","label":"llama.cpp","hint":"A llama.cpp server, one model or a router.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"],"default":true},{"name":"basalt","label":"Basalt","hint":"A Basalt local inference server.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"]},{"name":"chat","label":"Chat","hint":"Any OpenAI-compatible chat completions endpoint.","sampling":["temperature","top_p","seed"]},{"name":"responses","label":"Responses","hint":"The OpenAI Responses API.","sampling":["temperature","top_p"]},{"name":"anthropic","label":"Anthropic","hint":"The Anthropic Messages API.","sampling":[]}],"search":{"provider":"","paused":false,"max_hits":10,"max_chars":4000,"timeout_s":20,"providers":[{"name":"exa","url":"https://api.exa.ai","key":""}],"known":["exa"],"ready":false},"version":"0.1.0"}
+> GET /api/state [Origin: http://evil.example]
+< 403 [Content-Type: application/json] {"error":"Cross-site requests are refused: open the URL printed by quecto-harness"}
+> GET /api/state [Origin: http://<server>]
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"autoload":false,"build":"","config":{"agent":"<agt:1>","permissions":"ask","toolset":"full","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":120,"background_after_s":30,"output_limit_bytes":16384,"max_tool_calls":50,"subagent_wait":false,"listen":"127.0.0.1:8137"},"config_notes":[],"detect_error":"","detect_kind":"","mode":"single","models":[{"id":"test-model","status":"loaded","ctx_hint":0,"ctx_source":"","modalities":[],"failed":false}],"models_error":"","models_kind":"","os":"linux","projects":["<root>/project"],"protocols":[{"name":"llamacpp","label":"llama.cpp","hint":"A llama.cpp server, one model or a router.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"],"default":true},{"name":"basalt","label":"Basalt","hint":"A Basalt local inference server.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"]},{"name":"chat","label":"Chat","hint":"Any OpenAI-compatible chat completions endpoint.","sampling":["temperature","top_p","seed"]},{"name":"responses","label":"Responses","hint":"The OpenAI Responses API.","sampling":["temperature","top_p"]},{"name":"anthropic","label":"Anthropic","hint":"The Anthropic Messages API.","sampling":[]}],"search":{"provider":"","paused":false,"max_hits":10,"max_chars":4000,"timeout_s":20,"providers":[{"name":"exa","url":"https://api.exa.ai","key":""}],"known":["exa"],"ready":false},"version":"0.1.0"}
+> GET /api/state [Sec-Fetch-Site: cross-site]
+< 403 [Content-Type: application/json] {"error":"Cross-site requests are refused: open the URL printed by quecto-harness"}
+> OPTIONS /api/state
+< 405 [Content-Type: application/json] {"error":"OPTIONS is not accepted here"}
+> GET /
+< 200 [Content-Type: text/plain; charset=utf-8] Quecto Harness is running.
+
+This server has no web page: open the Quecto Harness app, or run quecto-harness open
+> GET /?token=conformance-token
+< 303 [Content-Type: text/html; charset=utf-8] [Location: /] (page)
+> GET /?token=wrong
+< 200 [Content-Type: text/plain; charset=utf-8] Quecto Harness is running.
+
+This server has no web page: open the Quecto Harness app, or run quecto-harness open
+> GET /api/nothing
+< 404 [Content-Type: application/json] {"error":"No such endpoint: check the path"}
+> DELETE /api/state
+< 404 [Content-Type: application/json] {"error":"No such endpoint: check the path"}
+> POST /api/sessions {
+< 400 [Content-Type: application/json] {"error":"The request body is not valid JSON: unexpected EOF"}
+> POST /api/sessions []
+< 400 [Content-Type: application/json] {"error":"The request body is not valid JSON: json: cannot unmarshal array into Go value of type struct { Project string \"json:\\\"project\\\"\" }"}
+> POST /api/sessions
+< 400 [Content-Type: application/json] {"error":"The request body is not valid JSON: EOF"}
+=== model probes (set) ===
+GET /props [Accept: application/json; Authorization: Bearer sk-fake]
+GET /v1/models [Accept: application/json; Authorization: Bearer sk-fake]
+=== session list events (set) ===
+states {"running":{},"states":{}}
+=== files ===
+--- home/allowlist.json
+(0600) {}
+--- home/config.json
+(0600) {
+  "listen": "127.0.0.1:8137",
+  "agents": [
+    {
+      "id": "<agt:1>",
+      "name": "Main",
+      "enabled": true,
+      "url": "http://<model>",
+      "key": "sk-fake",
+      "protocol": "llamacpp",
+      "model": "test-model",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+    }
+  ],
+  "agent": "<agt:1>",
+  "permissions": "ask",
+  "toolset": "full",
+  "compact_at": 0.8,
+  "shell": "/bin/sh",
+  "command_timeout_s": 120,
+  "background_after_s": 30,
+  "output_limit_bytes": 16384,
+  "max_tool_calls": 50,
+  "subagent_wait": false,
+  "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+      {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": ""
+      }
+    ]
+  },
+  "projects": [
+    "<root>/project"
+  ]
+}
+--- home/files/
+(empty folder)
+--- home/lock
+(0600) (present)
+--- home/log/
+(empty folder)
+--- home/sessions/.sessions.lock
+(0600) (present)
+--- home/token
+(0600) (present)
+--- home/uploads/
+(empty folder)
+=== normalised ===
+<id>: random ids, numbered in order of first appearance so that reuse is still checked
+<model>: address of the scripted model server, whose port is chosen per run
+<n>: event sequence numbers, which count text frames whose boundaries depend on a timer
+<root>: temporary folder of the run
+<server>: address of the server under test, whose port is chosen per run

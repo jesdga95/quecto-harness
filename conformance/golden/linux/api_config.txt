@@ -1,0 +1,117 @@
+=== suite 950dd1cc7ba300f9 ===
+=== api ===
+> GET /api/state
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"autoload":false,"build":"","config":{"agent":"<agt:1>","permissions":"ask","toolset":"full","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":120,"background_after_s":30,"output_limit_bytes":16384,"max_tool_calls":50,"subagent_wait":false,"listen":"127.0.0.1:8137"},"config_notes":[],"detect_error":"","detect_kind":"","mode":"single","models":[{"id":"test-model","status":"loaded","ctx_hint":0,"ctx_source":"","modalities":[],"failed":false}],"models_error":"","models_kind":"","os":"linux","projects":["<root>/project"],"protocols":[{"name":"llamacpp","label":"llama.cpp","hint":"A llama.cpp server, one model or a router.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"],"default":true},{"name":"basalt","label":"Basalt","hint":"A Basalt local inference server.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"]},{"name":"chat","label":"Chat","hint":"Any OpenAI-compatible chat completions endpoint.","sampling":["temperature","top_p","seed"]},{"name":"responses","label":"Responses","hint":"The OpenAI Responses API.","sampling":["temperature","top_p"]},{"name":"anthropic","label":"Anthropic","hint":"The Anthropic Messages API.","sampling":[]}],"search":{"provider":"","paused":false,"max_hits":10,"max_chars":4000,"timeout_s":20,"providers":[{"name":"exa","url":"https://api.exa.ai","key":""}],"known":["exa"],"ready":false},"version":"0.1.0"}
+> PUT /api/config {"permissions":"full","toolset":"minimal","compact_at":0.5,"shell":"/bin/sh","command_timeout_s":60,"background_after_s":0,"output_limit_bytes":2048,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:9000"}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.5,"shell":"/bin/sh","command_timeout_s":60,"background_after_s":0,"output_limit_bytes":2048,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:9000","note":"Listen changes take effect on restart"}
+> PUT /api/config {"permissions":"some"}
+< 400 [Content-Type: application/json] {"error":"Permissions \"some\" is not ask, allowlist or full"}
+> PUT /api/config {"toolset":"huge"}
+< 400 [Content-Type: application/json] {"error":"Toolset \"huge\" is not full, minimal, readonly or custom"}
+> PUT /api/config {"toolset":"custom","tools":[]}
+< 400 [Content-Type: application/json] {"error":"Turn on at least one tool"}
+> PUT /api/config {"toolset":"custom","tools":["nope"]}
+< 400 [Content-Type: application/json] {"error":"No tool is named \"nope\""}
+> PUT /api/config {"compact_at":0.01}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":60,"background_after_s":0,"output_limit_bytes":2048,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:9000"}
+> PUT /api/config {"compact_at":1}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":60,"background_after_s":0,"output_limit_bytes":2048,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:9000"}
+> PUT /api/config {"shell":"sh"}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":60,"background_after_s":0,"output_limit_bytes":2048,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:9000"}
+> PUT /api/config {"shell":"/no/such"}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/no/such","command_timeout_s":60,"background_after_s":0,"output_limit_bytes":2048,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:9000"}
+> PUT /api/config {"command_timeout_s":0}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/no/such","command_timeout_s":120,"background_after_s":0,"output_limit_bytes":2048,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:9000"}
+> PUT /api/config {"command_timeout_s":3601}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/no/such","command_timeout_s":120,"background_after_s":0,"output_limit_bytes":2048,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:9000"}
+> PUT /api/config {"background_after_s":-1}
+< 400 [Content-Type: application/json] {"error":"Background after is outside 0 to 3600 seconds: 0 waits for the timeout"}
+> PUT /api/config {"output_limit_bytes":1}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/no/such","command_timeout_s":120,"background_after_s":0,"output_limit_bytes":16384,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:9000"}
+> PUT /api/config {"max_tool_calls":1001}
+< 400 [Content-Type: application/json] {"error":"Max tool calls is outside 0 to 1000: 0 is no limit"}
+> PUT /api/config {"listen":"nope"}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/no/such","command_timeout_s":120,"background_after_s":0,"output_limit_bytes":16384,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:7331","note":"Listen changes take effect on restart"}
+> PUT /api/config {"unknown":1}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/no/such","command_timeout_s":120,"background_after_s":0,"output_limit_bytes":16384,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:7331"}
+> PUT /api/config {}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/no/such","command_timeout_s":120,"background_after_s":0,"output_limit_bytes":16384,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:7331"}
+> GET /api/state
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"autoload":false,"build":"","config":{"agent":"<agt:1>","permissions":"full","toolset":"minimal","tools":[],"compact_at":0.8,"shell":"/no/such","command_timeout_s":120,"background_after_s":0,"output_limit_bytes":16384,"max_tool_calls":0,"subagent_wait":true,"listen":"127.0.0.1:7331"},"config_notes":[],"detect_error":"","detect_kind":"","mode":"single","models":[{"id":"test-model","status":"loaded","ctx_hint":0,"ctx_source":"","modalities":[],"failed":false}],"models_error":"","models_kind":"","os":"linux","projects":["<root>/project"],"protocols":[{"name":"llamacpp","label":"llama.cpp","hint":"A llama.cpp server, one model or a router.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"],"default":true},{"name":"basalt","label":"Basalt","hint":"A Basalt local inference server.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"]},{"name":"chat","label":"Chat","hint":"Any OpenAI-compatible chat completions endpoint.","sampling":["temperature","top_p","seed"]},{"name":"responses","label":"Responses","hint":"The OpenAI Responses API.","sampling":["temperature","top_p"]},{"name":"anthropic","label":"Anthropic","hint":"The Anthropic Messages API.","sampling":[]}],"search":{"provider":"","paused":false,"max_hits":10,"max_chars":4000,"timeout_s":20,"providers":[{"name":"exa","url":"https://api.exa.ai","key":""}],"known":["exa"],"ready":false},"version":"0.1.0"}
+> GET /api/tools
+< 200 [Content-Type: application/json] {"tools":[{"name":"read","description":"Read a text file in the project; returns numbered lines.\nUse offset and limit for large files.","params":[{"name":"limit","type":"integer","description":"Number of lines to return. Default 400.","required":false,"minimum":1},{"name":"offset","type":"integer","description":"First line to return, 1-based.","required":false,"minimum":1},{"name":"path","type":"string","description":"Path relative to the project root.","required":true}],"tokens":127},{"name":"read_image","description":"Open an image file in the project, PNG, JPEG, GIF or WebP, and return the picture itself.\nReach for it when what an image shows matters: a screenshot, a diagram, a rendered chart.\nUse read for a text file.","params":[{"name":"path","type":"string","description":"Path relative to the project root.","required":true}],"tokens":111},{"name":"grep","description":"Find files by name and lines by content.\n\ntext: searched inside files, as plain text or a regular expression. A line matches if it contains the text as written or matches the expression.\nname: matches the file name, e.g. *.go.\nGive either or both to search only matching names; matching is case-insensitive.\n\npath: limits the search to one folder or file; without it the search spans the project. Folders of installed and generated code are skipped and named, unless path is one of them or lies inside one.\n\nWhen matches fall in one or two files, the result also lists same-folder files of the same name with a different extension.","params":[{"name":"name","type":"string","description":"File name pattern, such as *.go. Matched against the name, not the folders above it.","required":false},{"name":"path","type":"string","description":"Folder or file to search, relative to the project root. Default the whole project.","required":false},{"name":"text","type":"string","description":"Text or regular expression to look for inside files.","requ...(20485 bytes, sha256 ac902a95341d439620761c080512f10de4bed8fa858f2027cd6e5c896a2dbe19)
+> GET /api/fs/picked
+< 404 [Content-Type: application/json] {"error":"That file was not chosen in the file dialog"}
+=== model probes (set) ===
+GET /props [Accept: application/json; Authorization: Bearer sk-fake]
+GET /v1/models [Accept: application/json; Authorization: Bearer sk-fake]
+=== session list events (set) ===
+states {"running":{},"states":{}}
+=== files ===
+--- home/allowlist.json
+(0600) {}
+--- home/config.json
+(0600) {
+  "listen": "127.0.0.1:7331",
+  "agents": [
+    {
+      "id": "<agt:1>",
+      "name": "Main",
+      "enabled": true,
+      "url": "http://<model>",
+      "key": "sk-fake",
+      "protocol": "llamacpp",
+      "model": "test-model",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+    }
+  ],
+  "agent": "<agt:1>",
+  "permissions": "full",
+  "toolset": "minimal",
+  "compact_at": 0.8,
+  "shell": "/no/such",
+  "command_timeout_s": 120,
+  "background_after_s": 0,
+  "output_limit_bytes": 16384,
+  "max_tool_calls": 0,
+  "subagent_wait": true,
+  "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+      {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": ""
+      }
+    ]
+  },
+  "projects": [
+    "<root>/project"
+  ]
+}
+--- home/files/
+(empty folder)
+--- home/lock
+(0600) (present)
+--- home/log/
+(empty folder)
+--- home/sessions/.sessions.lock
+(0600) (present)
+--- home/token
+(0600) (present)
+--- home/uploads/
+(empty folder)
+=== normalised ===
+<id>: random ids, numbered in order of first appearance so that reuse is still checked
+<model>: address of the scripted model server, whose port is chosen per run
+<n>: event sequence numbers, which count text frames whose boundaries depend on a timer
+<root>: temporary folder of the run
+<today>: the calendar day, which the system prompt and search results carry

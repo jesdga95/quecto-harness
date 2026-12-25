@@ -1,0 +1,92 @@
+=== suite 950dd1cc7ba300f9 ===
+=== api ===
+> GET /api/state
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"A","enabled":true,"calls":[],"url":"http://<model>","key":"","protocol":"llamacpp","model":"","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""},{"id":"<agt:2>","name":"No id","enabled":false,"calls":[],"url":"","key":"","protocol":"llamacpp","model":"","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"autoload":false,"build":"","config":{"agent":"<agt:1>","permissions":"ask","toolset":"full","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":120,"background_after_s":30,"output_limit_bytes":16384,"max_tool_calls":50,"subagent_wait":false,"listen":"127.0.0.1:7331"},"config_notes":["listen \"x\" is not a host:port with a port from 1 to 65535, using 127.0.0.1:7331","agent \"A\" protocol \"smoke\" is not llamacpp, basalt, chat, responses or anthropic, using llamacpp","agent \"A\" effort \"max\" is not auto, off, low, medium, high or xhigh, using medium","agent \"A\" temperature -1 is outside 0 to 2, leaving it to the model server","agent \"A\" top_p 2 is outside 0 to 1, leaving it to the model server","agent \"A\" top_k -1 is outside 0 to 1000, leaving it to the model server","agent \"A\" max_tokens -5 is outside 1 to 1000000, leaving it to the model server","agent \"A\" concurrency 0 is outside 1 to 16, using 1","agent \"Twin\" repeats id <agt:1>, dropped","agent \"No id\" had no id, using <agt:2>","agent \"A\" calls unknown agent agt_zzz, dropped","agent \"gone\" is not in the agent list","permissions \"x\" is not ask, allowlist or full, using ask","toolset custom names no tools, using full","compact_at 5 is outside 0.05 to 0.95, using 0.8","shell \"bash\" is not an absolute path, using /bin/sh","command_timeout_s 0 is outside 1 to 3600, using 120","background_after_s 9999 is outside 0 to 3600, using 30","output_limit_bytes 1 is outside 1024 to 4194304, using 16384","max_tool_calls -1 is outside 0 to 1000, using 50","provider \"bing\" is not in the list of allowed providers, leaving search off","max_hits 99 is outside 1 to 25, using 10","max_chars 1 is outside 500 to 100000, using 4000","timeout_s 0 is outside 1 to 120, using 20","project \"rel\" is not an absolute path, dropped"],"detect_error":"","detect_kind":"","mode":"single","models":[{"id":"test-model","status":"loaded","ctx_hint":0,"ctx_source":"","modalities":[],"failed":false}],"models_error":"","models_kind":"","os":"darwin","projects":["<root>/project"],"protocols":[{"name":"llamacpp","label":"llama.cpp","hint":"A llama.cpp server, one model or a router.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"],"default":true},{"name":"basalt","label":"Basalt","hint":"A Basalt local inference server.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"]},{"name":"chat","label":"Chat","hint":"Any OpenAI-compatible chat completions endpoint.","sampling":["temperature","top_p","seed"]},{"name":"responses","label":"Responses","hint":"The OpenAI Responses API.","sampling":["temperature","top_p"]},{"name":"anthropic","label":"Anthropic","hint":"The Anthropic Messages API.","sampling":[]}],"search":{"provider":"","paused":false,"max_hits":10,"max_chars":4000,"timeout_s":20,"providers":[{"name":"exa","url":"https://api.exa.ai","key":""}],"known":["exa"],"ready":false},"version":"0.1.0"}
+> GET /api/agents
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"A","enabled":true,"calls":[],"url":"http://<model>","key":"","protocol":"llamacpp","model":"","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""},{"id":"<agt:2>","name":"No id","enabled":false,"calls":[],"url":"","key":"","protocol":"llamacpp","model":"","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}]}
+=== model probes (set) ===
+GET /props [Accept: application/json]
+GET /v1/models [Accept: application/json]
+=== session list events (set) ===
+states {"running":{},"states":{}}
+=== files ===
+--- home/allowlist.json
+(0600) {}
+--- home/config.json
+(0600) {
+  "listen": "127.0.0.1:7331",
+  "agents": [
+    {
+      "id": "<agt:1>",
+      "name": "A",
+      "enabled": true,
+      "url": "http://<model>",
+      "key": "",
+      "protocol": "llamacpp",
+      "model": "",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+    },
+    {
+      "id": "<agt:2>",
+      "name": "No id",
+      "enabled": false,
+      "url": "",
+      "key": "",
+      "protocol": "llamacpp",
+      "model": "",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+    }
+  ],
+  "agent": "<agt:1>",
+  "permissions": "ask",
+  "toolset": "full",
+  "compact_at": 0.8,
+  "shell": "/bin/sh",
+  "command_timeout_s": 120,
+  "background_after_s": 30,
+  "output_limit_bytes": 16384,
+  "max_tool_calls": 50,
+  "subagent_wait": false,
+  "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+      {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": ""
+      }
+    ]
+  },
+  "projects": [
+    "<root>/project"
+  ]
+}
+--- home/files/
+(empty folder)
+--- home/lock
+(0600) (present)
+--- home/log/
+(empty folder)
+--- home/sessions/.sessions.lock
+(0600) (present)
+--- home/token
+(0600) (present)
+--- home/uploads/
+(empty folder)
+=== normalised ===
+<id>: random ids, numbered in order of first appearance so that reuse is still checked
+<model>: address of the scripted model server, whose port is chosen per run
+<n>: event sequence numbers, which count text frames whose boundaries depend on a timer
+<root>: temporary folder of the run

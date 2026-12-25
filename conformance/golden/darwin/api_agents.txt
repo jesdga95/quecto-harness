@@ -1,0 +1,115 @@
+=== suite 950dd1cc7ba300f9 ===
+=== api ===
+> GET /api/agents
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}]}
+> POST /api/agents {"name":"Second","url":"http://<model>","protocol":"chat","key":"k","model":"test-model"}
+< 201 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""},{"id":"<agt:2>","name":"Second","enabled":true,"calls":[],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"saved":{"id":"<agt:2>","name":"Second","enabled":true,"calls":[],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}}
+> POST /api/agents {"name":"","url":"http://<model>"}
+< 400 [Content-Type: application/json] {"error":"Name the agent: an agent needs a name"}
+> POST /api/agents {"name":"x","url":"ftp://x"}
+< 400 [Content-Type: application/json] {"error":"Address \"ftp://x\" is not an http or https URL with a host"}
+> POST /api/agents {"name":"x","url":"http://<model>","protocol":"smoke"}
+< 400 [Content-Type: application/json] {"error":"Protocol \"smoke\" is not llamacpp, basalt, chat, responses or anthropic"}
+> POST /api/agents {"name":"x","url":"http://<model>","temperature":9}
+< 400 [Content-Type: application/json] {"error":"Temperature is outside 0 to 2: send null to leave it to the model server"}
+> POST /api/agents {"name":"Second","url":"http://<model>"}
+< 409 [Content-Type: application/json] {"error":"An agent named \"Second\" already exists: choose another name"}
+> POST /api/agents/probe {"url":"http://<model>","protocol":"llamacpp","key":"k"}
+< 200 [Content-Type: application/json] {"autoload":false,"build":"","detect_error":"","detect_kind":"","mode":"single","models":[{"id":"test-model","status":"loaded","ctx_hint":0,"ctx_source":"","modalities":[],"failed":false}],"models_error":"","models_kind":""}
+> POST /api/agents/probe {"url":"http://127.0.0.1:1","protocol":"chat"}
+< 200 [Content-Type: application/json] {"autoload":false,"build":"","detect_error":"Reach http://127.0.0.1:1: the model server is not answering, check it is running and that the address is right","detect_kind":"unreachable","mode":"unknown","models":[],"models_error":"Reach http://127.0.0.1:1: the model server is not answering, check it is running and that the address is right","models_kind":"unreachable"}
+> POST /api/agents/probe {"url":"nope","protocol":"chat"}
+< 400 [Content-Type: application/json] {"error":"Address \"nope\" is not an http or https URL with a host"}
+> POST /api/agents/probe {"agent":"<agt:1>"}
+< 200 [Content-Type: application/json] {"autoload":false,"build":"","detect_error":"","detect_kind":"","mode":"single","models":[{"id":"test-model","status":"loaded","ctx_hint":0,"ctx_source":"","modalities":[],"failed":false}],"models_error":"","models_kind":""}
+> GET /api/agents
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""},{"id":"<agt:2>","name":"Second","enabled":true,"calls":[],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}]}
+> PUT /api/agents/<agt:2> {"name":"Renamed","effort":"high","max_tokens":100,"top_k":5,"max_context":1000,"concurrency":4}
+< 400 [Content-Type: application/json] {"error":"Max context is outside 1024 to 10000000: send null to take what the model server reports"}
+> PUT /api/agents/<agt:2> {"temperature":0.5}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""},{"id":"<agt:2>","name":"Second","enabled":true,"calls":[],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":0.5,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"saved":{"id":"<agt:2>","name":"Second","enabled":true,"calls":[],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":0.5,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}}
+> PUT /api/agents/<agt:2> {"temperature":null,"max_tokens":null}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""},{"id":"<agt:2>","name":"Second","enabled":true,"calls":[],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"saved":{"id":"<agt:2>","name":"Second","enabled":true,"calls":[],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}}
+> PUT /api/agents/<agt:2> {"effort":"max"}
+< 400 [Content-Type: application/json] {"error":"Effort \"max\" is not auto, off, low, medium, high or xhigh"}
+> PUT /api/agents/<agt:2> {"concurrency":99}
+< 400 [Content-Type: application/json] {"error":"Concurrency is outside 1 to 16: one agent works alone"}
+> PUT /api/agents/<agt:2> {"calls":["<agt:1>","nope"]}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""},{"id":"<agt:2>","name":"Second","enabled":true,"calls":["<agt:1>"],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"saved":{"id":"<agt:2>","name":"Second","enabled":true,"calls":["<agt:1>"],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}}
+> POST /api/agents/<agt:2>/select
+< 200 [Content-Type: application/json] {"agent":"<agt:2>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""},{"id":"<agt:2>","name":"Second","enabled":true,"calls":["<agt:1>"],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}]}
+> GET /api/state
+< 200 [Content-Type: application/json] {"agent":"<agt:2>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""},{"id":"<agt:2>","name":"Second","enabled":true,"calls":["<agt:1>"],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"autoload":false,"build":"","config":{"agent":"<agt:2>","permissions":"ask","toolset":"full","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":120,"background_after_s":30,"output_limit_bytes":16384,"max_tool_calls":50,"subagent_wait":false,"listen":"127.0.0.1:8137"},"config_notes":[],"detect_error":"","detect_kind":"","mode":"list","models":[{"id":"test-model","status":"loaded","ctx_hint":32768,"ctx_source":"models","modalities":[],"failed":false}],"models_error":"","models_kind":"","os":"darwin","projects":["<root>/project"],"protocols":[{"name":"llamacpp","label":"llama.cpp","hint":"A llama.cpp server, one model or a router.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"],"default":true},{"name":"basalt","label":"Basalt","hint":"A Basalt local inference server.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"]},{"name":"chat","label":"Chat","hint":"Any OpenAI-compatible chat completions endpoint.","sampling":["temperature","top_p","seed"]},{"name":"responses","label":"Responses","hint":"The OpenAI Responses API.","sampling":["temperature","top_p"]},{"name":"anthropic","label":"Anthropic","hint":"The Anthropic Messages API.","sampling":[]}],"search":{"provider":"","paused":false,"max_hits":10,"max_chars":4000,"timeout_s":20,"providers":[{"name":"exa","url":"https://api.exa.ai","key":""}],"known":["exa"],"ready":false},"version":"0.1.0"}
+> PUT /api/agents/<agt:2> {"enabled":false}
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""},{"id":"<agt:2>","name":"Second","enabled":false,"calls":["<agt:1>"],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"saved":{"id":"<agt:2>","name":"Second","enabled":false,"calls":["<agt:1>"],"url":"http://<model>","key":"k","protocol":"chat","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}}
+> POST /api/agents/<agt:2>/select
+< 400 [Content-Type: application/json] {"error":"Agent \"Second\" is disabled: enable it to select it"}
+> DELETE /api/agents/<agt:2>
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}]}
+> DELETE /api/agents/<agt:1>
+< 200 [Content-Type: application/json] {"agent":"","agents":[]}
+> GET /api/agents
+< 200 [Content-Type: application/json] {"agent":"","agents":[]}
+> GET /api/models
+< 409 [Content-Type: application/json] {"error":"No agent is selected: create one in the agents dialog"}
+> POST /api/sessions {"project":"<root>/project"}
+< 400 [Content-Type: application/json] {"error":"No agent is selected: create one in the agents dialog"}
+=== model probes (set) ===
+GET /props [Accept: application/json; Authorization: Bearer k]
+GET /props [Accept: application/json; Authorization: Bearer sk-fake]
+GET /v1/models [Accept: application/json; Authorization: Bearer k]
+GET /v1/models [Accept: application/json; Authorization: Bearer sk-fake]
+=== session list events (set) ===
+states {"running":{},"states":{}}
+=== files ===
+--- home/allowlist.json
+(0600) {}
+--- home/config.json
+(0600) {
+  "listen": "127.0.0.1:8137",
+  "agents": [],
+  "agent": "",
+  "permissions": "ask",
+  "toolset": "full",
+  "compact_at": 0.8,
+  "shell": "/bin/sh",
+  "command_timeout_s": 120,
+  "background_after_s": 30,
+  "output_limit_bytes": 16384,
+  "max_tool_calls": 50,
+  "subagent_wait": false,
+  "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+      {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": ""
+      }
+    ]
+  },
+  "projects": [
+    "<root>/project"
+  ]
+}
+--- home/files/
+(empty folder)
+--- home/lock
+(0600) (present)
+--- home/log/
+(empty folder)
+--- home/sessions/.sessions.lock
+(0600) (present)
+--- home/token
+(0600) (present)
+--- home/uploads/
+(empty folder)
+=== normalised ===
+<id>: random ids, numbered in order of first appearance so that reuse is still checked
+<model>: address of the scripted model server, whose port is chosen per run
+<n>: event sequence numbers, which count text frames whose boundaries depend on a timer
+<root>: temporary folder of the run

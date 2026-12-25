@@ -1,0 +1,82 @@
+=== suite 950dd1cc7ba300f9 ===
+=== api ===
+> nope
+Quecto-harness: No command "nope": try serve, open, service or version (exit status 1)
+> service
+Quecto-harness: Service needs a subcommand: install, uninstall or status (exit status 1)
+> service explode
+Quecto-harness: No service subcommand "explode": try install, uninstall or status (exit status 1)
+> --nope
+flag provided but not defined: -nope (exit status 1)
+=== model probes (set) ===
+GET /props [Accept: application/json; Authorization: Bearer sk-fake]
+GET /v1/models [Accept: application/json; Authorization: Bearer sk-fake]
+=== session list events (set) ===
+states {"running":{},"states":{}}
+=== files ===
+--- home/allowlist.json
+(0600) {}
+--- home/config.json
+(0600) {
+  "listen": "127.0.0.1:8137",
+  "agents": [
+    {
+      "id": "<agt:1>",
+      "name": "Main",
+      "enabled": true,
+      "url": "http://<model>",
+      "key": "sk-fake",
+      "protocol": "llamacpp",
+      "model": "test-model",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+    }
+  ],
+  "agent": "<agt:1>",
+  "permissions": "ask",
+  "toolset": "full",
+  "compact_at": 0.8,
+  "shell": "/bin/sh",
+  "command_timeout_s": 120,
+  "background_after_s": 30,
+  "output_limit_bytes": 16384,
+  "max_tool_calls": 50,
+  "subagent_wait": false,
+  "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+      {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": ""
+      }
+    ]
+  },
+  "projects": [
+    "<root>/project"
+  ]
+}
+--- home/files/
+(empty folder)
+--- home/lock
+(0600) (present)
+--- home/log/
+(empty folder)
+--- home/sessions/.sessions.lock
+(0600) (present)
+--- home/token
+(0600) (present)
+--- home/uploads/
+(empty folder)
+=== normalised ===
+<id>: random ids, numbered in order of first appearance so that reuse is still checked
+<model>: address of the scripted model server, whose port is chosen per run
+<n>: event sequence numbers, which count text frames whose boundaries depend on a timer
+<root>: temporary folder of the run

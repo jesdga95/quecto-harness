@@ -1,0 +1,108 @@
+=== suite 950dd1cc7ba300f9 ===
+=== api ===
+> GET /api/mcp
+< 200 [Content-Type: application/json] {"servers":[]}
+> POST /api/mcp/probe {"headers":{"X-Key":"k\u003c1\u003e"},"name":"fake","type":"http","url":"http://<model>/mcp"}
+< 200 [Content-Type: application/json] {"notes":[],"ok":true,"server":{"name":"fake","protocol":"2025-06-18","version":"1"},"tools":[{"name":"echo","description":"Echo the arguments."},{"name":"fail","description":"Always fails."},{"name":"big","description":"long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long "},{"name":"picture","description":""},{"name":"bad name!","description":"Unusable name."}]}
+> POST /api/mcp/probe {"name":"x","type":"stdio","command":""}
+< 200 [Content-Type: application/json] {"error":"Set a command or a url.","ok":false}
+> POST /api/mcp/probe {"name":"x","type":"carrier-pigeon"}
+< 200 [Content-Type: application/json] {"error":"Set a command or a url.","ok":false}
+> PUT /api/mcp {"servers":[{"headers":{"X-Key":"k\u003c1\u003e"},"name":"fake","type":"http","url":"http://<model>/mcp"}]}
+< 200 [Content-Type: application/json] {"servers":[{"name":"fake","enabled":true,"transport":"http","command":"","args":[],"env":{},"cwd":"","url":"http://<model>/mcp","headers":{"X-Key":"k\u003c1\u003e"},"timeout_s":0,"read_only":false,"allow":[],"disabled_tools":[],"problem":"","state":"idle","error":"","tools":[],"running":0,"descriptions":{}}]}
+> GET /api/mcp
+< 200 [Content-Type: application/json] {"servers":[{"name":"fake","enabled":true,"transport":"http","command":"","args":[],"env":{},"cwd":"","url":"http://<model>/mcp","headers":{"X-Key":"k\u003c1\u003e"},"timeout_s":0,"read_only":false,"allow":[],"disabled_tools":[],"problem":"","state":"idle","error":"","tools":[],"running":0,"descriptions":{}}]}
+> PUT /api/mcp {"servers":[{"name":"a b","type":"http","url":"x"}]}
+< 400 [Content-Type: application/json] {"error":"Server name \"a b\" may hold only letters, digits, - and _, up to 32"}
+> PUT /api/mcp {"servers":[{"name":"a","type":"stdio"}]}
+< 200 [Content-Type: application/json] {"servers":[{"name":"a","enabled":true,"transport":"","command":"","args":[],"env":{},"cwd":"","url":"","headers":{},"timeout_s":0,"read_only":false,"allow":[],"disabled_tools":[],"problem":"Set a command or a url.","state":"idle","error":"","tools":[],"running":0,"descriptions":{}}]}
+> PUT /api/mcp {"servers":[]}
+< 200 [Content-Type: application/json] {"servers":[]}
+> GET /api/mcp
+< 200 [Content-Type: application/json] {"servers":[]}
+=== model probes (set) ===
+GET /props [Accept: application/json; Authorization: Bearer sk-fake]
+GET /v1/models [Accept: application/json; Authorization: Bearer sk-fake]
+=== mcp http requests ===
+POST /mcp [Accept: application/json, text/event-stream; Content-Type: application/json; X-Key: k<1>]
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"quecto-harness","title":"Quecto Harness","version":"0.1.0"},"protocolVersion":"2025-06-18"}}
+POST /mcp [Accept: application/json, text/event-stream; Content-Type: application/json; Mcp-Protocol-Version: 2025-06-18; Mcp-Session-Id: session-1; X-Key: k<1>]
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+POST /mcp [Accept: application/json, text/event-stream; Content-Type: application/json; Mcp-Protocol-Version: 2025-06-18; Mcp-Session-Id: session-1; X-Key: k<1>]
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+POST /mcp [Accept: application/json, text/event-stream; Content-Type: application/json; Mcp-Protocol-Version: 2025-06-18; Mcp-Session-Id: session-1; X-Key: k<1>]
+{"jsonrpc":"2.0","id":3,"method":"tools/list","params":{"cursor":"page2"}}
+DELETE /mcp [Mcp-Protocol-Version: 2025-06-18; Mcp-Session-Id: session-1; X-Key: k<1>]
+=== session list events (set) ===
+states {"running":{},"states":{}}
+=== files ===
+--- home/allowlist.json
+(0600) {}
+--- home/config.json
+(0600) {
+  "listen": "127.0.0.1:8137",
+  "agents": [
+    {
+      "id": "<agt:1>",
+      "name": "Main",
+      "enabled": true,
+      "url": "http://<model>",
+      "key": "sk-fake",
+      "protocol": "llamacpp",
+      "model": "test-model",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+    }
+  ],
+  "agent": "<agt:1>",
+  "permissions": "ask",
+  "toolset": "full",
+  "compact_at": 0.8,
+  "shell": "/bin/sh",
+  "command_timeout_s": 120,
+  "background_after_s": 30,
+  "output_limit_bytes": 16384,
+  "max_tool_calls": 50,
+  "subagent_wait": false,
+  "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+      {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": ""
+      }
+    ]
+  },
+  "projects": [
+    "<root>/project"
+  ]
+}
+--- home/files/
+(empty folder)
+--- home/lock
+(0600) (present)
+--- home/log/
+(empty folder)
+--- home/mcp.json
+(0600) {
+  "mcpServers": {}
+}
+--- home/sessions/.sessions.lock
+(0600) (present)
+--- home/token
+(0600) (present)
+--- home/uploads/
+(empty folder)
+=== normalised ===
+<id>: random ids, numbered in order of first appearance so that reuse is still checked
+<model>: address of the scripted model server, whose port is chosen per run
+<n>: event sequence numbers, which count text frames whose boundaries depend on a timer
+<root>: temporary folder of the run

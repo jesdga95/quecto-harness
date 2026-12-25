@@ -1,0 +1,114 @@
+=== suite 950dd1cc7ba300f9 ===
+=== api ===
+> GET /api/sessions/<sess:1>
+< 404 [Content-Type: application/json] {"error":"No session with that id: it may have been deleted"}
+> GET /api/sessions/..%2f..%2ftoken
+< 404 [Content-Type: application/json] {"error":"No session with that id: it may have been deleted"}
+> PUT /api/sessions/<sess:1> {"title":"x"}
+< 404 [Content-Type: application/json] {"error":"No session with that id: it may have been deleted"}
+> DELETE /api/sessions/<sess:1>
+< 404 [Content-Type: application/json] {"error":"No session with that id: it may have been deleted"}
+> POST /api/sessions/<sess:1>/message {"text":"x"}
+< 404 [Content-Type: application/json] {"error":"No session with that id: it may have been deleted"}
+> POST /api/sessions/<sess:1>/stop
+< 404 [Content-Type: application/json] {"error":"No session with that id: it may have been deleted"}
+> POST /api/sessions/<sess:1>/compact
+< 404 [Content-Type: application/json] {"error":"No session with that id: it may have been deleted"}
+> GET /api/sessions/<sess:1>/processes
+< 404 [Content-Type: application/json] {"error":"No session with that id: it may have been deleted"}
+> GET /api/files/<file:1>
+< 404 [Content-Type: application/json] {"error":"No file with that id: the session may have been deleted"}
+> GET /api/files/nope
+< 404 [Content-Type: application/json] {"error":"No file with that id: the session may have been deleted"}
+> POST /api/permissions/nope {"decision":"once"}
+< 404 [Content-Type: application/json] {"error":"That decision is no longer pending: the turn moved on"}
+> POST /api/questions/nope {}
+< 404 [Content-Type: application/json] {"error":"That question is no longer open: the turn moved on"}
+> PUT /api/agents/nope {}
+< 404 [Content-Type: application/json] {"error":"No agent with that id: it may have been deleted"}
+> DELETE /api/agents/nope
+< 404 [Content-Type: application/json] {"error":"No agent with that id: it may have been deleted"}
+> POST /api/agents/nope/select
+< 404 [Content-Type: application/json] {"error":"No agent with that id: it may have been deleted"}
+> PUT /api/routines/nope {}
+< 400 [Content-Type: application/json] {"error":"Choose a project for the routine"}
+> DELETE /api/routines/nope
+< 404 [Content-Type: application/json] {"error":"No routine has that id: it may have been deleted"}
+> POST /api/routines/nope/run
+< 404 [Content-Type: application/json] {"error":"No routine has that id: it may have been deleted"}
+> POST /api/sessions {"project":"/not/added"}
+< 400 [Content-Type: application/json] {"error":"That folder is not in the project list: add it first"}
+> GET /api/events?session=<sess:1>&from=x
+< 200 [Content-Type: text/event-stream] :ping
+=== model probes (set) ===
+GET /props [Accept: application/json; Authorization: Bearer sk-fake]
+GET /v1/models [Accept: application/json; Authorization: Bearer sk-fake]
+=== session list events (set) ===
+states {"running":{},"states":{}}
+=== files ===
+--- home/allowlist.json
+(0600) {}
+--- home/config.json
+(0600) {
+  "listen": "127.0.0.1:8137",
+  "agents": [
+    {
+      "id": "<agt:1>",
+      "name": "Main",
+      "enabled": true,
+      "url": "http://<model>",
+      "key": "sk-fake",
+      "protocol": "llamacpp",
+      "model": "test-model",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+    }
+  ],
+  "agent": "<agt:1>",
+  "permissions": "ask",
+  "toolset": "full",
+  "compact_at": 0.8,
+  "shell": "/bin/sh",
+  "command_timeout_s": 120,
+  "background_after_s": 30,
+  "output_limit_bytes": 16384,
+  "max_tool_calls": 50,
+  "subagent_wait": false,
+  "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+      {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": ""
+      }
+    ]
+  },
+  "projects": [
+    "<root>/project"
+  ]
+}
+--- home/files/
+(empty folder)
+--- home/lock
+(0600) (present)
+--- home/log/
+(empty folder)
+--- home/sessions/.sessions.lock
+(0600) (present)
+--- home/token
+(0600) (present)
+--- home/uploads/
+(empty folder)
+=== normalised ===
+<id>: random ids, numbered in order of first appearance so that reuse is still checked
+<model>: address of the scripted model server, whose port is chosen per run
+<n>: event sequence numbers, which count text frames whose boundaries depend on a timer
+<root>: temporary folder of the run

@@ -1,0 +1,160 @@
+=== suite 950dd1cc7ba300f9 ===
+=== api ===
+> GET /api/git?project=<root>/project
+< 200 [Content-Type: application/json] {"available":true,"repo":false}
+> GET /api/git/log?project=<root>/project
+< 200 [Content-Type: application/json] {"available":true,"repo":false}
+> POST /api/git/commit {"project":"<root>/project","message":"m"}
+< 200 [Content-Type: application/json] {"available":true,"repo":false}
+> POST /api/git/init {"project":"/nope"}
+< 404 [Content-Type: application/json] {"error":"No project at that path: add it first"}
+> POST /api/git/init {"project":"<root>/project"}
+< 200 [Content-Type: application/json] {"ok":true}
+> GET /api/git?project=<root>/project
+< 200 [Content-Type: application/json] {"available":true,"repo":true,"status":{"branch":"master","detached":false,"head":"","ahead":0,"behind":0,"remotes":false,"staged":[],"unstaged":[],"hidden":0}}
+> GET /api/git?project=<root>/project
+< 200 [Content-Type: application/json] {"available":true,"repo":true,"status":{"branch":"main","detached":false,"head":"","ahead":0,"behind":0,"remotes":false,"staged":[],"unstaged":[{"path":"a.txt","state":"untracked","added":30,"removed":0,"omitted":0,"hunks":[{"old_start":0,"old_lines":0,"new_start":1,"new_lines":30,"lines":[{"kind":"added","text":"line 1"},{"kind":"added","text":"line 2"},{"kind":"added","text":"line 3"},{"kind":"added","text":"line 4"},{"kind":"added","text":"line 5"},{"kind":"added","text":"line 6"},{"kind":"added","text":"line 7"},{"kind":"added","text":"line 8"},{"kind":"added","text":"line 9"},{"kind":"added","text":"line 10"},{"kind":"added","text":"line 11"},{"kind":"added","text":"line 12"},{"kind":"added","text":"line 13"},{"kind":"added","text":"line 14"},{"kind":"added","text":"line 15"},{"kind":"added","text":"line 16"},{"kind":"added","text":"line 17"},{"kind":"added","text":"line 18"},{"kind":"added","text":"line 19"},{"kind":"added","text":"line 20"},{"kind":"added","text":"line 21"},{"kind":"added","text":"line 22"},{"kind":"added","text":"line 23"},{"kind":"added","text":"line 24"},{"kind":"added","text":"line 25"},{"kind":"added","text":"line 26"},{"kind":"added","text":"line 27"},{"kind":"added","text":"line 28"},{"kind":"added","text":"line 29"},{"kind":"added","text":"line 30"}]}]},{"path":"é \"q\".txt","state":"untracked","added":1,"removed":0,"omitted":0,"hunks":[{"old_start":0,"old_lines":0,"new_start":1,"new_lines":1,"lines":[{"kind":"added","text":"x"}]}]}],"hidden":0}}
+> POST /api/git/stage {"project":"<root>/project","paths":["a.txt"]}
+< 200 [Content-Type: application/json] {"ok":true}
+> POST /api/git/commit {"project":"<root>/project","message":""}
+< 409 [Content-Type: application/json] {"error":"Commit failed: a commit needs a message"}
+> POST /api/git/commit {"project":"<root>/project","message":"First <commit>"}
+< 200 [Content-Type: application/json] {"hash":"9b90590","ok":true}
+> GET /api/git/log?project=<root>/project
+< 200 [Content-Type: application/json] {"commits":[{"hash":"9b905906da115cf01ecb8268e318fcb56e33494b","short":"9b90590","subject":"First \u003ccommit\u003e","author":"Fixture","when":1577836800,"pushed":false}]}
+> GET /api/git/patch?project=<root>/project&path=a.txt
+< 200 [Content-Type: application/json] {"patch":"diff --git a/a.txt b/a.txt\nindex ac9837c..499a33a 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,5 +1,5 @@\n line 1\n-line 2\n+line two\n line 3\n line 4\n line 5\n@@ -25,6 +25,6 @@ line 24\n line 25\n line 26\n line 27\n-line 28\n+line twenty-eight\n line 29\n line 30\ndiff --git \"a/é \\\"q\\\".txt\" \"b/é \\\"q\\\".txt\"\nnew file mode 100644\n--- /dev/null\n+++ \"b/é \\\"q\\\".txt\"\n@@ -0,0 +1,1 @@\n+x\n"}
+> GET /api/git/show?project=<root>/project&hash=9b905906da115cf01ecb8268e318fcb56e33494b
+< 200 [Content-Type: application/json] {"files":[{"path":"a.txt","state":"new","added":30,"removed":0}]}
+> GET /api/git/show?project=<root>/project&hash=zzz
+< 409 [Content-Type: application/json] {"error":"Read the commit failed: ambiguous argument 'zzz': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git \u003ccommand\u003e [\u003crevision\u003e...] -- [\u003cfile\u003e...]'"}
+> GET /api/git/show?project=<root>/project&hash=--all
+< 400 [Content-Type: application/json] {"error":"Name a commit by its hash"}
+> GET /api/git/patch?project=<root>/project&path=../x
+< 200 [Content-Type: application/json] {"patch":"diff --git a/a.txt b/a.txt\nindex ac9837c..499a33a 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,5 +1,5 @@\n line 1\n-line 2\n+line two\n line 3\n line 4\n line 5\n@@ -25,6 +25,6 @@ line 24\n line 25\n line 26\n line 27\n-line 28\n+line twenty-eight\n line 29\n line 30\ndiff --git \"a/é \\\"q\\\".txt\" \"b/é \\\"q\\\".txt\"\nnew file mode 100644\n--- /dev/null\n+++ \"b/é \\\"q\\\".txt\"\n@@ -0,0 +1,1 @@\n+x\n"}
+> GET /api/git?project=<root>/project
+< 200 [Content-Type: application/json] {"available":true,"repo":true,"status":{"branch":"main","detached":false,"head":"9b90590","ahead":0,"behind":0,"remotes":false,"staged":[],"unstaged":[{"path":"a.txt","state":"changed","added":2,"removed":2,"omitted":0,"hunks":[{"old_start":1,"old_lines":5,"new_start":1,"new_lines":5,"lines":[{"kind":"context","text":"line 1"},{"kind":"removed","text":"line 2"},{"kind":"added","text":"line two"},{"kind":"context","text":"line 3"},{"kind":"context","text":"line 4"},{"kind":"context","text":"line 5"}]},{"old_start":25,"old_lines":6,"new_start":25,"new_lines":6,"section":"line 24","lines":[{"kind":"context","text":"line 25"},{"kind":"context","text":"line 26"},{"kind":"context","text":"line 27"},{"kind":"removed","text":"line 28"},{"kind":"added","text":"line twenty-eight"},{"kind":"context","text":"line 29"},{"kind":"context","text":"line 30"}]}]},{"path":"é \"q\".txt","state":"untracked","added":1,"removed":0,"omitted":0,"hunks":[{"old_start":0,"old_lines":0,"new_start":1,"new_lines":1,"lines":[{"kind":"added","text":"x"}]}]}],"hidden":0}}
+> GET /api/git/branches?project=<root>/project
+< 200 [Content-Type: application/json] {"local":[{"name":"main","current":true,"ahead":0,"behind":0}],"remote":[]}
+> POST /api/git/hunk {"project":"<root>/project","action":"stage","hunk":{"path":"a.txt","index":0,"header":"@@ -1,5 +1,5 @@"}}
+< 409 [Content-Type: application/json] {"error":"That hunk has changed since it was shown: look again and retry"}
+> POST /api/git/hunk {"project":"<root>/project","action":"stage","hunk":{"path":"a.txt","index":9,"header":"x"}}
+< 409 [Content-Type: application/json] {"error":"That hunk has changed since it was shown: look again and retry"}
+> POST /api/git/hunk {"project":"<root>/project","action":"burn"}
+< 400 [Content-Type: application/json] {"error":"Name the hunk to change"}
+> GET /api/git?project=<root>/project
+< 200 [Content-Type: application/json] {"available":true,"repo":true,"status":{"branch":"main","detached":false,"head":"9b90590","ahead":0,"behind":0,"remotes":false,"staged":[],"unstaged":[{"path":"a.txt","state":"changed","added":2,"removed":2,"omitted":0,"hunks":[{"old_start":1,"old_lines":5,"new_start":1,"new_lines":5,"lines":[{"kind":"context","text":"line 1"},{"kind":"removed","text":"line 2"},{"kind":"added","text":"line two"},{"kind":"context","text":"line 3"},{"kind":"context","text":"line 4"},{"kind":"context","text":"line 5"}]},{"old_start":25,"old_lines":6,"new_start":25,"new_lines":6,"section":"line 24","lines":[{"kind":"context","text":"line 25"},{"kind":"context","text":"line 26"},{"kind":"context","text":"line 27"},{"kind":"removed","text":"line 28"},{"kind":"added","text":"line twenty-eight"},{"kind":"context","text":"line 29"},{"kind":"context","text":"line 30"}]}]},{"path":"é \"q\".txt","state":"untracked","added":1,"removed":0,"omitted":0,"hunks":[{"old_start":0,"old_lines":0,"new_start":1,"new_lines":1,"lines":[{"kind":"added","text":"x"}]}]}],"hidden":0}}
+> POST /api/git/unstage {"project":"<root>/project","paths":["a.txt"]}
+< 200 [Content-Type: application/json] {"ok":true}
+> POST /api/git/discard {"project":"<root>/project","paths":["a.txt"]}
+< 200 [Content-Type: application/json] {"ok":true}
+> POST /api/git/stage {"project":"<root>/project","paths":[]}
+< 200 [Content-Type: application/json] {"ok":true}
+> POST /api/git/stage {"project":"<root>/project","all":true}
+< 200 [Content-Type: application/json] {"ok":true}
+> POST /api/git/stage {"project":"<root>/project","paths":["é \"q\".txt"]}
+< 200 [Content-Type: application/json] {"ok":true}
+> POST /api/git/commit {"project":"<root>/project","message":"Add the quoted file"}
+< 200 [Content-Type: application/json] {"hash":"40499cf","ok":true}
+> POST /api/git/stash {"project":"<root>/project","message":"wip"}
+< 200 [Content-Type: application/json] {"ok":true}
+> GET /api/git?project=<root>/project
+< 200 [Content-Type: application/json] {"available":true,"repo":true,"status":{"branch":"main","detached":false,"head":"40499cf","ahead":0,"behind":0,"remotes":false,"staged":[],"unstaged":[],"hidden":0}}
+> POST /api/git/commit {"project":"<root>/project","message":"Second","all":true,"push":true}
+< 200 [Content-Type: application/json] {"hash":"001b5a4","ok":true,"push_error":"Committed 001b5a4, but the push failed: this repository has no remote to push to"}
+> POST /api/git/checkout {"project":"<root>/project","branch":"feature","create":true}
+< 200 [Content-Type: application/json] {"ok":true}
+> POST /api/git/checkout {"project":"<root>/project","branch":"main"}
+< 200 [Content-Type: application/json] {"ok":true}
+> POST /api/git/checkout {"project":"<root>/project","branch":"-x"}
+< 409 [Content-Type: application/json] {"error":"Switch branch failed: there is no branch named -x"}
+> POST /api/git/undo {"project":"<root>/project"}
+< 200 [Content-Type: application/json] {"ok":true}
+> POST /api/git/fetch {"project":"<root>/project"}
+< 200 [Content-Type: application/json] {"ok":true}
+> POST /api/git/pull {"project":"<root>/project"}
+< 409 [Content-Type: application/json] {"error":"Pull failed: There is no tracking information for the current branch.\nPlease specify which branch you want to merge with.\nSee git-pull(1) for details.\ngit pull \u003cremote\u003e \u003cbranch\u003e\nIf you wish to set tracking information for this branch you can do so with:\ngit branch --set-upstream-to=\u003cremote\u003e/\u003cbranch\u003e main"}
+> POST /api/git/push {"project":"<root>/project"}
+< 409 [Content-Type: application/json] {"error":"Push failed: this repository has no remote to push to"}
+> POST /api/git/explode {"project":"<root>/project"}
+< 404 [Content-Type: application/json] {"error":"No git action named \"explode\""}
+> GET /api/git?project=<root>/project
+< 200 [Content-Type: application/json] {"available":true,"repo":true,"status":{"branch":"main","detached":false,"head":"40499cf","ahead":0,"behind":0,"remotes":false,"staged":[{"path":"a.txt","state":"changed","added":1,"removed":30,"omitted":0,"hunks":[{"old_start":1,"old_lines":30,"new_start":1,"new_lines":1,"lines":[{"kind":"removed","text":"line 1"},{"kind":"removed","text":"line 2"},{"kind":"removed","text":"line 3"},{"kind":"removed","text":"line 4"},{"kind":"removed","text":"line 5"},{"kind":"removed","text":"line 6"},{"kind":"removed","text":"line 7"},{"kind":"removed","text":"line 8"},{"kind":"removed","text":"line 9"},{"kind":"removed","text":"line 10"},{"kind":"removed","text":"line 11"},{"kind":"removed","text":"line 12"},{"kind":"removed","text":"line 13"},{"kind":"removed","text":"line 14"},{"kind":"removed","text":"line 15"},{"kind":"removed","text":"line 16"},{"kind":"removed","text":"line 17"},{"kind":"removed","text":"line 18"},{"kind":"removed","text":"line 19"},{"kind":"removed","text":"line 20"},{"kind":"removed","text":"line 21"},{"kind":"removed","text":"line 22"},{"kind":"removed","text":"line 23"},{"kind":"removed","text":"line 24"},{"kind":"removed","text":"line 25"},{"kind":"removed","text":"line 26"},{"kind":"removed","text":"line 27"},{"kind":"removed","text":"line 28"},{"kind":"removed","text":"line 29"},{"kind":"removed","text":"line 30"},{"kind":"added","text":"second"}]}]}],"unstaged":[],"hidden":0}}
+=== model probes (set) ===
+GET /props [Accept: application/json; Authorization: Bearer sk-fake]
+GET /v1/models [Accept: application/json; Authorization: Bearer sk-fake]
+=== session list events (set) ===
+states {"running":{},"states":{}}
+=== files ===
+--- home/allowlist.json
+(0600) {}
+--- home/config.json
+(0600) {
+  "listen": "127.0.0.1:8137",
+  "agents": [
+    {
+      "id": "<agt:1>",
+      "name": "Main",
+      "enabled": true,
+      "url": "http://<model>",
+      "key": "sk-fake",
+      "protocol": "llamacpp",
+      "model": "test-model",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+    }
+  ],
+  "agent": "<agt:1>",
+  "permissions": "ask",
+  "toolset": "full",
+  "compact_at": 0.8,
+  "shell": "/bin/sh",
+  "command_timeout_s": 120,
+  "background_after_s": 30,
+  "output_limit_bytes": 16384,
+  "max_tool_calls": 50,
+  "subagent_wait": false,
+  "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+      {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": ""
+      }
+    ]
+  },
+  "projects": [
+    "<root>/project"
+  ]
+}
+--- home/files/
+(empty folder)
+--- home/lock
+(0600) (present)
+--- home/log/
+(empty folder)
+--- home/sessions/.sessions.lock
+(0600) (present)
+--- home/token
+(0600) (present)
+--- home/uploads/
+(empty folder)
+--- project/.git/
+
+--- project/a.txt
+(0644) second
+--- project/é "q".txt
+(0600) x
+=== normalised ===
+<id>: random ids, numbered in order of first appearance so that reuse is still checked
+<model>: address of the scripted model server, whose port is chosen per run
+<n>: event sequence numbers, which count text frames whose boundaries depend on a timer
+<root>: temporary folder of the run

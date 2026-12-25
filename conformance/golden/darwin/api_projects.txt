@@ -1,0 +1,129 @@
+=== suite 950dd1cc7ba300f9 ===
+=== api ===
+> POST /api/projects {"path":"<root>/other"}
+< 200 [Content-Type: application/json] {"projects":["<root>/other","<root>/project"]}
+> POST /api/projects {"path":"<root>/other/"}
+< 409 [Content-Type: application/json] {"error":"<root>/other is already in the project list"}
+> POST /api/projects {"path":"<root>/nope"}
+< 400 [Content-Type: application/json] {"error":"Open <root>/nope: no such folder, or it cannot be read"}
+> POST /api/projects {"path":"relative"}
+< 400 [Content-Type: application/json] {"error":"Open <root>/relative: no such folder, or it cannot be read"}
+> POST /api/projects {"path":"<root>/other/f"}
+< 400 [Content-Type: application/json] {"error":"<root>/other/f is a file: choose a folder"}
+> POST /api/projects {"path":""}
+< 400 [Content-Type: application/json] {"error":"The path is empty: choose a folder"}
+> PUT /api/projects {"paths":["<root>/other","<root>/project"]}
+< 200 [Content-Type: application/json] {"projects":["<root>/other","<root>/project"]}
+> PUT /api/projects {"paths":["<root>/other"]}
+< 400 [Content-Type: application/json] {"error":"The order does not name every project exactly once: refetch the list and try again"}
+> GET /api/state
+< 200 [Content-Type: application/json] {"agent":"<agt:1>","agents":[{"id":"<agt:1>","name":"Main","enabled":true,"calls":[],"url":"http://<model>","key":"sk-fake","protocol":"llamacpp","model":"test-model","effort":"medium","preserve_reasoning":true,"temperature":null,"top_p":null,"top_k":null,"repeat_penalty":null,"max_tokens":null,"max_context":null,"seed":null,"concurrency":1,"description":"","instructions":""}],"autoload":false,"build":"","config":{"agent":"<agt:1>","permissions":"ask","toolset":"full","tools":[],"compact_at":0.8,"shell":"/bin/sh","command_timeout_s":120,"background_after_s":30,"output_limit_bytes":16384,"max_tool_calls":50,"subagent_wait":false,"listen":"127.0.0.1:8137"},"config_notes":[],"detect_error":"","detect_kind":"","mode":"single","models":[{"id":"test-model","status":"loaded","ctx_hint":0,"ctx_source":"","modalities":[],"failed":false}],"models_error":"","models_kind":"","os":"darwin","projects":["<root>/other","<root>/project"],"protocols":[{"name":"llamacpp","label":"llama.cpp","hint":"A llama.cpp server, one model or a router.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"],"default":true},{"name":"basalt","label":"Basalt","hint":"A Basalt local inference server.","sampling":["temperature","top_p","top_k","repeat_penalty","seed"]},{"name":"chat","label":"Chat","hint":"Any OpenAI-compatible chat completions endpoint.","sampling":["temperature","top_p","seed"]},{"name":"responses","label":"Responses","hint":"The OpenAI Responses API.","sampling":["temperature","top_p"]},{"name":"anthropic","label":"Anthropic","hint":"The Anthropic Messages API.","sampling":[]}],"search":{"provider":"","paused":false,"max_hits":10,"max_chars":4000,"timeout_s":20,"providers":[{"name":"exa","url":"https://api.exa.ai","key":""}],"known":["exa"],"ready":false},"version":"0.1.0"}
+> GET /api/projects/files?project=<root>/project&q=
+< 200 [Content-Type: application/json] {"files":["b.log","README.md","ignored/a",".gitignore","src/main.go","src/util.go"]}
+> GET /api/projects/files?project=<root>/project&q=main
+< 200 [Content-Type: application/json] {"files":["src/main.go"]}
+> GET /api/projects/files?project=<root>/project&q=SRC/
+< 200 [Content-Type: application/json] {"files":["src/main.go","src/util.go"]}
+> GET /api/projects/files?project=<root>/project&q=zzz
+< 200 [Content-Type: application/json] {"files":[]}
+> GET /api/projects/files?project=/nope&q=x
+< 404 [Content-Type: application/json] {"error":"No project at that path: add it first"}
+> POST /api/sessions {"project":"<root>/project"}
+< 200 [Content-Type: application/json] {"bytes":0,"created":"<time>","id":"<sess:1>","messages":0,"model":"test-model","project":"<root>/project","state":"idle","title":"","updated":"<time>"}
+> GET /api/sessions
+< 200 [Content-Type: application/json] {"sessions":[{"id":"<sess:1>","project":"<root>/project","agent":"<agt:1>","model":"test-model","title":"","created":"<time>","updated":"<time>","messages":0,"bytes":<bytes>}]}
+> GET /api/sessions?project=<root>/other
+< 200 [Content-Type: application/json] {"sessions":[]}
+> DELETE /api/projects {"path":"<root>/project"}
+< 200 [Content-Type: application/json] {"projects":["<root>/other"],"sessions_deleted":1}
+> GET /api/sessions
+< 200 [Content-Type: application/json] {"sessions":[]}
+> DELETE /api/projects {"path":"<root>/project"}
+< 200 [Content-Type: application/json] {"projects":["<root>/other"],"sessions_deleted":0}
+=== model probes (set) ===
+GET /props [Accept: application/json; Authorization: Bearer sk-fake]
+GET /v1/models [Accept: application/json; Authorization: Bearer sk-fake]
+=== session list events (set) ===
+states {"running":{},"states":{}}
+=== files ===
+--- home/allowlist.json
+(0600) {}
+--- home/config.json
+(0600) {
+  "listen": "127.0.0.1:8137",
+  "agents": [
+    {
+      "id": "<agt:1>",
+      "name": "Main",
+      "enabled": true,
+      "url": "http://<model>",
+      "key": "sk-fake",
+      "protocol": "llamacpp",
+      "model": "test-model",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+    }
+  ],
+  "agent": "<agt:1>",
+  "permissions": "ask",
+  "toolset": "full",
+  "compact_at": 0.8,
+  "shell": "/bin/sh",
+  "command_timeout_s": 120,
+  "background_after_s": 30,
+  "output_limit_bytes": 16384,
+  "max_tool_calls": 50,
+  "subagent_wait": false,
+  "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+      {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": ""
+      }
+    ]
+  },
+  "projects": [
+    "<root>/other"
+  ]
+}
+--- home/files/
+(empty folder)
+--- home/lock
+(0600) (present)
+--- home/log/
+(empty folder)
+--- home/sessions/.sessions.lock
+(0600) (present)
+--- home/token
+(0600) (present)
+--- home/uploads/
+(empty folder)
+--- project/.gitignore
+(0600) ignored/
+*.log
+--- project/README.md
+(0600) x
+--- project/b.log
+(0600) x
+--- project/ignored/a
+(0600) x
+--- project/src/main.go
+(0600) package main
+--- project/src/util.go
+(0600) x
+=== normalised ===
+<bytes>: size of a session file, which varies with the digits of its timestamps and durations
+<id>: random ids, numbered in order of first appearance so that reuse is still checked
+<model>: address of the scripted model server, whose port is chosen per run
+<n>: event sequence numbers, which count text frames whose boundaries depend on a timer
+<root>: temporary folder of the run
+<time>: wall clock timestamps

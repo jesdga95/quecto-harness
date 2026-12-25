@@ -1,0 +1,93 @@
+=== suite 950dd1cc7ba300f9 ===
+=== api ===
+> POST /api/sessions {"project":"<root>/project"}
+< 200 [Content-Type: application/json] {"bytes":0,"created":"<time>","id":"<sess:1>","messages":0,"model":"test-model","project":"<root>/project","state":"idle","title":"","updated":"<time>"}
+> POST /api/sessions/<sess:1>/message {"text":"anyone?"}
+< 202 [Content-Type: application/json] {"attachments":[],"queued":false,"seq":1,"state":<state>}
+> GET /api/sessions/<sess:1>
+< 200 [Content-Type: application/json] {"children":[],"compactable":false,"compactions":0,"draft":null,"effort":"","entries":[{"seq":1,"kind":"user","role":"user","content":"anyone?","in_context":true,"visible":true,"at":"<time>","meta":{"mode":"execute"}}],"fill":1,"id":"<sess:1>","last_seq":<n>,"mode":"execute","model":"test-model","n_ctx":0,"n_ctx_source":"","parent":"","pending":[],"plan":null,"project":"<root>/project","routine_mode":"","state":"idle","steers":[],"todos":[],"tools":[],"toolset":"full","updated":"<time>"}
+> GET /api/models
+< 502 [Content-Type: application/json] {"error":"Reach http://127.0.0.1:1: the model server is not answering, check it is running and that the address is right"}
+=== events of session 1 ===
+status {"seq":<n>,"state":"preflight","type":"status"}
+status {"seq":<n>,"state":"loading","type":"status"}
+status {"seq":<n>,"state":"failed","type":"status"}
+error {"kind":"unreachable","message":"Reach http://127.0.0.1:1: the model server is not answering, check it is running and that the address is right","seq":<n>,"type":"error"}
+done {"finish_reason":"error","iterations":0,"seq":<n>,"type":"done"}
+status {"seq":<n>,"state":"idle","type":"status"}
+=== session list events (set) ===
+state {"session":"<sess:1>","state":"failed"}
+state {"session":"<sess:1>","state":"idle"}
+state {"session":"<sess:1>","state":"loading"}
+state {"session":"<sess:1>","state":"preflight"}
+states {"running":{},"states":{}}
+=== files ===
+--- home/allowlist.json
+(0600) {}
+--- home/config.json
+(0600) {
+  "listen": "127.0.0.1:8137",
+  "agents": [
+    {
+      "id": "<agt:1>",
+      "name": "Main",
+      "enabled": true,
+      "url": "http://127.0.0.1:1",
+      "key": "sk-fake",
+      "protocol": "llamacpp",
+      "model": "test-model",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+    }
+  ],
+  "agent": "<agt:1>",
+  "permissions": "ask",
+  "toolset": "full",
+  "compact_at": 0.8,
+  "shell": "/bin/sh",
+  "command_timeout_s": 120,
+  "background_after_s": 30,
+  "output_limit_bytes": 16384,
+  "max_tool_calls": 50,
+  "subagent_wait": false,
+  "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+      {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": ""
+      }
+    ]
+  },
+  "projects": [
+    "<root>/project"
+  ]
+}
+--- home/files/
+(empty folder)
+--- home/lock
+(0600) (present)
+--- home/log/
+(empty folder)
+--- home/sessions/.sessions.lock
+(0600) (present)
+--- home/sessions/<sess:1>.json
+(0600) {"id":"<sess:1>","project":"<root>/project","agent":"<agt:1>","model":"test-model","mode":"execute","toolset":"full","title":"anyone?","named":false,"created":"<time>","updated":"<time>","n_ctx":0,"n_ctx_source":"","compactions":0,"entries":[{"seq":1,"kind":"user","role":"user","content":"anyone?","in_context":true,"visible":true,"at":"<time>","meta":{"mode":"execute"}}]}
+--- home/token
+(0600) (present)
+--- home/uploads/
+(empty folder)
+=== normalised ===
+<id>: random ids, numbered in order of first appearance so that reuse is still checked
+<n>: event sequence numbers, which count text frames whose boundaries depend on a timer
+<root>: temporary folder of the run
+<state>: how far a turn had got when the message that started it was answered
+<time>: wall clock timestamps
