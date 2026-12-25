@@ -1,0 +1,44 @@
+[package]
+name = "text"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui.workspace = true
+gpui-base.workspace = true
+theme.workspace = true
+anyhow.workspace = true
+text-md = { path = "../text-md" }
+text-highlight = { path = "../text-highlight" }
+ratex-parser = "=0.1.16"
+ratex-layout = "=0.1.16"
+ratex-types = "=0.1.16"
+ratex-katex-fonts = "=0.1.16"
+unicode-linebreak = "0.1.5"
+unicode-segmentation = "1.12"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSPasteboard", "NSResponder"] }
+objc2-foundation = { version = "0.3", features = ["NSString"] }
+
+[features]
+# Headless text shaping and rendering, for tests and comparison tools. The
+# scroll test is built without it.
+headless = ["gpui/test-support", "gpui_platform/test-support"]
+
+[dev-dependencies]
+gpui_platform.workspace = true
+serde_json.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
+parity = { path = "../../../parity", features = ["screen"] }
+
+[[example]]
+name = "measure"
+required-features = ["headless"]
+
+# The platform must be made on the main thread.
+[[test]]
+name = "layout"
+harness = false
+required-features = ["headless"]
