@@ -296,8 +296,9 @@ impl Engine {
         self.publish_usage(s);
     }
 
-    /// Ends the turn on an error. The message is not kept in the transcript.
+    /// Ends the turn on an error, which stays in the transcript.
     fn fail(&self, s: &Arc<Session>, kind: &str, message: &str, clock: &TurnClock) {
+        s.lock().append(crate::brief::failure(kind, message));
         self.set_state(s, TurnState::Failed);
         self.publish_error(&s.id, kind, message);
         self.end_turn(s, TurnState::Idle, "error", 0, clock);

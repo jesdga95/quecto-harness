@@ -489,7 +489,15 @@ fn an_upstream_error_is_retried_and_ends_the_turn() {
     let notes = of_kind(&s, "status");
     let retries = notes.iter().filter(|e| e.content.contains("Trying again"));
     assert_eq!(retries.count(), 2);
-    assert!(of_kind(&s, "error").is_empty());
+    let last = notes.last().expect("a note");
+    assert_eq!(
+        (last.kind.as_str(), last.content.as_str()),
+        ("status", message.as_str())
+    );
+    assert!(
+        last.meta.contains_key("error") && !last.in_context,
+        "{last:?}"
+    );
     let states = h.rec.states();
     assert_eq!(states[states.len() - 2], "failed", "{states:?}");
 }

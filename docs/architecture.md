@@ -249,7 +249,8 @@ Messages already sent to a model are not rewritten; later requests append to the
 One JSON file per session, mode `0600`, holding the header (project, agent, model, modes,
 title, plan, todos, context size) and the entries. An entry is a `user`, `assistant`,
 `tool`, `compaction` or `status` row with `in_context` and `visible` flags: the first
-decides what the model receives, the second what the app shows.
+decides what the model receives, the second what the app shows. An error that ends a turn is
+a `status` row with `error` in its `meta`.
 
 The file is written after each step and flushed to disk when a turn ends and before a call
 that can change something runs. Streaming fragments are not written. On reload, calls left

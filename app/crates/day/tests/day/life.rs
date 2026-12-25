@@ -177,6 +177,19 @@ pub fn play(mut world: World) -> Stage {
         s.shot("finished");
     });
 
+    s.journey("a turn that failed still says why when opened again", |s| {
+        let why = r#"{"error":{"message":"The heron flew off"}}"#;
+        s.world.model.queue([reply().status(400, why)]);
+        s.ask("where is the heron");
+        s.until_text("The heron flew off");
+        s.shot("failed");
+        s.reopen();
+        s.until_text("The heron flew off");
+        // The page fades in first.
+        s.wait(800);
+        s.shot("failed-reopened");
+    });
+
     s.journey("a fresh start of both", |s| {
         let before: Vec<String> = s.items().iter().map(|i| i.kind().to_owned()).collect();
         s.quit();

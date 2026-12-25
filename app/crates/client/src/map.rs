@@ -641,6 +641,10 @@ fn add_entry(items: &mut Vec<Item>, e: &p::Entry) {
             summary: e.content.clone(),
             seq: Some(e.seq),
         })),
+        EntryKind::Status if meta.contains_key("error") => items.push(Item::Error(ErrorItem {
+            id: format!("e{seq}"),
+            message: e.content.clone(),
+        })),
         EntryKind::Status => items.push(Item::Status(StatusItem {
             id: format!("s{seq}"),
             text: e.content.clone(),

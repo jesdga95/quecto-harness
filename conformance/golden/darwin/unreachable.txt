@@ -5,7 +5,7 @@
 > POST /api/sessions/<sess:1>/message {"text":"anyone?"}
 < 202 [Content-Type: application/json] {"attachments":[],"queued":false,"seq":1,"state":<state>}
 > GET /api/sessions/<sess:1>
-< 200 [Content-Type: application/json] {"children":[],"compactable":false,"compactions":0,"draft":null,"effort":"","entries":[{"seq":1,"kind":"user","role":"user","content":"anyone?","in_context":true,"visible":true,"at":"<time>","meta":{"mode":"execute"}}],"fill":1,"id":"<sess:1>","last_seq":<n>,"mode":"execute","model":"test-model","n_ctx":0,"n_ctx_source":"","parent":"","pending":[],"plan":null,"project":"<root>/project","routine_mode":"","state":"idle","steers":[],"todos":[],"tools":[],"toolset":"full","updated":"<time>"}
+< 200 [Content-Type: application/json] {"children":[],"compactable":false,"compactions":0,"draft":null,"effort":"","entries":[{"seq":1,"kind":"user","role":"user","content":"anyone?","in_context":true,"visible":true,"at":"<time>","meta":{"mode":"execute"}},{"seq":2,"kind":"status","role":"","content":"Reach http://127.0.0.1:1: the model server is not answering, check it is running and that the address is right","in_context":false,"visible":true,"at":"<time>","meta":{"error":"unreachable"}}],"fill":1,"id":"<sess:1>","last_seq":<n>,"mode":"execute","model":"test-model","n_ctx":0,"n_ctx_source":"","parent":"","pending":[],"plan":null,"project":"<root>/project","routine_mode":"","state":"idle","steers":[],"todos":[],"tools":[],"toolset":"full","updated":"<time>"}
 > GET /api/models
 < 502 [Content-Type: application/json] {"error":"Reach http://127.0.0.1:1: the model server is not answering, check it is running and that the address is right"}
 === events of session 1 ===
@@ -80,7 +80,7 @@ states {"running":{},"states":{}}
 --- home/sessions/.sessions.lock
 (0600) (present)
 --- home/sessions/<sess:1>.json
-(0600) {"id":"<sess:1>","project":"<root>/project","agent":"<agt:1>","model":"test-model","mode":"execute","toolset":"full","title":"anyone?","named":false,"created":"<time>","updated":"<time>","n_ctx":0,"n_ctx_source":"","compactions":0,"entries":[{"seq":1,"kind":"user","role":"user","content":"anyone?","in_context":true,"visible":true,"at":"<time>","meta":{"mode":"execute"}}]}
+(0600) {"id":"<sess:1>","project":"<root>/project","agent":"<agt:1>","model":"test-model","mode":"execute","toolset":"full","title":"anyone?","named":false,"created":"<time>","updated":"<time>","n_ctx":0,"n_ctx_source":"","compactions":0,"entries":[{"seq":1,"kind":"user","role":"user","content":"anyone?","in_context":true,"visible":true,"at":"<time>","meta":{"mode":"execute"}},{"seq":2,"kind":"status","role":"","content":"Reach http://127.0.0.1:1: the model server is not answering, check it is running and that the address is right","in_context":false,"visible":true,"at":"<time>","meta":{"error":"unreachable"}}]}
 --- home/token
 (0600) (present)
 --- home/uploads/

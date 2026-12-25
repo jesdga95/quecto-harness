@@ -230,6 +230,13 @@ impl Engine {
     }
 }
 
+/// The line an error leaves, so that it is still there when the session is read again.
+pub(crate) fn failure(kind: &str, message: &str) -> Entry {
+    let mut entry = status(message.into());
+    entry.meta.insert("error".into(), kind.into());
+    entry
+}
+
 /// A line of the transcript that is never sent.
 pub(crate) fn status(content: String) -> Entry {
     Entry {
