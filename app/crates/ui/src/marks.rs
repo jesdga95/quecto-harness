@@ -66,6 +66,56 @@ impl RenderOnce for Spinner {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TodoMark {
+    Doing,
+    Done,
+}
+
+impl TodoMark {
+    /// The mark's line in units of the 14px square, from its centre.
+    fn line(self) -> [(f32, f32); 3] {
+        match self {
+            TodoMark::Doing => [(-1.25, -2.5), (1.25, 0.0), (-1.25, 2.5)],
+            TodoMark::Done => [(2.7, -1.85), (-1.0, 1.85), (-2.7, 0.15)],
+        }
+    }
+}
+
+/// The 14px square of a plan step with a chevron in hand or a tick when done.
+pub fn todo_box(mark: TodoMark, edge: Hsla, ink: Hsla) -> impl IntoElement {
+    canvas(
+        |_, _, _| {},
+        move |bounds, _, window, _| {
+            // Edge and mark start from one device pixel, so neither rounds alone.
+            let scale = window.scale_factor();
+            let snap = |v: Pixels| px((f32::from(v) * scale).round() / scale);
+            let origin = point(snap(bounds.origin.x), snap(bounds.origin.y));
+            let bounds = gpui::Bounds::new(origin, bounds.size);
+            let unit = bounds.size.width / 14.0;
+            window.paint_quad(gpui::quad(
+                bounds,
+                unit * 3.5,
+                gpui::transparent_black(),
+                unit * 2.0,
+                edge,
+                gpui::BorderStyle::Solid,
+            ));
+            let center = bounds.center();
+            let [a, b, c] = mark.line().map(|(x, y)| center + point(unit * x, unit * y));
+            let mut path = PathBuilder::stroke(unit * 1.1);
+            path.move_to(a);
+            path.line_to(b);
+            path.line_to(c);
+            if let Ok(path) = path.build() {
+                window.paint_path(path, ink);
+            }
+        },
+    )
+    .size(u(14.0))
+    .flex_shrink_0()
+}
+
 /// The shortest time between two poses of a mark.
 const FRAME: Duration = Duration::from_millis(8);
 
@@ -200,6 +250,18 @@ impl RenderOnce for Mark {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn todo_marks_are_centred() {
+        for mark in [TodoMark::Doing, TodoMark::Done] {
+            let line = mark.line();
+            for at in [line.map(|p| p.0), line.map(|p| p.1)] {
+                let low = at.into_iter().fold(f32::MAX, f32::min);
+                let high = at.into_iter().fold(f32::MIN, f32::max);
+                assert_eq!(low + high, 0.0, "{mark:?}");
+            }
+        }
+    }
 
     #[test]
     fn marks_follow_their_keyframes() {

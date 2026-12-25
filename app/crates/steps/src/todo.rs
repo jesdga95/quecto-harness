@@ -8,7 +8,7 @@ use gpui::{
     TextRun, Window, canvas, div, point, px,
 };
 use theme::{ActiveTheme as _, u};
-use ui::Spinner;
+use ui::{Spinner, TodoMark, todo_box};
 
 #[derive(IntoElement)]
 pub struct TodoList {
@@ -33,25 +33,15 @@ impl TodoList {
     }
 }
 
-#[derive(Clone, Copy)]
-enum Box {
-    Pending,
-    Doing,
-    Done,
-}
-
-/// The square: dotted while pending, with a chevron in hand, a tick when done.
-fn marker(kind: Box, color: Hsla, ink: Hsla) -> impl IntoElement {
+/// The dotted square of a step not started.
+fn pending(color: Hsla) -> impl IntoElement {
     canvas(
         |_, _, _| {},
         move |bounds, _, window, _| {
             let unit = bounds.size.width / 14.0;
             let at = |x: f32, y: f32| bounds.origin + point(unit * x, unit * y);
             // A 2px stroke inside the square, its corners at 3.5px.
-            let mut square = PathBuilder::stroke(unit * 2.0);
-            if let Box::Pending = kind {
-                square = square.dash_array(&[unit * 2.0, unit * 2.0]);
-            }
+            let mut square = PathBuilder::stroke(unit * 2.0).dash_array(&[unit * 2.0, unit * 2.0]);
             square.move_to(at(3.5, 1.0));
             square.line_to(at(10.5, 1.0));
             square.curve_to(at(13.0, 3.5), at(13.0, 1.0));
@@ -63,26 +53,6 @@ fn marker(kind: Box, color: Hsla, ink: Hsla) -> impl IntoElement {
             square.curve_to(at(3.5, 1.0), at(1.0, 1.0));
             if let Ok(path) = square.build() {
                 window.paint_path(path, color);
-            }
-            // The glyphs are drawn on a 24 unit grid at 8px and 10px.
-            let (size, points): (f32, &[(f32, f32)]) = match kind {
-                Box::Pending => return,
-                Box::Done => (8.0, &[(20.0, 6.0), (9.0, 17.0), (4.0, 12.0)]),
-                Box::Doing => (10.0, &[(9.0, 6.0), (15.0, 12.0), (9.0, 18.0)]),
-            };
-            let scale = size / 24.0;
-            let from = (14.0 - size) / 2.0;
-            let mut glyph = PathBuilder::stroke(unit * (3.2 * scale));
-            for (i, (x, y)) in points.iter().enumerate() {
-                let p = at(from + x * scale, from + y * scale);
-                if i == 0 {
-                    glyph.move_to(p);
-                } else {
-                    glyph.line_to(p);
-                }
-            }
-            if let Ok(path) = glyph.build() {
-                window.paint_path(path, ink);
             }
         },
     )
@@ -104,9 +74,15 @@ impl RenderOnce for TodoList {
             .gap(u(4.0))
             .children(self.todos.into_iter().enumerate().map(|(i, todo)| {
                 let (box_, color) = match todo.status {
-                    TodoStatus::Completed => (marker(Box::Done, border_2, muted), muted),
-                    TodoStatus::InProgress => (marker(Box::Doing, mark, mark), ink),
-                    _ => (marker(Box::Pending, border_2, muted), ink_2),
+                    TodoStatus::Completed => (
+                        todo_box(TodoMark::Done, border_2, muted).into_any_element(),
+                        muted,
+                    ),
+                    TodoStatus::InProgress => (
+                        todo_box(TodoMark::Doing, mark, mark).into_any_element(),
+                        ink,
+                    ),
+                    _ => (pending(border_2).into_any_element(), ink_2),
                 };
                 let spins = live && todo.status == TodoStatus::InProgress;
                 let done = todo.status == TodoStatus::Completed;

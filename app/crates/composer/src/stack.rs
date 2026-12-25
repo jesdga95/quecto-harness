@@ -9,7 +9,7 @@ use gpui::{
 use state::client::protocol::TodoStatus;
 use state::client::{Steer, Todo, TurnStatus};
 use theme::{ActiveTheme as _, FontExt as _, motion, u};
-use ui::{Icon, Tooltip, transition};
+use ui::{Icon, TodoMark, Tooltip, todo_box, transition};
 
 use crate::{Composer, running};
 
@@ -100,20 +100,6 @@ fn caret(
             .color(color)
             .rotate(turn * std::f32::consts::FRAC_PI_2),
     )
-}
-
-/// A 14px square with a solid 2px edge around a mark.
-fn mark_box(edge: Hsla, icon: Icon, size: f32) -> Div {
-    div()
-        .size(u(14.0))
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(u(3.5))
-        .border(u(2.0))
-        .border_color(edge)
-        .child(icon.size(size).color(edge))
 }
 
 impl Composer {
@@ -355,14 +341,14 @@ impl Composer {
                 .pb(u(10.5))
                 .children(todos.iter().enumerate().map(|(i, todo)| {
                     let mark = match todo.status {
-                        TodoStatus::Completed => mark_box(border_2, Icon::Check, 8.0)
-                            .text_color(muted)
-                            .into_any_element(),
+                        TodoStatus::Completed => {
+                            todo_box(TodoMark::Done, border_2, muted).into_any_element()
+                        }
                         TodoStatus::InProgress if live => {
                             spinner(("todo", i), brace, border_2).into_any_element()
                         }
                         TodoStatus::InProgress => {
-                            mark_box(brace, Icon::CaretRight, 10.0).into_any_element()
+                            todo_box(TodoMark::Doing, brace, brace).into_any_element()
                         }
                         _ => dotted(border_2).into_any_element(),
                     };
