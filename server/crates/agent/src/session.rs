@@ -8,6 +8,7 @@ use protocol::TurnState;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::Instant;
 use store::{Attachment, Entry};
 use tokio_util::sync::CancellationToken;
 
@@ -110,6 +111,24 @@ pub(crate) fn join_steers(list: Vec<Steer>) -> Steer {
     out
 }
 
+/// The entry that keeps a reply cut off part way. None when it had no text.
+pub(crate) fn interrupted_reply(content: String, reasoning: String) -> Option<Entry> {
+    let answered = !gostd::trim(&content).is_empty();
+    if !answered && gostd::trim(&reasoning).is_empty() {
+        return None;
+    }
+    Some(Entry {
+        kind: "assistant".into(),
+        role: "assistant".into(),
+        content,
+        reasoning,
+        meta: meta([("interrupted", Value::Bool(true))]),
+        in_context: answered,
+        visible: true,
+        ..Entry::default()
+    })
+}
+
 /// One tool call as far as its fragments have arrived.
 pub(crate) struct LiveCall {
     pub index: i64,
@@ -124,6 +143,8 @@ pub(crate) struct LiveReply {
     pub content: String,
     pub reasoning: String,
     pub calls: Vec<LiveCall>,
+    /// When the text was last written to disk.
+    pub saved: Option<Instant>,
 }
 
 impl LiveReply {
@@ -133,6 +154,7 @@ impl LiveReply {
             content: String::new(),
             reasoning: String::new(),
             calls: Vec::new(),
+            saved: None,
         }
     }
 
@@ -511,9 +533,27 @@ impl Inner {
         self.doc.todos.clear();
     }
 
-    /// Answers every call of the last assistant entry that has no result. It
-    /// reports whether anything was added.
-    pub fn close_interrupted(&mut self) -> bool {
+    /// Closes a turn the harness stopped under, given what it had saved of the
+    /// reply. It reports whether anything was added.
+    pub fn close_interrupted(&mut self, partial: Option<store::Partial>) -> bool {
+        let unanswered = self.answer_open_calls();
+        let running = partial.is_some();
+        // Text saved before the last entry belongs to a request that ended.
+        let last = self.doc.entries.last().map_or(0, |e| e.seq);
+        let cut = partial.filter(|p| p.after == last);
+        if let Some(entry) = cut.and_then(|p| interrupted_reply(p.content, p.reasoning)) {
+            self.append(entry);
+        }
+        if unanswered || running {
+            self.append(crate::brief::status(
+                "Interrupted: the harness stopped while this turn was running".into(),
+            ));
+        }
+        unanswered || running
+    }
+
+    /// Answers every call of the last assistant entry that has no result.
+    fn answer_open_calls(&mut self) -> bool {
         let Some(last) = self.doc.entries.iter().rposition(|e| e.kind == "assistant") else {
             return false;
         };
@@ -552,14 +592,6 @@ impl Inner {
                 ..Entry::default()
             });
             added = true;
-        }
-        if added {
-            self.append(Entry {
-                kind: "status".into(),
-                content: "Interrupted: the harness stopped while this turn was running".into(),
-                visible: true,
-                ..Entry::default()
-            });
         }
         added
     }

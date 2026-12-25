@@ -1,4 +1,4 @@
-use crate::{Error, Session, Summary, fail};
+use crate::{Error, Partial, Session, Summary, fail};
 use config::{write_atomic, write_atomic_no_sync};
 use gostd::{fs::op_error, path};
 use std::collections::HashMap;
@@ -149,6 +149,37 @@ impl Sessions {
         Ok(())
     }
 
+    /// Writes what the turn under way has streamed, beside the session's file. A
+    /// deleted session gets none.
+    pub fn save_partial(&self, id: &str, partial: &Partial) -> Result<(), Error> {
+        let data = match gojson::to_vec(partial) {
+            Ok(data) => data,
+            Err(e) => return fail(format!("Save the reply of session {id}: {e}")),
+        };
+        let lock = self.lock_for(id);
+        let _held = hold(&lock);
+        if !std::path::Path::new(&self.path(id)).exists() {
+            return Ok(());
+        }
+        write_atomic_no_sync(&self.partial_path(id), &data, 0o600)
+            .map_err(|e| Error::Other(e.to_string()))
+    }
+
+    /// What a turn left when the harness stopped under it. A file that does not
+    /// parse still says that a turn was running.
+    pub fn partial(&self, id: &str) -> Option<Partial> {
+        let raw = fs::read(self.partial_path(id)).ok()?;
+        Some(gostd::from_slice(&raw).unwrap_or_default())
+    }
+
+    pub fn drop_partial(&self, id: &str) {
+        let _ = fs::remove_file(self.partial_path(id));
+    }
+
+    fn partial_path(&self, id: &str) -> String {
+        path::join(&[&self.dir, &format!("{id}.partial")])
+    }
+
     /// The side folder holding one session's saved tool output.
     fn files_dir(&self, id: &str) -> String {
         path::join(&[&self.dir, &format!("{id}.files")])
@@ -169,6 +200,7 @@ impl Sessions {
             let lock = self.lock_for(id);
             let _held = hold(&lock);
             let removed = fs::remove_file(&path);
+            self.drop_partial(id);
             match fs::remove_dir_all(self.files_dir(id)) {
                 Err(e) if e.kind() != io::ErrorKind::NotFound => {
                     gostd::process::warn(format_args!(

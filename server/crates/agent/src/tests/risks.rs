@@ -492,3 +492,59 @@ fn a_subagent_launched_as_its_launcher_stops_does_not_run_on() {
     wait_idle(&child);
     assert_eq!(stopped_marks(&stored(&h, &child.id)), 1);
 }
+
+/// The files of a harness killed while a reply streamed, opened by another.
+fn killed_and_opened(replies: &[&str], after: usize) -> Vec<Entry> {
+    let h = Harness::new(replies);
+    h.replay.break_off(after, true);
+    let s = h.session();
+    h.send(&s, "go");
+    if after > 0 {
+        let saved = || {
+            h.store
+                .partial(&s.id)
+                .is_some_and(|p| !p.content.is_empty())
+        };
+        until("some of the reply on disk", saved);
+    } else {
+        h.wait_requests(1);
+    }
+    let folder = TempDir::new();
+    let copied = Command::new("cp")
+        .args(["-R", &h.home.path("state"), &folder.path("state")])
+        .status();
+    assert!(copied.expect("cp runs").success());
+    let pool = Arc::new(crate::Clients(Arc::new(llm::Pool::new())));
+    let next = Harness::build(folder, &[], pool);
+    let opened = next.engine.session(&s.id).expect("it opens");
+    next.settle();
+    let shown = entries(&opened);
+    assert_eq!(stored(&next, &s.id).entries.len(), shown.len());
+    assert!(next.store.partial(&s.id).is_none());
+    h.stop(&s);
+    wait_idle(&s);
+    assert!(
+        h.store.partial(&s.id).is_none(),
+        "a turn that ended left it"
+    );
+    shown
+}
+
+#[test]
+fn a_reply_cut_by_a_kill_is_kept() {
+    let shown = killed_and_opened(&[PLAIN], 1);
+    let [.., reply, note] = &shown[..] else {
+        panic!("{shown:?}");
+    };
+    assert_eq!(reply.content, "The repository ");
+    assert_eq!(reply.meta.get("interrupted"), Some(&Value::Bool(true)));
+    assert!(note.content.starts_with("Interrupted"), "{shown:?}");
+}
+
+#[test]
+fn a_kill_before_the_reply_is_told() {
+    let shown = killed_and_opened(&[PLAIN], 0);
+    let last = shown.last().expect("entries");
+    assert!(last.content.starts_with("Interrupted"), "{shown:?}");
+    assert!(!shown.iter().any(|e| e.kind == "assistant"));
+}

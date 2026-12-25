@@ -10,6 +10,16 @@ use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
 
 go_struct! {
+    /// The reply a turn was streaming, kept until the turn ends.
+    pub struct Partial {
+        /// The last entry there was when it was written.
+        pub after: i64 => "after",
+        pub content: String => "content" omitempty,
+        pub reasoning: String => "reasoning" omitempty,
+    }
+}
+
+go_struct! {
     /// One row of a session. The kind drives rendering, and `in_context` what is
     /// sent to the model.
     pub struct Entry {

@@ -4,7 +4,7 @@
 use crate::brief::Brief;
 use crate::carry::Carry;
 use crate::repeat::Repeats;
-use crate::session::{AnswerTarget, LiveReply, Meta, Session, meta};
+use crate::session::{AnswerTarget, LiveReply, Meta, Session, interrupted_reply};
 use crate::toolrun::{Produced, permission_record, reads_only, withheld};
 use crate::usage::{call_usage, turn_end, turn_start, turn_usage};
 use crate::{Engine, Event, TurnState};
@@ -12,7 +12,7 @@ use config::Mode;
 use config::{Agent, Config};
 use llm::{ErrorKind, ToolCall};
 use perms::{Decision, DecisionKind};
-use serde_json::{Value, json};
+use serde_json::json;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use store::{CallUsage, ContextBase, Entry, PermissionRecord};
@@ -29,6 +29,9 @@ const LOAD_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// The longest wait a server can ask for and still have the turn wait it out.
 const MAX_RETRY_AFTER: Duration = Duration::from_secs(60);
+
+/// How often a streaming reply is written to disk.
+const PARTIAL_EVERY: Duration = Duration::from_millis(500);
 
 /// What one turn spent that no model call records. The default is no turn,
 /// which writes no card.
@@ -382,6 +385,7 @@ impl Engine {
         card: Option<Meta>,
     ) {
         self.save(s);
+        self.store.drop_partial(&s.id);
         {
             let mut inner = s.lock();
             inner.state = next.clone();
@@ -425,6 +429,33 @@ impl Engine {
             _ => return,
         };
         self.publish(&s.id, out);
+        let due = |l: &LiveReply| l.saved.is_none_or(|at| at.elapsed() >= PARTIAL_EVERY);
+        if inner.live.as_ref().is_some_and(due) {
+            drop(inner);
+            self.save_partial(s);
+        }
+    }
+
+    /// Writes what the turn has streamed so far, which marks it as running. A
+    /// harness that is killed reads it back at its next start.
+    fn save_partial(&self, s: &Session) {
+        let partial = {
+            let mut inner = s.lock();
+            let mut partial = store::Partial {
+                after: inner.doc.entries.last().map_or(0, |e| e.seq),
+                ..store::Partial::default()
+            };
+            if let Some(live) = &mut inner.live {
+                partial.content.clone_from(&live.content);
+                partial.reasoning.clone_from(&live.reasoning);
+                if !live.is_empty() {
+                    live.saved = Some(Instant::now());
+                }
+            }
+            partial
+        };
+        // The reply itself goes on, and its entry is written when it ends.
+        let _ = self.store.save_partial(&s.id, &partial);
     }
 
     /// Names the request about to be sent, when the server can end its
@@ -589,21 +620,11 @@ impl Engine {
             let Some(live) = inner.live.take() else {
                 return Some(usage);
             };
-            let content = !gostd::trim(&live.content).is_empty();
-            if !content && gostd::trim(&live.reasoning).is_empty() {
+            let Some(mut entry) = interrupted_reply(live.content, live.reasoning) else {
                 return Some(usage);
-            }
-            inner.append(Entry {
-                kind: "assistant".into(),
-                role: "assistant".into(),
-                content: live.content,
-                reasoning: live.reasoning,
-                meta: meta([("interrupted", Value::Bool(true))]),
-                usage: Some(usage),
-                in_context: content,
-                visible: true,
-                ..Entry::default()
-            });
+            };
+            entry.usage = Some(usage);
+            inner.append(entry);
         }
         self.save(s);
         None
@@ -620,6 +641,7 @@ impl Engine {
         // A turn stopped part way through a run of subagent calls leaves
         // launches nobody will wait on.
         s.lock().launches.clear();
+        self.save_partial(s);
         let mut clock = TurnClock {
             started: Some(Instant::now()),
             ..TurnClock::default()

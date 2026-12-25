@@ -254,7 +254,8 @@ decides what the model receives, the second what the app shows. An error that en
 a `status` row with `error` in its `meta`.
 
 The file is written after each step and flushed to disk when a turn ends and before a call
-that can change something runs. Streaming fragments are not written. On reload, calls left
+that can change something runs. While a turn runs, a `.partial` file beside it holds the reply
+streamed so far, written twice a second and removed when the turn ends. On reload, calls left
 unanswered are closed as "not run", or "outcome unknown" if they had started. A file that
 does not parse is named and skipped.
 

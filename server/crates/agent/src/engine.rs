@@ -224,9 +224,9 @@ impl Engine {
         }
         let doc = self.store.load(id).map_err(|_| err::not_found())?;
         let s = Session::new(doc);
-        // A session read from disk runs nothing, so calls still unanswered
-        // were cut off by a harness that stopped.
-        let repaired = s.lock().close_interrupted();
+        // A session read from disk runs nothing, so what is unfinished was cut
+        // off by a harness that stopped.
+        let repaired = s.lock().close_interrupted(self.store.partial(id));
         let s = {
             let mut live = self.live();
             if let Some(held) = live.get(id) {
@@ -238,6 +238,7 @@ impl Engine {
         };
         if repaired {
             self.save(&s);
+            self.store.drop_partial(id);
         }
         Ok(s)
     }
@@ -704,7 +705,7 @@ impl Engine {
             let mut inner = s.lock();
             inner.state = TurnState::Failed;
             inner.live = None;
-            inner.close_interrupted();
+            inner.close_interrupted(None);
             inner.cancel.clone()
         };
         if let Some(cancel) = cancel {
