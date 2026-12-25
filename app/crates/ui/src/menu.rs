@@ -352,12 +352,14 @@ pub(crate) fn context_menu_host(cx: &mut App) -> AnyElement {
         return div().into_any_element();
     };
     let (at, items, handle) = (open.at, open.items.clone(), open.handle.clone());
-    // The menu closes when anything under it scrolls.
+    // The menu closes when anything under it scrolls. Two fingers resting on a
+    // trackpad, as for a right click, report a scroll that goes nowhere.
     let watch = canvas(
         |_, _, _| {},
         |_, _, window, _| {
-            window.on_mouse_event(|_: &ScrollEvent, phase, _, cx| {
-                if phase.capture() {
+            window.on_mouse_event(|event: &ScrollEvent, phase, window, cx| {
+                let moved = event.delta.pixel_delta(window.line_height()) != Point::default();
+                if phase.capture() && moved {
                     close_context_menu(cx);
                 }
             });

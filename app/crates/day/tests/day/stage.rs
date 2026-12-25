@@ -377,6 +377,13 @@ impl Stage {
     pub fn right_click(&mut self, name: &str) {
         let at = self.place(name);
         self.press_at(at, MouseButton::Right);
+        // Two fingers on a trackpad also report a scroll that goes nowhere.
+        self.send(PlatformInput::Scroll(ScrollEvent {
+            position: at,
+            delta: ScrollDelta::Pixels(Point::default()),
+            ..Default::default()
+        }));
+        self.rest();
     }
 
     pub fn hover(&mut self, name: &str) {
@@ -454,6 +461,21 @@ impl Stage {
     pub fn paste(&mut self, item: ClipboardItem) {
         self.cx().update(|cx| cx.write_to_clipboard(item));
         self.key("cmd-v");
+    }
+
+    /// Puts words on the clipboard, chooses a menu item and says whether a PNG
+    /// took their place.
+    pub fn copies_a_png(&mut self, item: &str) -> bool {
+        let words = ClipboardItem::new_string("before".into());
+        self.cx().update(|cx| cx.write_to_clipboard(words));
+        self.click_text(item);
+        self.wait(400);
+        let held = self.cx().update(|cx| cx.read_from_clipboard());
+        held.is_some_and(|held| {
+            held.entries().iter().any(|e| {
+                matches!(e, gpui::ClipboardEntry::Image(i) if i.bytes().starts_with(b"\x89PNG"))
+            })
+        })
     }
 
     pub fn clipboard(&mut self) -> String {
