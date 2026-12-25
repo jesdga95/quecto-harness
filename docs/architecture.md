@@ -224,10 +224,11 @@ through `preflight`, `streaming`, `deciding`, `executing` and `final`, with `loa
   replies are retried after 0.5, 1, 2, 4 and 8 s. A stall is not retried. A reply that
   fails or is stopped part way is kept, marked interrupted.
 - **Compaction** runs when the context passes `compact_at` of the window (0.8 by default),
-  once when the server refuses a request as too long, or on request. The latest messages,
+  when the server refuses a request as too long, or on request. The latest messages,
   up to a tenth of the history and 16,000 characters, are kept word for word. Older ones
   are replaced by a summary in what the model sees, and stay in the transcript. With no
-  known window nothing compacts automatically.
+  known window nothing compacts automatically. If the request for the summary is itself
+  refused as too long, its longest tool results are cut until it fits.
 - **Plan mode.** The model writes a draft with `write_plan` and submits it with
   `exit_plan_mode`. Approval starts execution in the same turn. A turn that ends with
   steps left is sent back to them, within limits.

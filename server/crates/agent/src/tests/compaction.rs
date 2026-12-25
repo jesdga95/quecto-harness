@@ -480,3 +480,39 @@ fn a_nudge_carries_on_with_the_plan() {
     h.turn(&s, "now something else");
     assert_eq!(h.replay.count(), 6);
 }
+
+/// A server with a small window: it refuses a request over so many bytes.
+fn refuse_over(h: &Harness, bytes: usize) {
+    h.replay.set(|r| r.window = bytes);
+}
+
+#[test]
+fn a_result_larger_than_the_window_is_cut_for_the_summary() {
+    let h = Harness::new(&[SUMMARY, PLAIN]);
+    let s = h.session();
+    h.set_agent(|a| a.max_context = Some(32_768));
+    refuse_over(&h, 90_000);
+    seed(&s, "user", "read it");
+    let line = "a line of the result\n";
+    read_call(&mut s.lock(), &line.repeat(20_000));
+    h.turn(&s, "carry on");
+    h.settle();
+    assert!(h.rec.of_type("error").is_empty(), "{:?}", entries(&s));
+    assert_eq!(h.rec.of_type("compacted").len(), 1);
+    let result = of_kind(&s, "tool").pop().expect("the result");
+    assert_eq!(result.content.len(), line.len() * 20_000);
+    assert!(!result.in_context);
+    assert_eq!(entries(&s).pop().expect("a reply").kind, "assistant");
+}
+
+#[test]
+fn a_summary_refused_with_nothing_to_cut_fails() {
+    let h = Harness::new(&[]);
+    let s = h.session();
+    refuse_over(&h, 1);
+    seed(&s, "user", &earlier());
+    compact(&h, &s);
+    h.settle();
+    assert_eq!(h.replay.count(), 1);
+    assert_eq!(h.rec.of_type("error").len(), 1);
+}

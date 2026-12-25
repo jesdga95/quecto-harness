@@ -3,17 +3,52 @@
 
 use crate::brief::Brief;
 use crate::error as err;
-use crate::session::{Session, meta};
+use crate::session::{CHARS_PER_TOKEN, Session, meta};
 use crate::todos::render_todos;
 use crate::turn::{TurnClock, failure, request_for};
 use crate::usage::call_usage;
 use crate::{Engine, Error, Event, TurnState};
 use config::Agent;
+use llm::ErrorKind;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::Instant;
 use store::Entry;
 use tokio_util::sync::CancellationToken;
+
+/// A tool result is never cut below this many bytes.
+const SHORTEST_RESULT: usize = 1000;
+
+fn is_result(m: &llm::Message) -> bool {
+    m.role == "tool" && m.parts.is_empty()
+}
+
+/// Cuts the longest tool results to one length, so that together they hold
+/// about `room` bytes. False when none was long enough to cut.
+fn shorten_results(messages: &mut [llm::Message], room: usize) -> bool {
+    let results = || messages.iter().filter(|m| is_result(m));
+    let mut sizes: Vec<usize> = results().map(|m| m.content.len()).collect();
+    sizes.sort_unstable();
+    let (mut left, mut limit) = (room, usize::MAX);
+    for (i, size) in sizes.iter().enumerate() {
+        let share = left / (sizes.len() - i);
+        if *size > share {
+            limit = share.max(SHORTEST_RESULT);
+            break;
+        }
+        left -= size;
+    }
+    let mut cut = false;
+    for m in messages.iter_mut().filter(|m| is_result(m)) {
+        let (text, _) = tools::truncate(&m.content, limit);
+        // The note on what was left out can outweigh a small cut.
+        if text.len() < m.content.len() {
+            m.content = text;
+            cut = true;
+        }
+    }
+    cut
+}
 
 impl Engine {
     /// Compacts an idle session on a thread of its own.
@@ -54,6 +89,19 @@ impl Engine {
         self.flush_steer(s);
     }
 
+    /// How much text the tool results of a refused request could hold, by the
+    /// smaller of what they do hold and the window.
+    fn results_room(&self, s: &Session, a: &Agent, messages: &[llm::Message]) -> usize {
+        let held = messages.iter().filter(|m| is_result(m));
+        let held = held.map(|m| m.content.len()).sum();
+        let inner = s.lock();
+        let (window, _) = a.window(inner.doc.n_ctx, &inner.doc.n_ctx_source);
+        match usize::try_from(window * CHARS_PER_TOKEN) {
+            Ok(window) if window > 0 => window.min(held),
+            _ => held,
+        }
+    }
+
     /// The request carries the turn's tools and effort, which a template renders at the
     /// head of the prompt. With `whole` it sends the conversation as the server holds
     /// it; without, it stops where the kept messages begin.
@@ -83,13 +131,28 @@ impl Engine {
         // it is not told they follow it.
         let mut messages = self.messages_until(s, a, brief, (!whole).then_some(start));
         messages.push(llm::Message::new("user", prompts::compact(kept && !whole)));
-        let request = request_for(a, messages, tools::schemas(&brief.offer), caps);
+        let mut request = request_for(a, messages, tools::schemas(&brief.offer), caps);
 
-        let sent = Instant::now();
-        let (reply, result) = self
-            .handle
-            .block_on(back.chat(cancel, &request, &mut |_| Ok(())));
-        result?;
+        let mut room = None;
+        let (reply, sent) = loop {
+            let sent = Instant::now();
+            let (reply, result) =
+                self.handle
+                    .block_on(back.chat(cancel, &request, &mut |_| Ok(())));
+            let Err(e) = result else {
+                break (reply, sent);
+            };
+            if e.kind != ErrorKind::ContextOverflow {
+                return Err(e);
+            }
+            // Only this request is shortened. The results leave the context
+            // with the summary, so no later request repeats the cut.
+            let half = room.unwrap_or_else(|| self.results_room(s, a, &request.messages)) / 2;
+            room = Some(half);
+            if !shorten_results(&mut request.messages, half) {
+                return Err(e);
+            }
+        };
         let mut usage = call_usage(&reply, sent, None, self.schema_tokens(s), false);
         usage.compaction = true;
         let summary = gostd::trim(&reply.content).to_owned();

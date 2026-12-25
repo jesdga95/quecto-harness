@@ -32,6 +32,8 @@ pub(crate) struct State {
     pub basalt: Option<Value>,
     /// The message a request carrying a document is refused with.
     pub refuse_files: String,
+    /// The longest request taken, in bytes. Zero takes any.
+    pub window: usize,
     pub requests: Vec<Value>,
     /// Each chat request as it arrived.
     pub raw: Vec<Seen>,
@@ -255,13 +257,17 @@ impl Replay {
         }
         let (refusal, script) = {
             let mut state = locked(&self.state);
+            let over = state.window > 0 && req.body.len() > state.window;
             state.requests.push(body.clone());
             state.raw.push(req);
             state.order.push("chat");
             let n = state.requests.len() - 1;
             let error =
                 |status, message: &str| Some((status, json!({"error": {"message": message}})));
-            if !state.refuse_files.is_empty() && carries(&body, "file") {
+            if over {
+                let refusal = json!({"error": {"type": "exceed_context_size_error"}});
+                (Some((400, refusal)), None)
+            } else if !state.refuse_files.is_empty() && carries(&body, "file") {
                 (error(400, &state.refuse_files), None)
             } else if state.busy.contains(&n) {
                 (error(429, "rate limited"), None)

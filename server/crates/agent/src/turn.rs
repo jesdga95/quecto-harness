@@ -716,7 +716,8 @@ impl Engine {
         // The note on a spent budget is written once, and a model that calls
         // tools again after being refused ends the turn.
         let (mut noted, mut refused) = (false, false);
-        // Set once a request found too long has been compacted and sent again.
+        // Set while a request found too long has been compacted and sent again
+        // without an answer yet.
         let mut overflowed = false;
         let mut carried = Carry::default();
         // Holds the rest of the queue back for one pass, after one message was
@@ -780,7 +781,7 @@ impl Engine {
 
             let (reply, usage, ended) = self.request(cancel, s, back, &mut request, schemas);
             match ended {
-                Ended::Done => {}
+                Ended::Done => overflowed = false,
                 Ended::Cut(steer) => {
                     self.keep_partial(s, usage);
                     self.absorb(s, &steer);
