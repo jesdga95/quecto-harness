@@ -118,7 +118,7 @@ func NewRunner(root string, cfg config.Config) (*Runner, error) {
 	}
 	shell := cfg.Shell
 	if shell == "" {
-		shell = "/bin/sh"
+		shell = config.DefaultShell()
 	}
 	searchTimeout := cfg.Search.Timeout
 	if searchTimeout <= 0 {

@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/xml"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -23,8 +24,8 @@ func TestPlistText(t *testing.T) {
 		"<string>/usr/local/bin/quecto-harness</string>",
 		"<string>--no-open</string>",
 		"<key>KeepAlive</key>", "<key>RunAtLoad</key>",
-		"/home/jay/.quecto-harness/log/harness.log",
-		"/home/jay/.quecto-harness/log/harness.err",
+		filepath.Join("/home/jay/.quecto-harness/log", "harness.log"),
+		filepath.Join("/home/jay/.quecto-harness/log", "harness.err"),
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("plist does not contain %q", want)
@@ -67,7 +68,7 @@ func TestSystemdText(t *testing.T) {
 		"WorkingDirectory=/home/jay/.quecto-harness",
 		"Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
 		"Restart=on-failure",
-		"StandardOutput=append:/home/jay/.quecto-harness/log/harness.log",
+		"StandardOutput=append:" + filepath.Join("/home/jay/.quecto-harness/log", "harness.log"),
 		"WantedBy=default.target",
 	} {
 		if !strings.Contains(body, want) {
@@ -125,6 +126,13 @@ func TestUnitTextMatchesThePlatform(t *testing.T) {
 		if !strings.HasPrefix(body, "[Unit]") {
 			t.Error("body is not a systemd unit")
 		}
+	case "windows":
+		if !strings.HasSuffix(path, "service.task") {
+			t.Errorf("path = %q", path)
+		}
+		if !strings.HasPrefix(body, "task=quecto-harness") {
+			t.Error("body does not name the task")
+		}
 	}
 }
 
@@ -142,5 +150,20 @@ func TestParseLaunchctl(t *testing.T) {
 	running, _ = ParseLaunchctl("could not find service")
 	if running {
 		t.Error("a missing service was reported running")
+	}
+}
+
+func TestParseSchtasks(t *testing.T) {
+	out := "Task Name: quecto-harness\r\nStatus:                            Running\r\n"
+	running, detail := ParseSchtasks(out)
+	if !running || detail != "Running" {
+		t.Errorf("ParseSchtasks = %v %q", running, detail)
+	}
+	running, detail = ParseSchtasks("Status:                            Ready\r\n")
+	if running {
+		t.Error("a ready task was reported running")
+	}
+	if detail != "Ready" {
+		t.Errorf("detail = %q", detail)
 	}
 }

@@ -98,9 +98,19 @@ func TestEvaluateOperatorsAlwaysPrompt(t *testing.T) {
 func TestEvaluateAsksAboutGit(t *testing.T) {
 	project := t.TempDir()
 	os.MkdirAll(filepath.Join(project, ".git", "hooks"), 0o755)
-	os.Symlink(filepath.Join(project, ".git"), filepath.Join(project, "meta"))
+	paths := []string{".git/config", ".git/hooks/pre-commit", "sub/../.git/config"}
+	meta := filepath.Join(project, "meta")
+	if err := os.Symlink(filepath.Join(project, ".git"), meta); err != nil {
+		// Making a link needs a privilege Windows denies without developer
+		// mode, so the linked case simply does not apply there.
+		if !strings.Contains(err.Error(), "privilege") {
+			t.Fatal(err)
+		}
+	} else if _, err := os.Lstat(meta); err == nil {
+		paths = append(paths, "meta/config")
+	}
 	b := New(newStore(t), nil)
-	for _, path := range []string{".git/config", ".git/hooks/pre-commit", "sub/../.git/config", "meta/config"} {
+	for _, path := range paths {
 		if got := b.Evaluate(project, "write", "", path, false, config.ModeAllowlist); got != ActionPrompt {
 			t.Errorf("write to %s = %s, want prompt", path, got)
 		}

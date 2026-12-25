@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -43,7 +44,7 @@ func waitEnded(t *testing.T, h *harness, session string) []Process {
 func TestBackgroundProcessRunsAndPingsBack(t *testing.T) {
 	h := newHarness(t, "stream_background.txt", "stream_plain.txt")
 	h.cfg.Update(func(c *config.Config) { c.Mode = config.ModeAllowlist })
-	h.cfg.AddAllow(h.project, "seq")
+	h.cfg.AddAllow(h.project, seqCommand())
 	s := h.session(t)
 	h.engine.Send(s.ID, "run that in the background", nil)
 	waitIdle(t, s)
@@ -375,6 +376,10 @@ func TestShortenedProcessTailKeepsTheFullLogAvailable(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "progress"), []byte(raw), 0600); err != nil {
 		t.Fatal(err)
 	}
+	cat := "cat progress"
+	if runtime.GOOS == "windows" {
+		cat = "cmd /c type progress"
+	}
 	var rec recorder
 	output := make(chan Event, 1)
 	ended := make(chan struct{})
@@ -384,7 +389,7 @@ func TestShortenedProcessTailKeepsTheFullLogAvailable(t *testing.T) {
 			output <- e
 		}
 	}, func(string, string, Process) { close(ended) })
-	pr, err := registry.Start(t.Context(), runner, "s1", "c1", tools.RunShellArgs{Command: "cat progress"})
+	pr, err := registry.Start(t.Context(), runner, "s1", "c1", tools.RunShellArgs{Command: cat})
 	if err != nil {
 		t.Fatal(err)
 	}

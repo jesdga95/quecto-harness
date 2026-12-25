@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -15,6 +16,18 @@ import (
 
 	"github.com/jesdga95/quecto-harness/internal/config"
 )
+
+// symlinkOut makes a link and skips the test when Windows refuses symlinks
+// without developer mode or administrator rights.
+func symlinkOut(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		if runtime.GOOS == "windows" && strings.Contains(err.Error(), "privilege") {
+			t.Skip("symlinks need developer mode or admin on Windows")
+		}
+		t.Fatal(err)
+	}
+}
 
 // testRoot builds the layout the path guard table is written against.
 func testRoot(t *testing.T, base string) *Runner {
@@ -25,15 +38,9 @@ func testRoot(t *testing.T, base string) *Runner {
 	if err := os.WriteFile(filepath.Join(base, "file.txt"), []byte("one\ntwo\nthree\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(filepath.Join(base, "sub"), filepath.Join(base, "link_in")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink("/etc", filepath.Join(base, "link_out")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink("/etc", filepath.Join(base, "sub", "link_out")); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOut(t, filepath.Join(base, "sub"), filepath.Join(base, "link_in"))
+	symlinkOut(t, "/etc", filepath.Join(base, "link_out"))
+	symlinkOut(t, "/etc", filepath.Join(base, "sub", "link_out"))
 	cfg := config.Defaults()
 	cfg.CommandTimeout = 5 * time.Second
 	r, err := NewRunner(base, cfg)
@@ -45,8 +52,14 @@ func testRoot(t *testing.T, base string) *Runner {
 
 func TestPathGuard(t *testing.T) {
 	// The /tmp copy only passes because the root is symlink-resolved at
-	// construction; on macOS /tmp is itself a symlink.
-	tmpBase, err := os.MkdirTemp("/tmp", "quecto-guard-")
+	// construction; on macOS /tmp is itself a symlink. Windows has neither,
+	// so it uses its temp dir and a file that exists outside the project.
+	tmpDir, outsideFile := "/tmp", "/etc/passwd"
+	if runtime.GOOS == "windows" {
+		tmpDir = os.TempDir()
+		outsideFile = `C:\Windows\System32\drivers\etc\hosts`
+	}
+	tmpBase, err := os.MkdirTemp(tmpDir, "quecto-guard-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +81,7 @@ func TestPathGuard(t *testing.T) {
 			{"./file.txt", true, false, ""},
 			{"../outside.txt", true, true, ""},
 			{"sub/../../outside.txt", true, true, ""},
-			{"/etc/passwd", true, true, ""},
+			{outsideFile, true, true, ""},
 			{"link_in/x.txt", true, false, ""},
 			{"link_out/passwd", true, true, ""},
 			{"sub/link_out/passwd", true, true, ""},
@@ -775,7 +788,7 @@ func TestToolsStayOutOfLinksAndTheStateDir(t *testing.T) {
 	base := t.TempDir()
 	outside := t.TempDir()
 	os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("needle outside\n"), 0o644)
-	os.Symlink(filepath.Join(outside, "secret.txt"), filepath.Join(base, "link.txt"))
+	symlinkOut(t, filepath.Join(outside, "secret.txt"), filepath.Join(base, "link.txt"))
 	os.WriteFile(filepath.Join(base, "inside.txt"), []byte("needle inside\n"), 0o644)
 	state := filepath.Join(base, ".quecto-harness")
 	os.MkdirAll(state, 0o700)
@@ -1065,7 +1078,9 @@ func find(t *testing.T, r *Runner, args string) string {
 	if err != nil {
 		t.Fatalf("grep %s: %v", args, err)
 	}
-	return res.Output
+	// The output prints paths the way the platform does; the assertions are
+	// written with forward slashes.
+	return strings.ReplaceAll(res.Output, "\\", "/")
 }
 
 func TestFindTextIgnoresCaseAndIsLiteral(t *testing.T) {

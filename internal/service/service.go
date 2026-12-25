@@ -12,11 +12,15 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/jesdga95/quecto-harness/internal/config"
 )
 
 const label = "io.quecto.harness"
+
+// taskName is the scheduled task Windows manages the harness under.
+const taskName = "quecto-harness"
 
 // Spec is everything the unit text needs.
 type Spec struct {
@@ -49,7 +53,7 @@ func NewSpec(home, listen string) (Spec, error) {
 		exe = real
 	}
 	if isTemporary(exe) {
-		return Spec{}, fmt.Errorf("The binary is at %s: install it somewhere permanent first, for example /usr/local/bin", exe)
+		return Spec{}, fmt.Errorf("The binary is at %s: install it somewhere permanent first", exe)
 	}
 	return Spec{
 		Binary: exe,
@@ -65,6 +69,9 @@ func isTemporary(p string) bool {
 		if strings.HasPrefix(p, prefix) {
 			return true
 		}
+	}
+	if tmp := os.TempDir(); tmp != "" && strings.HasPrefix(p, tmp) {
+		return true
 	}
 	return false
 }
@@ -89,6 +96,10 @@ func UnitPath(home string) (string, error) {
 		return filepath.Join(base, "Library", "LaunchAgents", label+".plist"), nil
 	case "linux":
 		return filepath.Join(base, ".config", "systemd", "user", "quecto-harness.service"), nil
+	case "windows":
+		// The task lives in Task Scheduler, not in a file, so home holds a marker
+		// that says the task was installed and what command it runs.
+		return filepath.Join(home, "service.task"), nil
 	}
 	return "", fmt.Errorf("No service support on %s: run quecto-harness yourself", runtime.GOOS)
 }
@@ -104,6 +115,8 @@ func UnitText(s Spec) (string, string, error) {
 		return path, plistText(s), nil
 	case "linux":
 		return path, systemdText(s), nil
+	case "windows":
+		return path, taskText(s), nil
 	}
 	return "", "", fmt.Errorf("No service support on %s: run quecto-harness yourself", runtime.GOOS)
 }
@@ -183,6 +196,42 @@ func quoteUnit(s string) string {
 	return `"` + r.Replace(s) + `"`
 }
 
+// taskCommand is what the scheduled task runs, quoted the way schtasks wants
+// it: the program in quotes so a path with a space survives.
+func taskCommand(s Spec) string {
+	var b strings.Builder
+	b.WriteString(`"` + s.Binary + `"`)
+	for _, a := range args(s)[1:] {
+		b.WriteString(" " + a)
+	}
+	return b.String()
+}
+
+// taskText is the marker file home holds on Windows. It records the command so
+// a reader can see what the task would run even when the task itself is gone.
+func taskText(s Spec) string {
+	return "task=" + taskName + "\ncommand=" + taskCommand(s) + "\n"
+}
+
+// quotedProgram pulls the quoted program out of a marker's command line.
+func quotedProgram(raw string) string {
+	_, after, ok := strings.Cut(raw, "command=")
+	if !ok {
+		return ""
+	}
+	line, _, _ := strings.Cut(after, "\n")
+	line = strings.TrimSpace(line)
+	if !strings.HasPrefix(line, `"`) {
+		return ""
+	}
+	rest := line[1:]
+	end := strings.Index(rest, `"`)
+	if end < 0 {
+		return ""
+	}
+	return rest[:end]
+}
+
 // Install writes the unit and hands it to the init system.
 func Install(s Spec) error {
 	path, body, err := UnitText(s)
@@ -214,6 +263,45 @@ func Install(s Spec) error {
 		if out, err := runOut("systemctl", "--user", "enable", "--now", "quecto-harness"); err != nil {
 			return fmt.Errorf("Enable the unit: %s", strings.TrimSpace(out))
 		}
+	case "windows":
+		// The scheduled task is the full backend: it runs at logon and its state
+		// can be queried. Task Scheduler is often locked down by policy, so the
+		// Run key is the fallback: it also fires at logon and needs no privilege.
+		// Either way the binary is started now, so the URL appears at once.
+		out, err := runOut("schtasks", "/Create", "/TN", taskName,
+			"/TR", taskCommand(s), "/SC", "ONLOGON", "/RL", "LIMITED", "/F")
+		if err == nil {
+			run("schtasks", "/Run", "/TN", taskName)
+			return nil
+		}
+		if !strings.Contains(strings.ToLower(out), "access is denied") &&
+			!strings.Contains(strings.ToLower(out), "access denied") {
+			return fmt.Errorf("Create the scheduled task: %s", strings.TrimSpace(out))
+		}
+		runKey := `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+		cmdline := taskCommand(s)
+		if out, err := runOut("reg", "add", runKey, "/v", taskName, "/d", cmdline, "/f"); err != nil {
+			return fmt.Errorf("Add the Run key: %s", strings.TrimSpace(out))
+		}
+		// Launch it detached and without a console window, so it outlives the
+		// install and stays out of the way, in the same home the install used.
+		cmd := exec.Command(s.Binary, append(args(s)[1:], "--home", s.Home)...)
+		cmd.Dir = s.Home
+		cmd.SysProcAttr = &syscall.SysProcAttr{
+			// DETACHED_PROCESS (0x8) with CREATE_NO_WINDOW (0x8000000): no console,
+			// and the process outlives the installer.
+			CreationFlags: 0x00000008 | 0x08000000,
+		}
+		if err := cmd.Start(); err != nil {
+			return fmt.Errorf("Start the harness now: %w", err)
+		}
+		go cmd.Wait()
+		// The marker records which backend holds the service and the pid the
+		// immediate start produced, so status can say whether it is alive.
+		marker := taskText(s) + "backend=runkey\npid=" + strconv.Itoa(cmd.Process.Pid) + "\n"
+		if err := config.WriteAtomic(path, []byte(marker), 0o644); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -231,6 +319,19 @@ func Uninstall(home string) error {
 		run("launchctl", "bootout", "gui/"+uid+"/"+label)
 	case "linux":
 		run("systemctl", "--user", "disable", "--now", "quecto-harness")
+	case "windows":
+		run("schtasks", "/Delete", "/TN", taskName, "/F")
+		run("reg", "delete", `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`,
+			"/v", taskName, "/f")
+		// The immediate-start fallback leaves a process behind, so stop it the way
+		// disable --now would. The marker carries the pid it launched.
+		if raw, err := os.ReadFile(path); err == nil {
+			if pid := markerPID(string(raw)); pid > 0 {
+				run("taskkill", "/F", "/PID", strconv.Itoa(pid))
+			} else if exe := quotedProgram(string(raw)); exe != "" {
+				run("taskkill", "/F", "/IM", exe)
+			}
+		}
 	}
 	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("Remove %s: check the permissions on the folder", path)
@@ -263,6 +364,22 @@ func Report(home string) (Status, error) {
 		out, _ := runOut("systemctl", "--user", "is-active", "quecto-harness")
 		st.Detail = strings.TrimSpace(out)
 		st.Running = st.Detail == "active"
+	case "windows":
+		out, err := runOut("schtasks", "/Query", "/TN", taskName, "/FO", "LIST")
+		if err == nil {
+			st.Running, st.Detail = ParseSchtasks(out)
+			break
+		}
+		// No task means the Run key backend may have been installed instead, or
+		// nothing at all. The marker file says which, and carries the pid of the
+		// process install started immediately.
+		raw, _ := os.ReadFile(path)
+		if pid := markerPID(string(raw)); pid > 0 && processAlive(pid) {
+			st.Running = true
+			st.Detail = fmt.Sprintf("pid %d running; the Run key also starts it at logon", pid)
+		} else if strings.Contains(string(raw), "runkey") {
+			st.Detail = "Run key installed: it starts at the next logon"
+		}
 	}
 	if raw, err := os.ReadFile(filepath.Join(home, "url")); err == nil {
 		st.URL = strings.TrimSpace(string(raw))
@@ -287,6 +404,43 @@ func ParseLaunchctl(out string) (bool, string) {
 		}
 	}
 	return running, detail
+}
+
+// ParseSchtasks reads a schtasks /Query /FO LIST block. Its Status line says
+// whether the task is Running, and the text is shown as the detail.
+func ParseSchtasks(out string) (bool, string) {
+	running, detail := false, ""
+	for _, line := range strings.Split(out, "\n") {
+		t := strings.TrimSpace(line)
+		if strings.HasPrefix(t, "Status:") {
+			status := strings.TrimSpace(strings.TrimPrefix(t, "Status:"))
+			detail = status
+			running = strings.EqualFold(status, "Running")
+		}
+	}
+	return running, detail
+}
+
+// markerPID pulls the pid of the process install started immediately out of a
+// marker file.
+func markerPID(raw string) int {
+	_, after, ok := strings.Cut(raw, "pid=")
+	if !ok {
+		return 0
+	}
+	line, _, _ := strings.Cut(after, "\n")
+	pid, err := strconv.Atoi(strings.TrimSpace(line))
+	if err != nil {
+		return 0
+	}
+	return pid
+}
+
+// processAlive asks tasklist whether a pid is present. The "no tasks match"
+// reply carries no digits, so a hit is the pid itself.
+func processAlive(pid int) bool {
+	out, err := runOut("tasklist", "/NH", "/FI", "PID eq "+strconv.Itoa(pid))
+	return err == nil && strings.Contains(out, strconv.Itoa(pid))
 }
 
 func run(name string, args ...string) {

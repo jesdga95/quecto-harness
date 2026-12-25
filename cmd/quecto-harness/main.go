@@ -281,17 +281,22 @@ func displayHost(listen string) string {
 
 // OpenBrowser starts the platform opener and never waits on it.
 func OpenBrowser(url string) error {
-	name := "xdg-open"
-	if runtime.GOOS == "darwin" {
-		name = "open"
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", url)
+	case "windows":
+		// start treats the first quoted argument as a window title, so pass "".
+		cmd = exec.Command("cmd", "/c", "start", "", url)
+	default:
+		cmd = exec.Command("xdg-open", url)
 	}
-	cmd := exec.Command(name, url)
 	devnull, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
 	if err == nil {
 		cmd.Stdout, cmd.Stderr = devnull, devnull
 	}
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("Open a browser: %s not found: visit %s yourself", name, url)
+		return fmt.Errorf("Open a browser: %s not found: visit %s yourself", cmd.Args[0], url)
 	}
 	go cmd.Wait()
 	return nil
