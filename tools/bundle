@@ -17,13 +17,17 @@ arch=$(uname -m)
 name=${APP_NAME:-Quecto Harness}
 id=${APP_ID:-dev.quecto.harness}
 state=${STATE_FOLDER:-.quecto-harness}
+commit=$(git -C "$root" rev-parse --short HEAD 2>/dev/null || echo none)
 export QUECTO_APP_NAME=$name QUECTO_STATE_FOLDER=$state
+export QUECTO_BUILD_DATE=$date QUECTO_DATE=$date QUECTO_COMMIT=$commit
+# Keeps the builder's folders out of the binaries.
+export RUSTFLAGS="--remap-path-prefix=$root=. --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo"
 
 app="$out/$name.app"
 rm -rf "$app" "$out/dmg"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
-MACOSX_DEPLOYMENT_TARGET=$minimum QUECTO_BUILD_DATE=$date "${CARGO:-$root/tools/cargo}" build --release \
+MACOSX_DEPLOYMENT_TARGET=$minimum "${CARGO:-$root/tools/cargo}" build --release \
   --manifest-path "$root/app/Cargo.toml" -p app --bin quecto-harness-app
 cp "$CARGO_TARGET_DIR/release/quecto-harness-app" "$app/Contents/MacOS/$name"
 strip -S "$app/Contents/MacOS/$name"
