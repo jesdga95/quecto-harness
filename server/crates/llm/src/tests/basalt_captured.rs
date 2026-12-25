@@ -102,20 +102,15 @@ async fn a_tool_call_over_each_protocol() {
     }
 }
 
-/// The refusal carries no code, so it reads as a bad request with the server's words.
+/// The refusal carries no code, so its words tell it apart.
 #[tokio::test]
-async fn an_overflow_is_not_told_apart() {
+async fn an_overflow_is_recognised() {
     let server = Server::start(|_| json(400, captured("overflow.json"))).await;
     let error = chat(&client(&server, "basalt"), &ask("hi"))
         .await
         .2
         .unwrap_err();
-    assert_eq!(error.kind, ErrorKind::BadRequest);
-    assert!(
-        error.message.contains("exceeds the context window"),
-        "{}",
-        error.message
-    );
+    assert_eq!(error.kind, ErrorKind::ContextOverflow);
 }
 
 #[tokio::test]

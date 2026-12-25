@@ -1,5 +1,5 @@
 use super::completions;
-use super::json::Object;
+use super::json::{Object, error_field};
 use super::llamacpp::{self, Llama};
 use crate::registry::{Spec, sampling};
 use crate::{
@@ -61,9 +61,14 @@ fn read_features(raw: &str) -> serde_json::Result<Features> {
     })
 }
 
-/// Basalt names a prompt too long for the slot either way the two APIs do.
+/// Starts the message of a prompt too long for the slot. On chat completions
+/// the refusal carries no code.
+const OVERFLOW: &str = "request exceeds the context window";
+
 fn is_overflow(body: &[u8]) -> bool {
-    llamacpp::is_overflow(body) || completions::is_overflow(body)
+    llamacpp::is_overflow(body)
+        || completions::is_overflow(body)
+        || error_field(body, "message").starts_with(OVERFLOW)
 }
 
 impl Backend for Basalt {
