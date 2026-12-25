@@ -1,0 +1,34 @@
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {"role": "assistant", "content": ""}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "id": "call_95d59c8799554046bae21219", "type": "function", "function": {"name": "read", "arguments": ""}}]}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "function": {"arguments": "{"}}]}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "function": {"arguments": "\"path\":"}}]}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "function": {"arguments": "\""}}]}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "function": {"arguments": "big"}}]}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "function": {"arguments": ".txt"}}]}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "function": {"arguments": "\""}}]}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "function": {"arguments": "}"}}]}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [{"index": 0, "delta": {}, "finish_reason": "tool_calls"}], "usage": null, "timings": {"cache_n": 4846, "prompt_n": 24, "prompt_ms": 33.6, "prompt_per_token_ms": 1.4, "prompt_per_second": 714.3, "predicted_n": 25, "predicted_ms": 37.8, "predicted_per_token_ms": 1.512, "predicted_per_second": 661.4, "read_ms": 21.8, "read_per_second": 1100.9, "decode_windows": 8, "decode_window_tokens": 25, "draft_n": 29, "draft_n_accepted": 19}}
+
+data: {"id": "chatcmpl-105a478a5a094c88b8e447fc", "object": "chat.completion.chunk", "created": 1798173606, "model": "qwen4", "choices": [], "usage": {"prompt_tokens": 4870, "completion_tokens": 25, "total_tokens": 4895, "prompt_tokens_details": {"cached_tokens": 4846}, "completion_tokens_details": {"reasoning_tokens": 0}}}
+
+data: [DONE]
+
