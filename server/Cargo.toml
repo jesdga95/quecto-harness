@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive", "rc"] }
+# preserve_order stays off: key order sent to a model is written out explicitly.
+# float_roundtrip: a number read from a session is written back as it was.
+serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "process", "io-util", "net", "fs", "signal"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+libc = "0.2"
+protocol = { path = "../protocol" }
+gojson = { path = "crates/gojson" }
+gostd = { path = "crates/gostd" }
+gohttp = { path = "crates/gohttp" }
+mcp-types = { path = "crates/mcp-types" }
+config = { path = "crates/config" }
+diff = { path = "crates/diff" }
+llm = { path = "crates/llm" }
+search = { path = "crates/search" }
+prompts = { path = "crates/prompts" }
+
+[profile.release]
+debug = false
