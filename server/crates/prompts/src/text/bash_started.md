@@ -1,0 +1,1 @@
+Running in the background as {{.ID}} (pid {{.PID}}). The tail is in the Processes panel.{{if .Spill}} The whole output is at {{.Spill}}.{{end}} Its exit code and last lines arrive as a message when it ends.
