@@ -1,5 +1,0 @@
-Attached file {{.Path}}:
-
-````
-{{.Content}}
-````
