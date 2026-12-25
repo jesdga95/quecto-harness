@@ -1,0 +1,1809 @@
+[
+ {
+  "file": "{}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"listen\":\"127.0.0.1:1\"}",
+  "resolved": {
+   "listen": "127.0.0.1:1",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"listen\":\"[::1]:65535\"}",
+  "resolved": {
+   "listen": "[::1]:65535",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"listen\":\":80\"}",
+  "resolved": {
+   "listen": ":80",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"listen\":\"host:0\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "listen \"host:0\" is not a host:port with a port from 1 to 65535, using 127.0.0.1:7331"
+  ]
+ },
+ {
+  "file": "{\"listen\":\"host:65536\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "listen \"host:65536\" is not a host:port with a port from 1 to 65535, using 127.0.0.1:7331"
+  ]
+ },
+ {
+  "file": "{\"listen\":\"nope\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "listen \"nope\" is not a host:port with a port from 1 to 65535, using 127.0.0.1:7331"
+  ]
+ },
+ {
+  "file": "{\"permissions\":\"full\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "full",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"permissions\":\"Full\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "permissions \"Full\" is not ask, allowlist or full, using ask"
+  ]
+ },
+ {
+  "file": "{\"toolset\":\"readonly\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "readonly",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"toolset\":\"x\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "toolset \"x\" is not full, minimal, readonly or custom, using full"
+  ]
+ },
+ {
+  "file": "{\"toolset\":\"custom\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "toolset custom names no tools, using full"
+  ]
+ },
+ {
+  "file": "{\"toolset\":\"custom\",\"tools\":[\"read\",\"zzz\"]}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "custom",
+   "tools": [
+    "read",
+    "zzz"
+   ],
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"compact_at\":0.05}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.05,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"compact_at\":0.95}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.95,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"compact_at\":0.049}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "compact_at 0.049 is outside 0.05 to 0.95, using 0.8"
+  ]
+ },
+ {
+  "file": "{\"compact_at\":0.96}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "compact_at 0.96 is outside 0.05 to 0.95, using 0.8"
+  ]
+ },
+ {
+  "file": "{\"compact_at\":-1}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "compact_at -1 is outside 0.05 to 0.95, using 0.8"
+  ]
+ },
+ {
+  "file": "{\"shell\":\"/usr/bin/zsh\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/usr/bin/zsh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"shell\":\"bash\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "shell \"bash\" is not an absolute path, using /bin/sh"
+  ]
+ },
+ {
+  "file": "{\"shell\":\"\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "shell \"\" is not an absolute path, using /bin/sh"
+  ]
+ },
+ {
+  "file": "{\"command_timeout_s\":1}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 1,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"command_timeout_s\":3600}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 3600,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"command_timeout_s\":0}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "command_timeout_s 0 is outside 1 to 3600, using 120"
+  ]
+ },
+ {
+  "file": "{\"command_timeout_s\":3601}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "command_timeout_s 3601 is outside 1 to 3600, using 120"
+  ]
+ },
+ {
+  "file": "{\"background_after_s\":0}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 0,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"background_after_s\":3600}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 3600,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"background_after_s\":-1}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "background_after_s -1 is outside 0 to 3600, using 30"
+  ]
+ },
+ {
+  "file": "{\"output_limit_bytes\":1024}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 1024,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"output_limit_bytes\":4194304}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 4194304,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"output_limit_bytes\":1023}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "output_limit_bytes 1023 is outside 1024 to 4194304, using 16384"
+  ]
+ },
+ {
+  "file": "{\"output_limit_bytes\":4194305}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "output_limit_bytes 4194305 is outside 1024 to 4194304, using 16384"
+  ]
+ },
+ {
+  "file": "{\"max_tool_calls\":0}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 0,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"max_tool_calls\":1000}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 1000,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"max_tool_calls\":-1}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "max_tool_calls -1 is outside 0 to 1000, using 50"
+  ]
+ },
+ {
+  "file": "{\"max_tool_calls\":1001}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "max_tool_calls 1001 is outside 0 to 1000, using 50"
+  ]
+ },
+ {
+  "file": "{\"subagent_wait\":true}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": true,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"agents\":[{\"id\":\"agt_a\",\"name\":\"A\",\"url\":\"http://h:1\",\"protocol\":\"chat\",\"effort\":\"xhigh\",\"temperature\":0,\"top_p\":1,\"top_k\":0,\"repeat_penalty\":0.5,\"seed\":-1,\"max_tokens\":1,\"max_context\":1,\"concurrency\":100}]}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [
+    {
+     "id": "agt_a",
+     "name": "A",
+     "enabled": true,
+     "url": "http://h:1",
+     "key": "",
+     "protocol": "chat",
+     "model": "",
+     "effort": "xhigh",
+     "preserve_reasoning": true,
+     "temperature": 0,
+     "top_p": 1,
+     "top_k": 0,
+     "repeat_penalty": 0.5,
+     "max_tokens": 1,
+     "seed": -1,
+     "concurrency": 1,
+     "description": "",
+     "instructions": ""
+    }
+   ],
+   "agent": "agt_a",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "agent \"A\" max_context 1 is outside 1024 to 10000000, taking what the model server reports",
+   "agent \"A\" concurrency 100 is outside 1 to 16, using 1"
+  ]
+ },
+ {
+  "file": "{\"agents\":[{\"id\":\"agt_a\",\"temperature\":-1,\"top_p\":2,\"top_k\":-1,\"repeat_penalty\":-1,\"max_tokens\":0,\"max_context\":-1,\"concurrency\":0,\"protocol\":\"x\",\"effort\":\"x\",\"url\":\"ftp://x\",\"calls\":[\"agt_a\",\"agt_b\"]}]}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [
+    {
+     "id": "agt_a",
+     "name": "Agent",
+     "enabled": true,
+     "calls": [
+      "agt_a"
+     ],
+     "url": "",
+     "key": "",
+     "protocol": "llamacpp",
+     "model": "",
+     "effort": "medium",
+     "preserve_reasoning": true,
+     "concurrency": 1,
+     "description": "",
+     "instructions": ""
+    }
+   ],
+   "agent": "agt_a",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "agent agt_a has no name, using \"Agent\"",
+   "agent \"Agent\" address \"ftp://x\" is not an http or https URL with a host, clearing it",
+   "agent \"Agent\" protocol \"x\" is not llamacpp, basalt, chat, responses or anthropic, using llamacpp",
+   "agent \"Agent\" effort \"x\" is not auto, off, low, medium, high or xhigh, using medium",
+   "agent \"Agent\" temperature -1 is outside 0 to 2, leaving it to the model server",
+   "agent \"Agent\" top_p 2 is outside 0 to 1, leaving it to the model server",
+   "agent \"Agent\" top_k -1 is outside 0 to 1000, leaving it to the model server",
+   "agent \"Agent\" repeat_penalty -1 is outside 0 to 2, leaving it to the model server",
+   "agent \"Agent\" max_tokens 0 is outside 1 to 1000000, leaving it to the model server",
+   "agent \"Agent\" max_context -1 is outside 1024 to 10000000, taking what the model server reports",
+   "agent \"Agent\" concurrency 0 is outside 1 to 16, using 1",
+   "agent \"Agent\" calls unknown agent agt_b, dropped"
+  ]
+ },
+ {
+  "file": "{\"agents\":[{\"id\":\"agt_a\"},{\"id\":\"agt_a\",\"name\":\"twin\"},{\"name\":\"no id\"}],\"agent\":\"gone\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [
+    {
+     "id": "agt_a",
+     "name": "Agent",
+     "enabled": true,
+     "url": "",
+     "key": "",
+     "protocol": "llamacpp",
+     "model": "",
+     "effort": "medium",
+     "preserve_reasoning": true,
+     "concurrency": 1,
+     "description": "",
+     "instructions": ""
+    },
+    {
+     "id": "<new>",
+     "name": "no id",
+     "enabled": true,
+     "url": "",
+     "key": "",
+     "protocol": "llamacpp",
+     "model": "",
+     "effort": "medium",
+     "preserve_reasoning": true,
+     "concurrency": 1,
+     "description": "",
+     "instructions": ""
+    }
+   ],
+   "agent": "agt_a",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "agent agt_a has no name, using \"Agent\"",
+   "agent \"twin\" repeats id agt_a, dropped",
+   "agent \"no id\" had no id, using <new>",
+   "agent \"gone\" is not in the agent list"
+  ]
+ },
+ {
+  "file": "{\"agents\":[{\"id\":\"agt_a\",\"enabled\":false},{\"id\":\"agt_b\",\"enabled\":true}],\"agent\":\"agt_a\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [
+    {
+     "id": "agt_a",
+     "name": "Agent",
+     "enabled": false,
+     "url": "",
+     "key": "",
+     "protocol": "llamacpp",
+     "model": "",
+     "effort": "medium",
+     "preserve_reasoning": true,
+     "concurrency": 1,
+     "description": "",
+     "instructions": ""
+    },
+    {
+     "id": "agt_b",
+     "name": "Agent",
+     "enabled": true,
+     "url": "",
+     "key": "",
+     "protocol": "llamacpp",
+     "model": "",
+     "effort": "medium",
+     "preserve_reasoning": true,
+     "concurrency": 1,
+     "description": "",
+     "instructions": ""
+    }
+   ],
+   "agent": "agt_b",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "agent agt_a has no name, using \"Agent\"",
+   "agent agt_b has no name, using \"Agent\""
+  ]
+ },
+ {
+  "file": "{\"agents\":[{\"id\":\"agt_a\",\"enabled\":false}]}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [
+    {
+     "id": "agt_a",
+     "name": "Agent",
+     "enabled": false,
+     "url": "",
+     "key": "",
+     "protocol": "llamacpp",
+     "model": "",
+     "effort": "medium",
+     "preserve_reasoning": true,
+     "concurrency": 1,
+     "description": "",
+     "instructions": ""
+    }
+   ],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "agent agt_a has no name, using \"Agent\""
+  ]
+ },
+ {
+  "file": "{\"search\":{\"provider\":\"exa\",\"max_hits\":25,\"max_chars\":500,\"timeout_s\":120,\"providers\":[{\"name\":\"exa\",\"url\":\"\",\"key\":\"k\"}]}}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "exa",
+    "paused": false,
+    "max_hits": 25,
+    "max_chars": 500,
+    "timeout_s": 120,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": "k"
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"search\":{\"provider\":\"x\",\"max_hits\":0,\"max_chars\":499,\"timeout_s\":121,\"providers\":[{\"name\":\"x\"},{}]}}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": [
+   "provider \"x\" is not in the list of allowed providers, leaving search off",
+   "max_hits 0 is outside 1 to 25, using 10",
+   "max_chars 499 is outside 500 to 100000, using 4000",
+   "timeout_s 121 is outside 1 to 120, using 20",
+   "search account \"x\" is not in the list of allowed providers, dropped",
+   "search account \"\" is not in the list of allowed providers, dropped"
+  ]
+ },
+ {
+  "file": "{\"projects\":[\"/a\",\"/a/\",\"rel\",\"/b/../c\"]}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": [
+    "/a",
+    "/c"
+   ]
+  },
+  "notes": [
+   "project \"rel\" is not an absolute path, dropped"
+  ]
+ },
+ {
+  "file": "{\"projects\":null}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"Permissions\":\"full\",\"SHELL\":\"/x\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "full",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/x",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"permissions\":\"full\",\"permissions\":\"allowlist\"}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "allowlist",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ },
+ {
+  "file": "{\"permissions\":null,\"agents\":null}",
+  "resolved": {
+   "listen": "127.0.0.1:7331",
+   "agents": [],
+   "agent": "",
+   "permissions": "ask",
+   "toolset": "full",
+   "compact_at": 0.8,
+   "shell": "/bin/sh",
+   "command_timeout_s": 120,
+   "background_after_s": 30,
+   "output_limit_bytes": 16384,
+   "max_tool_calls": 50,
+   "subagent_wait": false,
+   "search": {
+    "provider": "",
+    "paused": false,
+    "max_hits": 10,
+    "max_chars": 4000,
+    "timeout_s": 20,
+    "providers": [
+     {
+      "name": "exa",
+      "url": "https://api.exa.ai",
+      "key": ""
+     }
+    ]
+   },
+   "projects": []
+  },
+  "notes": null
+ }
+]

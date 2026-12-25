@@ -1,0 +1,218 @@
+[
+ {
+  "base64": "",
+  "mime": "text/plain; charset=utf-8",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "cGxhaW4gdGV4dA==",
+  "mime": "text/plain; charset=utf-8",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "ICA8IURPQ1RZUEUgSFRNTD48cD4=",
+  "mime": "text/html; charset=utf-8",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "PGh0bWw+",
+  "mime": "text/html; charset=utf-8",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "PD94bWwgdmVyc2lvbj0nMS4wJz8+",
+  "mime": "text/xml; charset=utf-8",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "PHN2ZyB4bWxucz0neCcvPg==",
+  "mime": "text/plain; charset=utf-8",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "JVBERi0xLjc=",
+  "mime": "application/pdf",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "JSFQUy1BZG9iZS0=",
+  "mime": "application/postscript",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "iVBORw0KGgo=",
+  "mime": "image/png",
+  "image": true,
+  "binary": true
+ },
+ {
+  "base64": "/9j/4A==",
+  "mime": "image/jpeg",
+  "image": true,
+  "binary": true
+ },
+ {
+  "base64": "R0lGODdh",
+  "mime": "image/gif",
+  "image": true,
+  "binary": false
+ },
+ {
+  "base64": "R0lGODlh",
+  "mime": "image/gif",
+  "image": true,
+  "binary": false
+ },
+ {
+  "base64": "UklGRgAAAABXRUJQVlA4IA==",
+  "mime": "image/webp",
+  "image": true,
+  "binary": true
+ },
+ {
+  "base64": "UklGRgAAAABXQVZF",
+  "mime": "audio/wave",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "UklGRgAAAABBVkkg",
+  "mime": "video/avi",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "Qk0AAA==",
+  "mime": "image/bmp",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "AAABAA==",
+  "mime": "image/x-icon",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "AAAAGGZ0eXBtcDQyAAAAAG1wNDJpc29t",
+  "mime": "video/mp4",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "AAAAFGZ0eXBpc29tAAACAGlzb20=",
+  "mime": "application/octet-stream",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "AAAAFGZ0eXBxdCAgAAACAHF0ICA=",
+  "mime": "application/octet-stream",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "GkXfow==",
+  "mime": "video/webm",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "T2dnUwA=",
+  "mime": "application/ogg",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "SUQzAw==",
+  "mime": "audio/mpeg",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "ZkxhQw==",
+  "mime": "text/plain; charset=utf-8",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "UEsDBA==",
+  "mime": "application/zip",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "H4sI",
+  "mime": "application/x-gzip",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "UmFyIRoHAA==",
+  "mime": "application/x-rar-compressed",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "f0VMRg==",
+  "mime": "text/plain; charset=utf-8",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "AGFzbQ==",
+  "mime": "application/wasm",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "77u/dGV4dA==",
+  "mime": "text/plain; charset=utf-8",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "/v8AYQ==",
+  "mime": "text/plain; charset=utf-16be",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "YQBi",
+  "mime": "application/octet-stream",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "Y2Fm6SBhdSBsYWl0",
+  "mime": "text/plain; charset=utf-8",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhAA==",
+  "mime": "text/plain; charset=utf-8",
+  "image": false,
+  "binary": true
+ },
+ {
+  "base64": "eyJqc29uIjoxfQ==",
+  "mime": "text/plain; charset=utf-8",
+  "image": false,
+  "binary": false
+ },
+ {
+  "base64": "IyEvYmluL3NoCg==",
+  "mime": "text/plain; charset=utf-8",
+  "image": false,
+  "binary": false
+ }
+]

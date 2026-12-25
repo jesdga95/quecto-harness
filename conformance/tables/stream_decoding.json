@@ -1,0 +1,4920 @@
+[
+ {
+  "events": [
+   {
+    "Kind": 1,
+    "Text": "The",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " user w",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "ants ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "37 ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "times 43 wor",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "ked out step by step, and",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " then a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " read",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " of the file named",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " after that",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " result.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " Since the file",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " path",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " depends on the product",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": ", I need",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " the",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " comput",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "ation first.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " Splitting it",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " as 37 times 40 ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "plus 37 times 3",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " gives 1480 pl",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "us 111, which is 1",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "591, so the file",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " is /tmp/1591",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": ".txt. The math",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " is sim",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "ple enough to do m",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "entally, so I can make the",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": " read call now.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "\n\n",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "37 × 43 ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "= 37 × 40 ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "+ 37 × 3 ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "= 1480 + 111",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": " = 1591.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "\n\nNow",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": " I",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "'ll read /",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "tmp/1591.tx",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "t.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "toolu_01XZezf6n5gzFCiwiu6AGitr",
+    "Name": "read",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "toolu_01XZezf6n5gzFCiwiu6AGitr",
+    "Name": "read",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "toolu_01XZezf6n5gzFCiwiu6AGitr",
+    "Name": "read",
+    "Arguments": "{\"path\"",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "toolu_01XZezf6n5gzFCiwiu6AGitr",
+    "Name": "read",
+    "Arguments": ": \"/tmp",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "toolu_01XZezf6n5gzFCiwiu6AGitr",
+    "Name": "read",
+    "Arguments": "/1591.t",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "toolu_01XZezf6n5gzFCiwiu6AGitr",
+    "Name": "read",
+    "Arguments": "xt\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 398,
+     "completion_tokens": 233,
+     "total_tokens": 631,
+     "cached_tokens": 0
+    },
+    "Timings": null
+   }
+  ],
+  "name": "anthropic-stream.txt",
+  "protocol": "anthropic",
+  "result": {
+   "Content": "37 × 43 = 37 × 40 + 37 × 3 = 1480 + 111 = 1591.\n\nNow I'll read /tmp/1591.txt.",
+   "Reasoning": "The user wants 37 times 43 worked out step by step, and then a read of the file named after that result. Since the file path depends on the product, I need the computation first. Splitting it as 37 times 40 plus 37 times 3 gives 1480 plus 111, which is 1591, so the file is /tmp/1591.txt. The math is simple enough to do mentally, so I can make the read call now.\n\n",
+   "ToolCalls": [
+    {
+     "id": "toolu_01XZezf6n5gzFCiwiu6AGitr",
+     "type": "function",
+     "function": {
+      "name": "read",
+      "arguments": "{\"path\": \"/tmp/1591.txt\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 398,
+    "completion_tokens": 233,
+    "total_tokens": 631,
+    "cached_tokens": 0
+   },
+   "Timings": null,
+   "Chunks": 57,
+   "Dropped": 0,
+   "Replay": {
+    "protocol": "anthropic",
+    "content": [
+     {
+      "signature": "CAQS+QYKEAgUGAI4AUIIdGhpbmtpbmcSDJvt1wq4eVWWOOW0KhoMt5dEWF8XBVuhD5bdIjBZHMcc3XQLYlh8MWXhgmtoCg+GFKUmYHv9qKToCbc/CFdF2NMYhyXmrfrah5CV7twqlgaxK1gc0zxmb5tOvEtMZiiGrOwanKNfYQX1LNYzWQXHuMez3Nx0kIvjIZTmoxhfldNAoUnHeIdEqIlfNqnKTFOIKncYtbFtMFS0ltQl0v4/L7Wpy16WJpxcIhNWTQf1xbGQXx7TvTdpIHZvXAjTASAOASdrSpg3f3c0BGa3H/e7HVFaZu1NhlN3uXkUPIeDZ7OUzTiLUoslbA7Qtt82v9ux+QRYWny9WhmNc6MhB4VCMSDHmki7VjgvEmEJQu8xYD1c+YrKsJZPKmwwNu4xiGe0wdLMV9Uw6XVm8PMufqs5mnp8SYVQLlvRSpBvGSN4LaEGrR6TA6HOWwi2Di6cF7Y2UbsdC0pn3uniGujTAc6f1FWeNL9VBdmopkVkaFZ2gro7q+dqNQt82BHkcghe2e13qYgnxuEzk4vMmbjMF6wZjYIrBceKip8Tq2BeFiR01RfX23c0GxYuVnB5xpjwBAx2ErNrEnCa2IVbHb0yvYqTd33N1ANAqyTC92ClkEso7lwCy5PnsLemqeoX4eT6DqKARUrFuJWYoPfzNgwp/qU2S9KgkwbN/Ioy5AnwYCmP3tOmtlr2rLaXr3wTAvWIRwIEasTXoD351MlABiTBXirxUoH7m6wjVU5Dn0qdnDyRPuk5VrnDq3QIJ9lOROhyEjQSNJIQiWTziJ8sNQGc1adUCYwlUWKTSTxFhz4prpBVB+IDSsJ7GQrTS+hlGAAsoryUdyHprf2rJgKp0EbiyNtt9M9avzwbJbcg4dSGmzv03ElYPzu5XtYJbONKtF1WkUbjYIju2EaTz90tKz5P9lPP0TT0qjyDoP2+GIJIVWusBVypoucMTAcq8QGrbEWd4B7Bn/XjmKp4Avpxg4OGWlv0Z4pZLV33f0RIk5csU1OUTvebKMLjhpc2kM9RyZK/+UY7W0m7yUu0rizmvPiTkURJi0P0rlEyu/yPr4OD9IuF4gtT/9qDUK3GEfTC+j2VXJZFfpEBdVC9T6OYFN8fDJbqsh2Xf2CXjhnYfmb5PcCmysT32QD74FEcoHaneeq8Wtu0vcYyKgtbGAE=",
+      "thinking": "The user wants 37 times 43 worked out step by step, and then a read of the file named after that result. Since the file path depends on the product, I need the computation first. Splitting it as 37 times 40 plus 37 times 3 gives 1480 plus 111, which is 1591, so the file is /tmp/1591.txt. The math is simple enough to do mentally, so I can make the read call now.\n\n",
+      "type": "thinking"
+     },
+     {
+      "text": "37 × 43 = 37 × 40 + 37 × 3 = 1480 + 111 = 1591.\n\nNow I'll read /tmp/1591.txt.",
+      "type": "text"
+     },
+     {
+      "id": "toolu_01XZezf6n5gzFCiwiu6AGitr",
+      "input": {
+       "path": "/tmp/1591.txt"
+      },
+      "name": "read",
+      "type": "tool_use"
+     }
+    ]
+   }
+  },
+  "stream": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-haiku-5-5\",\"id\":\"msg_011ChvC44VUXDPQaseF3gKML\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":398,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":2,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}       }\n\nevent: ping\ndata: {\"type\": \"ping\"}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"The\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" user w\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"ants \"}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"37 \"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"times 43 wor\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"ked out step by step, and\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" then a\"}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" read\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" of the file named\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" after that\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" result.\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" Since the file\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" path\"}      }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" depends on the product\"}      }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\", I need\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" the\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" comput\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"ation first.\"}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" Splitting it\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" as 37 times 40 \"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"plus 37 times 3\"}   }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" gives 1480 pl\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"us 111, which is 1\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"591, so the file\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" is /tmp/1591\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\".txt. The math\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" is sim\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"ple enough to do m\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"entally, so I can make the\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" read call now.\"}       }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\\n\\n\"}      }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQS+QYKEAgUGAI4AUIIdGhpbmtpbmcSDJvt1wq4eVWWOOW0KhoMt5dEWF8XBVuhD5bdIjBZHMcc3XQLYlh8MWXhgmtoCg+GFKUmYHv9qKToCbc/CFdF2NMYhyXmrfrah5CV7twqlgaxK1gc0zxmb5tOvEtMZiiGrOwanKNfYQX1LNYzWQXHuMez3Nx0kIvjIZTmoxhfldNAoUnHeIdEqIlfNqnKTFOIKncYtbFtMFS0ltQl0v4/L7Wpy16WJpxcIhNWTQf1xbGQXx7TvTdpIHZvXAjTASAOASdrSpg3f3c0BGa3H/e7HVFaZu1NhlN3uXkUPIeDZ7OUzTiLUoslbA7Qtt82v9ux+QRYWny9WhmNc6MhB4VCMSDHmki7VjgvEmEJQu8xYD1c+YrKsJZPKmwwNu4xiGe0wdLMV9Uw6XVm8PMufqs5mnp8SYVQLlvRSpBvGSN4LaEGrR6TA6HOWwi2Di6cF7Y2UbsdC0pn3uniGujTAc6f1FWeNL9VBdmopkVkaFZ2gro7q+dqNQt82BHkcghe2e13qYgnxuEzk4vMmbjMF6wZjYIrBceKip8Tq2BeFiR01RfX23c0GxYuVnB5xpjwBAx2ErNrEnCa2IVbHb0yvYqTd33N1ANAqyTC92ClkEso7lwCy5PnsLemqeoX4eT6DqKARUrFuJWYoPfzNgwp/qU2S9KgkwbN/Ioy5AnwYCmP3tOmtlr2rLaXr3wTAvWIRwIEasTXoD351MlABiTBXirxUoH7m6wjVU5Dn0qdnDyRPuk5VrnDq3QIJ9lOROhyEjQSNJIQiWTziJ8sNQGc1adUCYwlUWKTSTxFhz4prpBVB+IDSsJ7GQrTS+hlGAAsoryUdyHprf2rJgKp0EbiyNtt9M9avzwbJbcg4dSGmzv03ElYPzu5XtYJbONKtF1WkUbjYIju2EaTz90tKz5P9lPP0TT0qjyDoP2+GIJIVWusBVypoucMTAcq8QGrbEWd4B7Bn/XjmKp4Avpxg4OGWlv0Z4pZLV33f0RIk5csU1OUTvebKMLjhpc2kM9RyZK/+UY7W0m7yUu0rizmvPiTkURJi0P0rlEyu/yPr4OD9IuF4gtT/9qDUK3GEfTC+j2VXJZFfpEBdVC9T6OYFN8fDJbqsh2Xf2CXjhnYfmb5PcCmysT32QD74FEcoHaneeq8Wtu0vcYyKgtbGAE=\"}       }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0         }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\"}   }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"37 × 43 \"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"= 37 × 40 \"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"+ 37 × 3 \"}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"= 1480 + 111\"}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" = 1591.\"}      }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\n\\nNow\"}   }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" I\"}   }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"'ll read /\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"tmp/1591.tx\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"t.\"}               }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1        }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01XZezf6n5gzFCiwiu6AGitr\",\"name\":\"read\",\"input\":{},\"caller\":{\"type\":\"direct\"}}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"path\\\"\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\": \\\"/tmp\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"/1591.t\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"xt\\\"}\"}       }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2      }\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null},\"usage\":{\"input_tokens\":398,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":233,\"output_tokens_details\":{\"thinking_tokens\":124}}    }\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"               }\n\n"
+ },
+ {
+  "error": {
+   "kind": "malformed",
+   "message": "The model server sent nothing usable: 0 frames could not be read"
+  },
+  "events": [],
+  "name": "comments_only",
+  "protocol": "chat",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 0,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": ping\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "crlf",
+  "protocol": "chat",
+  "result": {
+   "Content": "a",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\"a\"},\"finish_reason\":\"stop\"}]}\r\n\r\n"
+ },
+ {
+  "events": [],
+  "name": "done_only",
+  "protocol": "chat",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 0,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: [DONE]\n\n"
+ },
+ {
+  "error": {
+   "kind": "malformed",
+   "message": "The model server sent nothing usable: 0 frames could not be read"
+  },
+  "events": [],
+  "name": "empty",
+  "protocol": "chat",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 0,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ""
+ },
+ {
+  "error": {
+   "kind": "upstream",
+   "message": "The model server failed: boom"
+  },
+  "events": [],
+  "name": "error_frame",
+  "protocol": "chat",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 0,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"error\":{\"code\":500,\"message\":\"boom\",\"type\":\"server_error\"}}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "b",
+    "Name": "re",
+    "Arguments": "{",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "b",
+    "Name": "read",
+    "Arguments": "}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "index_sticky",
+  "protocol": "chat",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "b",
+     "type": "function",
+     "function": {
+      "name": "read",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"b\",\"function\":{\"name\":\"re\",\"arguments\":\"{\"}}]}}]}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"ad\",\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "split",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "multi_data_lines",
+  "protocol": "chat",
+  "result": {
+   "Content": "split",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\ndata: \"split\"},\"finish_reason\":\"stop\"}]}\n\n"
+ },
+ {
+  "error": {
+   "kind": "upstream",
+   "message": "The model server closed the stream early: send the message again"
+  },
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "no_finish",
+  "protocol": "chat",
+  "result": {
+   "Content": "a",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\"a\"}}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "{}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "",
+    "Name": "x",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "no_id_no_name",
+  "protocol": "chat",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_1",
+     "type": "function",
+     "function": {
+      "name": "x",
+      "arguments": ""
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 1,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{}\"}},{\"index\":1,\"function\":{\"name\":\"x\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "null_fields",
+  "protocol": "chat",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":null,\"tool_calls\":null},\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"choices\":[]}\n\ndata: {\"choices\":[{\"finish_reason\":\"stop\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_d4259ff885da5b51",
+    "Name": "bash",
+    "Arguments": "{\"command\":\"ls -la\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 282,
+     "completion_tokens": 29,
+     "total_tokens": 311,
+     "cached_tokens": 0
+    },
+    "Timings": null
+   },
+   {
+    "Kind": 5,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": {
+     "PromptN": 282,
+     "PromptPerSecond": 3150.6455354285786,
+     "PredictedN": 29,
+     "PredictedPerSecond": 199.0732868327048,
+     "CacheN": 0
+    }
+   }
+  ],
+  "name": "openai-stream.txt",
+  "protocol": "chat",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_d4259ff885da5b51",
+     "type": "function",
+     "function": {
+      "name": "bash",
+      "arguments": "{\"command\":\"ls -la\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 282,
+    "completion_tokens": 29,
+    "total_tokens": 311,
+    "cached_tokens": 0
+   },
+   "Timings": {
+    "PromptN": 282,
+    "PromptPerSecond": 3150.6455354285786,
+    "PredictedN": 29,
+    "PredictedPerSecond": 199.0732868327048,
+    "CacheN": 0
+   },
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1788793739,\"id\":\"chatcmpl-d52f68c16390bbb0\",\"model\":\"Delta3.8-27B\",\"object\":\"chat.completion.chunk\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"arguments\":\"{\\\"command\\\":\\\"ls -la\\\"}\",\"name\":\"bash\"},\"id\":\"call_d4259ff885da5b51\",\"index\":0,\"type\":\"function\"}]},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1788793739,\"id\":\"chatcmpl-d52f68c16390bbb0\",\"model\":\"Delta3.8-27B\",\"object\":\"chat.completion.chunk\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"tool_calls\",\"index\":0,\"logprobs\":null}],\"created\":1788793739,\"id\":\"chatcmpl-d52f68c16390bbb0\",\"model\":\"Delta3.8-27B\",\"object\":\"chat.completion.chunk\",\"usage\":null}\n\ndata: {\"choices\":[],\"created\":1788793739,\"id\":\"chatcmpl-d52f68c16390bbb0\",\"model\":\"Delta3.8-27B\",\"object\":\"chat.completion.chunk\",\"timings\":{\"cache_n\":0,\"draft_n\":24,\"draft_n_accepted\":23,\"predicted_ms\":140.651719,\"predicted_n\":29,\"predicted_per_second\":199.0732868327048,\"predicted_per_token_ms\":5.023275678571429,\"prompt_ms\":89.50546700000001,\"prompt_n\":282,\"prompt_per_second\":3150.6455354285786,\"prompt_per_token_ms\":0.31739527304964543},\"usage\":{\"completion_tokens\":29,\"completion_tokens_details\":{\"reasoning_tokens\":0},\"prompt_tokens\":282,\"prompt_tokens_details\":{\"cached_tokens\":0},\"total_tokens\":311}}\n\ndata: [DONE]\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "after",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "oversize_frame",
+  "protocol": "chat",
+  "result": {
+   "Content": "after",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 1,
+   "Replay": null
+  },
+  "stream": "one data frame of over 1 MiB, then a frame with content \"after\""
+ },
+ {
+  "events": [
+   {
+    "Kind": 1,
+    "Text": "r",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "reasoning_alias",
+  "protocol": "chat",
+  "result": {
+   "Content": "",
+   "Reasoning": "r",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"reasoning\":\"r\"},\"finish_reason\":\"stop\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "a",
+    "Name": "read",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "a",
+    "Name": "read",
+    "Arguments": "{}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "repeated_name",
+  "protocol": "chat",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "a",
+     "type": "function",
+     "function": {
+      "name": "read",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"a\",\"function\":{\"name\":\"read\",\"arguments\":\"\"}}]}}]}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"a\",\"function\":{\"name\":\"read\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "unknown_line",
+  "protocol": "chat",
+  "result": {
+   "Content": "a",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 1,
+   "Replay": null
+  },
+  "stream": "nonsense\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"a\"},\"finish_reason\":\"stop\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "unterminated",
+  "protocol": "chat",
+  "result": {
+   "Content": "a",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\"a\"},\"finish_reason\":\"stop\"}]}"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 10,
+     "completion_tokens": 2,
+     "total_tokens": 12,
+     "cached_tokens": 4
+    },
+    "Timings": null
+   },
+   {
+    "Kind": 5,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": {
+     "PromptN": 6,
+     "PromptPerSecond": 0,
+     "PredictedN": 2,
+     "PredictedPerSecond": 9.5,
+     "CacheN": 4
+    }
+   }
+  ],
+  "name": "usage_and_timings",
+  "protocol": "chat",
+  "result": {
+   "Content": "a",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": {
+    "prompt_tokens": 10,
+    "completion_tokens": 2,
+    "total_tokens": 12,
+    "cached_tokens": 4
+   },
+   "Timings": {
+    "PromptN": 6,
+    "PromptPerSecond": 0,
+    "PredictedN": 2,
+    "PredictedPerSecond": 9.5,
+    "CacheN": 4
+   },
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\"a\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":10,\"completion_tokens\":2,\"total_tokens\":12,\"prompt_tokens_details\":{\"cached_tokens\":4}},\"timings\":{\"cache_n\":4,\"prompt_n\":6,\"predicted_n\":2,\"predicted_per_second\":9.5}}\n\n"
+ },
+ {
+  "error": {
+   "kind": "malformed",
+   "message": "The model server sent nothing usable: 0 frames could not be read"
+  },
+  "events": [],
+  "name": "comments_only",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 0,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": ping\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "crlf",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "a",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\"a\"},\"finish_reason\":\"stop\"}]}\r\n\r\n"
+ },
+ {
+  "events": [],
+  "name": "done_only",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 0,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: [DONE]\n\n"
+ },
+ {
+  "error": {
+   "kind": "malformed",
+   "message": "The model server sent nothing usable: 0 frames could not be read"
+  },
+  "events": [],
+  "name": "empty",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 0,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ""
+ },
+ {
+  "error": {
+   "kind": "upstream",
+   "message": "The model server failed: boom"
+  },
+  "events": [],
+  "name": "error_frame",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 0,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"error\":{\"code\":500,\"message\":\"boom\",\"type\":\"server_error\"}}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "b",
+    "Name": "re",
+    "Arguments": "{",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "b",
+    "Name": "read",
+    "Arguments": "}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "index_sticky",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "b",
+     "type": "function",
+     "function": {
+      "name": "read",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"b\",\"function\":{\"name\":\"re\",\"arguments\":\"{\"}}]}}]}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"ad\",\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "split",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "multi_data_lines",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "split",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\ndata: \"split\"},\"finish_reason\":\"stop\"}]}\n\n"
+ },
+ {
+  "error": {
+   "kind": "upstream",
+   "message": "The model server closed the stream early: send the message again"
+  },
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "no_finish",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "a",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\"a\"}}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "{}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "",
+    "Name": "x",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "no_id_no_name",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_1",
+     "type": "function",
+     "function": {
+      "name": "x",
+      "arguments": ""
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 1,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{}\"}},{\"index\":1,\"function\":{\"name\":\"x\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "null_fields",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":null,\"tool_calls\":null},\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"choices\":[]}\n\ndata: {\"choices\":[{\"finish_reason\":\"stop\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "after",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "oversize_frame",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "after",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 1,
+   "Replay": null
+  },
+  "stream": "one data frame of over 1 MiB, then a frame with content \"after\""
+ },
+ {
+  "events": [
+   {
+    "Kind": 1,
+    "Text": "r",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "reasoning_alias",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "r",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"reasoning\":\"r\"},\"finish_reason\":\"stop\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "a",
+    "Name": "read",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "a",
+    "Name": "read",
+    "Arguments": "{}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "repeated_name",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "a",
+     "type": "function",
+     "function": {
+      "name": "read",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"a\",\"function\":{\"name\":\"read\",\"arguments\":\"\"}}]}}]}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"a\",\"function\":{\"name\":\"read\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "ask_user_question",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "ask_user_question",
+    "Arguments": "{\"questions\":[{\"question\":\"Where should the cache live?\",\"options\":[{\"label\":\"In memory\",\"description\":\"Lost on restart\"},{\"label\":\"On disk\",\"description\":\"Kept between runs\"}]}]}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_ask.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "ask_user_question",
+      "arguments": "{\"questions\":[{\"question\":\"Where should the cache live?\",\"options\":[{\"label\":\"In memory\",\"description\":\"Lost on restart\"},{\"label\":\"On disk\",\"description\":\"Kept between runs\"}]}]}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"ask_user_question\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Where should the cache live?\\\",\\\"options\\\":[{\\\"label\\\":\\\"In memory\\\",\\\"description\\\":\\\"Lost on restart\\\"},{\\\"label\\\":\\\"On disk\\\",\\\"description\\\":\\\"Kept between runs\\\"}]}]}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "ask_user_question",
+    "Arguments": "{\"questions\":[{\"question\":\"Ship it?\",\"options\":[{\"label\":\"Yes\"}]}]}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_ask_bad.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "ask_user_question",
+      "arguments": "{\"questions\":[{\"question\":\"Ship it?\",\"options\":[{\"label\":\"Yes\"}]}]}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"ask_user_question\",\"arguments\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Ship it?\\\",\\\"options\\\":[{\\\"label\\\":\\\"Yes\\\"}]}]}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "ask_user_question",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "ask_user_question",
+    "Arguments": "{\"questions\":[{\"question\":\"Where should the cache live?\",\"options\":[{\"label\":\"In memory\",\"description\":\"Lost on restart\"},{\"label\":\"On disk\",\"description\":\"Kept between runs\"}]},{\"question\":\"Which checks before the commit?\",\"multi_select\":true,\"options\":[{\"label\":\"gofmt\"},{\"label\":\"go vet\"},{\"label\":\"go test -race\"}]}]}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_ask_many.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "ask_user_question",
+      "arguments": "{\"questions\":[{\"question\":\"Where should the cache live?\",\"options\":[{\"label\":\"In memory\",\"description\":\"Lost on restart\"},{\"label\":\"On disk\",\"description\":\"Kept between runs\"}]},{\"question\":\"Which checks before the commit?\",\"multi_select\":true,\"options\":[{\"label\":\"gofmt\"},{\"label\":\"go vet\"},{\"label\":\"go test -race\"}]}]}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"ask_user_question\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Where should the cache live?\\\",\\\"options\\\":[{\\\"label\\\":\\\"In memory\\\",\\\"description\\\":\\\"Lost on restart\\\"},{\\\"label\\\":\\\"On disk\\\",\\\"description\\\":\\\"Kept between runs\\\"}]},{\\\"question\\\":\\\"Which checks before the commit?\\\",\\\"multi_select\\\":true,\\\"options\\\":[{\\\"label\\\":\\\"gofmt\\\"},{\\\"label\\\":\\\"go vet\\\"},{\\\"label\\\":\\\"go test -race\\\"}]}]}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "ask_user_question",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "ask_user_question",
+    "Arguments": "{\"questions\":[{\"question\":\"Which checks before the commit?\",\"multi_select\":true,\"options\":[{\"label\":\"gofmt\"},{\"label\":\"go vet\"},{\"label\":\"go test -race\"}]}]}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_ask_multi.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "ask_user_question",
+      "arguments": "{\"questions\":[{\"question\":\"Which checks before the commit?\",\"multi_select\":true,\"options\":[{\"label\":\"gofmt\"},{\"label\":\"go vet\"},{\"label\":\"go test -race\"}]}]}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"ask_user_question\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which checks before the commit?\\\",\\\"multi_select\\\":true,\\\"options\\\":[{\\\"label\\\":\\\"gofmt\\\"},{\\\"label\\\":\\\"go vet\\\"},{\\\"label\\\":\\\"go test -race\\\"}]}]}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "ask_user_question",
+    "Arguments": "{\"questions\":[{\"question\":\"Where should the cache live?\",\"options\":[{\"label\":\"In memory\"},{\"label\":\"On disk\"}]},{\"question\":\"Which checks before the commit?\",\"options\":[{\"label\":\"gofmt\"},{\"label\":\"go vet\"}]},{\"question\":\"What is the default context window?\",\"options\":[{\"label\":\"8k\"},{\"label\":\"16k\"}]},{\"question\":\"Allow web search in execute turns?\",\"options\":[{\"label\":\"Yes\"},{\"label\":\"No\"}]},{\"question\":\"Name the session now?\",\"options\":[{\"label\":\"A\"},{\"label\":\"B\"}]},{\"question\":\"Keep the plan open?\",\"options\":[{\"label\":\"Yes\"},{\"label\":\"No\"}]}]}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_ask_toomany.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "ask_user_question",
+      "arguments": "{\"questions\":[{\"question\":\"Where should the cache live?\",\"options\":[{\"label\":\"In memory\"},{\"label\":\"On disk\"}]},{\"question\":\"Which checks before the commit?\",\"options\":[{\"label\":\"gofmt\"},{\"label\":\"go vet\"}]},{\"question\":\"What is the default context window?\",\"options\":[{\"label\":\"8k\"},{\"label\":\"16k\"}]},{\"question\":\"Allow web search in execute turns?\",\"options\":[{\"label\":\"Yes\"},{\"label\":\"No\"}]},{\"question\":\"Name the session now?\",\"options\":[{\"label\":\"A\"},{\"label\":\"B\"}]},{\"question\":\"Keep the plan open?\",\"options\":[{\"label\":\"Yes\"},{\"label\":\"No\"}]}]}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"ask_user_question\",\"arguments\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Where should the cache live?\\\",\\\"options\\\":[{\\\"label\\\":\\\"In memory\\\"},{\\\"label\\\":\\\"On disk\\\"}]},{\\\"question\\\":\\\"Which checks before the commit?\\\",\\\"options\\\":[{\\\"label\\\":\\\"gofmt\\\"},{\\\"label\\\":\\\"go vet\\\"}]},{\\\"question\\\":\\\"What is the default context window?\\\",\\\"options\\\":[{\\\"label\\\":\\\"8k\\\"},{\\\"label\\\":\\\"16k\\\"}]},{\\\"question\\\":\\\"Allow web search in execute turns?\\\",\\\"options\\\":[{\\\"label\\\":\\\"Yes\\\"},{\\\"label\\\":\\\"No\\\"}]},{\\\"question\\\":\\\"Name the session now?\\\",\\\"options\\\":[{\\\"label\\\":\\\"A\\\"},{\\\"label\\\":\\\"B\\\"}]},{\\\"question\\\":\\\"Keep the plan open?\\\",\\\"options\\\":[{\\\"label\\\":\\\"Yes\\\"},{\\\"label\\\":\\\"No\\\"}]}]}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_b",
+    "Name": "bash",
+    "Arguments": "{\"command\":\"seq 3\",\"background\":true}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 402,
+     "completion_tokens": 18,
+     "total_tokens": 420,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_background.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_b",
+     "type": "function",
+     "function": {
+      "name": "bash",
+      "arguments": "{\"command\":\"seq 3\",\"background\":true}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 402,
+    "completion_tokens": 18,
+    "total_tokens": 420,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_b\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{\\\"command\\\":\\\"seq 3\\\",\\\"background\\\":true}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-3\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-3\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-3\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":18,\"prompt_tokens\":402,\"total_tokens\":420,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_b",
+    "Name": "bash",
+    "Arguments": "{\"command\":\"sleep 30\",\"background\":true}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 402,
+     "completion_tokens": 12,
+     "total_tokens": 414,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_background_long.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_b",
+     "type": "function",
+     "function": {
+      "name": "bash",
+      "arguments": "{\"command\":\"sleep 30\",\"background\":true}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 402,
+    "completion_tokens": 12,
+    "total_tokens": 414,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_b\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{\\\"command\\\":\\\"sleep 30\\\",\\\"background\\\":true}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-3\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-3\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-3\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":12,\"prompt_tokens\":402,\"total_tokens\":414,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "error": {
+   "kind": "upstream",
+   "message": "The model server failed: context shift is disabled"
+  },
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "starting",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": " work",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_error.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "starting work",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"starting\"}}],\"created\":1757141666,\"id\":\"chatcmpl-8\",\"model\":\"Alpha-12B\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\" work\"}}],\"created\":1757141666,\"id\":\"chatcmpl-8\",\"model\":\"Alpha-12B\"}\n\ndata: {\"error\":{\"code\":500,\"message\":\"context shift is disabled\",\"type\":\"server_error\"}}\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_p",
+    "Name": "exit_plan_mode",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_p",
+    "Name": "exit_plan_mode",
+    "Arguments": "{}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_exit_plan_mode.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_p",
+     "type": "function",
+     "function": {
+      "name": "exit_plan_mode",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_p\",\"type\":\"function\",\"function\":{\"name\":\"exit_plan_mode\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-30\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-30\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-30\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "Half of an answer, ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "stopped before the next one.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 3950,
+     "completion_tokens": 48,
+     "total_tokens": 3998,
+     "cached_tokens": 1024
+    },
+    "Timings": null
+   },
+   {
+    "Kind": 5,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": {
+     "PromptN": 1,
+     "PromptPerSecond": 32.3,
+     "PredictedN": 35,
+     "PredictedPerSecond": 52.94,
+     "CacheN": 236
+    }
+   }
+  ],
+  "name": "stream_hold_usage.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "Half of an answer, stopped before the next one.",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": {
+    "prompt_tokens": 3950,
+    "completion_tokens": 48,
+    "total_tokens": 3998,
+    "cached_tokens": 1024
+   },
+   "Timings": {
+    "PromptN": 1,
+    "PromptPerSecond": 32.3,
+    "PredictedN": 35,
+    "PredictedPerSecond": 52.94,
+    "CacheN": 236
+   },
+   "Chunks": 4,
+   "Dropped": 1,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Half of an answer, \"}}],\"created\":1757141666,\"id\":\"chatcmpl-7\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"stopped before the next one.\"}}],\"created\":1757141666,\"id\":\"chatcmpl-7\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"created\":1757141666,\"id\":\"chatcmpl-7\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-7\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":48,\"prompt_tokens\":3950,\"total_tokens\":3998,\"prompt_tokens_details\":{\"cached_tokens\":1024}},\"timings\":{\"cache_n\":236,\"prompt_n\":1,\"prompt_ms\":30.958,\"prompt_per_second\":32.30,\"predicted_n\":35,\"predicted_ms\":661.064,\"predicted_per_second\":52.94}}\n\ndata: [HOLD]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "Now the server tests, after `TestProjectRoutes`:\n\n",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "<tool_call>\n<function=replace_in_path>\n<parameter=new_string>\n\tif w := f.do(t, \"DELETE\", \"/api/projects\", map[string]string{\"path\": \"not there\"}); w.Code != 400 {\n\t\tt.Errorf(\"removing an absent project = %d, want 400\", w.Code)\n\t}\n}\n</parameter>\n<parameter=old_string>\n\tif w := f.do(t, \"DELETE\", \"/api/projects\", map[string]string{\"path\": \"not there\"}); w.Code != 400 {\n\t\tt.Errorf(\"removing an absent project = %d, want 400\", w.Code)\n\t}\n}\n</parameter>\n<parameter=path>\ninternal/server/server_test.go\n</parameter>\n</function>\n</tool_call>",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 121597,
+     "completion_tokens": 1634,
+     "total_tokens": 123231,
+     "cached_tokens": 121563
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_leaked_tool_call.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "Now the server tests, after `TestProjectRoutes`:\n\n<tool_call>\n<function=replace_in_path>\n<parameter=new_string>\n\tif w := f.do(t, \"DELETE\", \"/api/projects\", map[string]string{\"path\": \"not there\"}); w.Code != 400 {\n\t\tt.Errorf(\"removing an absent project = %d, want 400\", w.Code)\n\t}\n}\n</parameter>\n<parameter=old_string>\n\tif w := f.do(t, \"DELETE\", \"/api/projects\", map[string]string{\"path\": \"not there\"}); w.Code != 400 {\n\t\tt.Errorf(\"removing an absent project = %d, want 400\", w.Code)\n\t}\n}\n</parameter>\n<parameter=path>\ninternal/server/server_test.go\n</parameter>\n</function>\n</tool_call>",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": {
+    "prompt_tokens": 121597,
+    "completion_tokens": 1634,
+    "total_tokens": 123231,
+    "cached_tokens": 121563
+   },
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": captured from ninfer: a tool call the server did not parse out of the text\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\": \"assistant\", \"content\": \"Now the server tests, after `TestProjectRoutes`:\\n\\n\"}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\": \"<tool_call>\\n<function=replace_in_path>\\n<parameter=new_string>\\n\\tif w := f.do(t, \\\"DELETE\\\", \\\"/api/projects\\\", map[string]string{\\\"path\\\": \\\"not there\\\"}); w.Code != 400 {\\n\\t\\tt.Errorf(\\\"removing an absent project = %d, want 400\\\", w.Code)\\n\\t}\\n}\\n</parameter>\\n<parameter=old_string>\\n\\tif w := f.do(t, \\\"DELETE\\\", \\\"/api/projects\\\", map[string]string{\\\"path\\\": \\\"not there\\\"}); w.Code != 400 {\\n\\t\\tt.Errorf(\\\"removing an absent project = %d, want 400\\\", w.Code)\\n\\t}\\n}\\n</parameter>\\n<parameter=path>\\ninternal/server/server_test.go\\n</parameter>\\n</function>\\n</tool_call>\"}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":1634,\"prompt_tokens\":121597,\"total_tokens\":123231,\"prompt_tokens_details\":{\"cached_tokens\":121563}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "first ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "and last",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_malformed.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "first and last",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 2,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"first \"}}],\"created\":1757141666,\"id\":\"chatcmpl-7\",\"model\":\"Alpha-12B\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\n\ndata: this frame is not json\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"and last\"},\"finish_reason\":\"stop\"}],\"created\":1757141666,\"id\":\"chatcmpl-7\",\"model\":\"Alpha-12B\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 1,
+    "Text": "The user wants a directory listing. ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "bash with ls.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "mcp__fake__echo",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "mcp__fake__echo",
+    "Arguments": "{\"te",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "mcp__fake__echo",
+    "Arguments": "xt\":\"hi\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_mcp.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "The user wants a directory listing. bash with ls.",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "mcp__fake__echo",
+      "arguments": "{\"text\":\"hi\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 7,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"The user wants a directory listing. \"}}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"bash with ls.\"}}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"mcp__fake__echo\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"te\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"xt\\\":\\\"hi\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "The repository ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 0,
+    "Text": "has cmd, internal and web.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 3950,
+     "completion_tokens": 48,
+     "total_tokens": 3998,
+     "cached_tokens": 0
+    },
+    "Timings": null
+   },
+   {
+    "Kind": 5,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": {
+     "PromptN": 1,
+     "PromptPerSecond": 32.3,
+     "PredictedN": 35,
+     "PredictedPerSecond": 52.94,
+     "CacheN": 236
+    }
+   }
+  ],
+  "name": "stream_plain.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "The repository has cmd, internal and web.",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": {
+    "prompt_tokens": 3950,
+    "completion_tokens": 48,
+    "total_tokens": 3998,
+    "cached_tokens": 0
+   },
+   "Timings": {
+    "PromptN": 1,
+    "PromptPerSecond": 32.3,
+    "PredictedN": 35,
+    "PredictedPerSecond": 52.94,
+    "CacheN": 236
+   },
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"The repository \"}}],\"created\":1757141666,\"id\":\"chatcmpl-1\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"has cmd, internal and web.\"}}],\"created\":1757141666,\"id\":\"chatcmpl-1\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"created\":1757141666,\"id\":\"chatcmpl-1\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-1\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":48,\"prompt_tokens\":3950,\"total_tokens\":3998,\"prompt_tokens_details\":{\"cached_tokens\":0}},\"timings\":{\"cache_n\":236,\"prompt_n\":1,\"prompt_ms\":30.958,\"prompt_per_second\":32.30,\"predicted_n\":35,\"predicted_ms\":661.064,\"predicted_per_second\":52.94}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_r",
+    "Name": "read",
+    "Arguments": "{\"path\":\"file.txt\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_read.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_r",
+     "type": "function",
+     "function": {
+      "name": "read",
+      "arguments": "{\"path\":\"file.txt\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_r\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"file.txt\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-3\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-3\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_i",
+    "Name": "read_image",
+    "Arguments": "{\"path\":\"shot.png\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_read_image.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_i",
+     "type": "function",
+     "function": {
+      "name": "read_image",
+      "arguments": "{\"path\":\"shot.png\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_i\",\"type\":\"function\",\"function\":{\"name\":\"read_image\",\"arguments\":\"{\\\"path\\\":\\\"shot.png\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-3\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-3\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "remember",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "remember",
+    "Arguments": "{\"note\":\"Answer in Spanish\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_remember.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "remember",
+      "arguments": "{\"note\":\"Answer in Spanish\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"remember\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-15\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"note\\\":\\\"Answer in Spanish\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-15\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-15\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_e1",
+    "Name": "edit",
+    "Arguments": "{\"path\": \"file.txt\", \"old_string\": \"two\", \"new_string\": \"TWO\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_replace.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_e1",
+     "type": "function",
+     "function": {
+      "name": "edit",
+      "arguments": "{\"path\": \"file.txt\", \"old_string\": \"two\", \"new_string\": \"TWO\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_e1\",\"type\":\"function\",\"function\":{\"name\":\"edit\",\"arguments\":\"{\\\"path\\\": \\\"file.txt\\\", \\\"old_string\\\": \\\"two\\\", \\\"new_string\\\": \\\"TWO\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-4\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-4\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "schedule",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "schedule",
+    "Arguments": "{\"name\":\"Nightly check\",\"prompt\":\"run the tests\",\"repeat\":\"daily\",\"time\":\"09:00\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_schedule.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "schedule",
+      "arguments": "{\"name\":\"Nightly check\",\"prompt\":\"run the tests\",\"repeat\":\"daily\",\"time\":\"09:00\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"schedule\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-14\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"name\\\":\\\"Nightly check\\\",\\\"prompt\\\":\\\"run the tests\\\",\\\"repeat\\\":\\\"daily\\\",\\\"time\\\":\\\"09:00\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-14\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-14\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "send_message",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "send_message",
+    "Arguments": "{\"to\":\"parent\",\"text\":\"which package did you mean?\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_send_parent.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "send_message",
+      "arguments": "{\"to\":\"parent\",\"text\":\"which package did you mean?\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"send_message\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"to\\\":\\\"parent\\\",\\\"text\\\":\\\"which package did you mean?\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_s",
+    "Name": "bash",
+    "Arguments": "{\"command\":\"sleep 30\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_sleep.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_s",
+     "type": "function",
+     "function": {
+      "name": "bash",
+      "arguments": "{\"command\":\"sleep 30\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_s\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{\\\"command\\\":\\\"sleep 30\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-6\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-6\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "{\"agent\":\"Reviewer\",\"title\":\"Review internal/llm\",\"task\":\"review internal/llm and say what is wrong\",\"wait\":false}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_subagent.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "subagent",
+      "arguments": "{\"agent\":\"Reviewer\",\"title\":\"Review internal/llm\",\"task\":\"review internal/llm and say what is wrong\",\"wait\":false}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"subagent\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"agent\\\":\\\"Reviewer\\\",\\\"title\\\":\\\"Review internal/llm\\\",\\\"task\\\":\\\"review internal/llm and say what is wrong\\\",\\\"wait\\\":false}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "{\"agent\":\"Nobody\",\"title\":\"Do a thing\",\"task\":\"do a thing\",\"wait\":false}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_subagent_bad.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "subagent",
+      "arguments": "{\"agent\":\"Nobody\",\"title\":\"Do a thing\",\"task\":\"do a thing\",\"wait\":false}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"subagent\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"agent\\\":\\\"Nobody\\\",\\\"title\\\":\\\"Do a thing\\\",\\\"task\\\":\\\"do a thing\\\",\\\"wait\\\":false}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "{\"agent\":\"Alpha\",\"title\":\"Split the work\",\"task\":\"split this in two and do half\",\"wait\":false}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_subagent_self.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "subagent",
+      "arguments": "{\"agent\":\"Alpha\",\"title\":\"Split the work\",\"task\":\"split this in two and do half\",\"wait\":false}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"subagent\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"agent\\\":\\\"Alpha\\\",\\\"title\\\":\\\"Split the work\\\",\\\"task\\\":\\\"split this in two and do half\\\",\\\"wait\\\":false}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "{\"agent\":\"Reviewer\",\"title\":\"First review\",\"task\":\"first\",\"wait\":false}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "call_1",
+    "Name": "subagent",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "call_1",
+    "Name": "subagent",
+    "Arguments": "{\"agent\":\"Reviewer\",\"title\":\"Second review\",\"task\":\"second\",\"wait\":false}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_subagent_two.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "subagent",
+      "arguments": "{\"agent\":\"Reviewer\",\"title\":\"First review\",\"task\":\"first\",\"wait\":false}"
+     }
+    },
+    {
+     "id": "call_1",
+     "type": "function",
+     "function": {
+      "name": "subagent",
+      "arguments": "{\"agent\":\"Reviewer\",\"title\":\"Second review\",\"task\":\"second\",\"wait\":false}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 6,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"subagent\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"agent\\\":\\\"Reviewer\\\",\\\"title\\\":\\\"First review\\\",\\\"task\\\":\\\"first\\\",\\\"wait\\\":false}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":1,\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"subagent\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"arguments\":\"{\\\"agent\\\":\\\"Reviewer\\\",\\\"title\\\":\\\"Second review\\\",\\\"task\\\":\\\"second\\\",\\\"wait\\\":false}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "{\"agent\":\"Reviewer\",\"title\":\"First review\",\"task\":\"first\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "call_1",
+    "Name": "subagent",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "call_1",
+    "Name": "subagent",
+    "Arguments": "{\"agent\":\"Reviewer\",\"title\":\"Second review\",\"task\":\"second\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_subagent_two_wait.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "subagent",
+      "arguments": "{\"agent\":\"Reviewer\",\"title\":\"First review\",\"task\":\"first\"}"
+     }
+    },
+    {
+     "id": "call_1",
+     "type": "function",
+     "function": {
+      "name": "subagent",
+      "arguments": "{\"agent\":\"Reviewer\",\"title\":\"Second review\",\"task\":\"second\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 6,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"subagent\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"agent\\\":\\\"Reviewer\\\",\\\"title\\\":\\\"First review\\\",\\\"task\\\":\\\"first\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":1,\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"subagent\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"arguments\":\"{\\\"agent\\\":\\\"Reviewer\\\",\\\"title\\\":\\\"Second review\\\",\\\"task\\\":\\\"second\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "{\"agent\":\"Reviewer\",\"task\":\"do a thing\",\"wait\":false}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_subagent_untitled.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "subagent",
+      "arguments": "{\"agent\":\"Reviewer\",\"task\":\"do a thing\",\"wait\":false}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"subagent\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"agent\\\":\\\"Reviewer\\\",\\\"task\\\":\\\"do a thing\\\",\\\"wait\\\":false}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "{\"agent\":\"Reviewer\",\"title\":\"Review internal/llm\",\"task\":\"review internal/llm and say what is wrong\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_subagent_wait.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "subagent",
+      "arguments": "{\"agent\":\"Reviewer\",\"title\":\"Review internal/llm\",\"task\":\"review internal/llm and say what is wrong\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"subagent\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"agent\\\":\\\"Reviewer\\\",\\\"title\\\":\\\"Review internal/llm\\\",\\\"task\\\":\\\"review internal/llm and say what is wrong\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "subagent",
+    "Arguments": "{\"agent\":\"Reviewer\",\"title\":\"Rewrite file.txt\",\"task\":\"rewrite file.txt\",\"wait\":false}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_subagent_write.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "subagent",
+      "arguments": "{\"agent\":\"Reviewer\",\"title\":\"Rewrite file.txt\",\"task\":\"rewrite file.txt\",\"wait\":false}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"subagent\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"agent\\\":\\\"Reviewer\\\",\\\"title\\\":\\\"Rewrite file.txt\\\",\\\"task\\\":\\\"rewrite file.txt\\\",\\\"wait\\\":false}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "Read file.txt, was denied a command, wrote out.txt. Next: report.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 12200,
+     "completion_tokens": 18,
+     "total_tokens": 12218,
+     "cached_tokens": 11008
+    },
+    "Timings": null
+   },
+   {
+    "Kind": 5,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": {
+     "PromptN": 1192,
+     "PromptPerSecond": 555.9,
+     "PredictedN": 18,
+     "PredictedPerSecond": 52.9,
+     "CacheN": 11008
+    }
+   }
+  ],
+  "name": "stream_summary.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "Read file.txt, was denied a command, wrote out.txt. Next: report.",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": {
+    "prompt_tokens": 12200,
+    "completion_tokens": 18,
+    "total_tokens": 12218,
+    "cached_tokens": 11008
+   },
+   "Timings": {
+    "PromptN": 1192,
+    "PromptPerSecond": 555.9,
+    "PredictedN": 18,
+    "PredictedPerSecond": 52.9,
+    "CacheN": 11008
+   },
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Read file.txt, was denied a command, wrote out.txt. Next: report.\"}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":18,\"prompt_tokens\":12200,\"total_tokens\":12218,\"prompt_tokens_details\":{\"cached_tokens\":11008}},\"timings\":{\"cache_n\":11008,\"prompt_n\":1192,\"prompt_ms\":21440.5,\"prompt_per_second\":555.9,\"predicted_n\":18,\"predicted_ms\":340.2,\"predicted_per_second\":52.9}}\n\ndata: [DONE]\n"
+ },
+ {
+  "error": {
+   "kind": "upstream",
+   "message": "The model server closed the stream early: send the message again"
+  },
+  "events": [
+   {
+    "Kind": 1,
+    "Text": "Let me think about ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "what the file says.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_thinking_hold.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "Let me think about what the file says.",
+   "ToolCalls": null,
+   "FinishReason": "",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 1,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"Let me think about \"}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"what the file says.\"}}],\"created\":1757141666,\"id\":\"chatcmpl-9\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [HOLD]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "\"Read the project layout\"",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_title.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "\"Read the project layout\"",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\\\"Read the project layout\\\"\"}}],\"created\":1757141666,\"id\":\"chatcmpl-11\",\"model\":\"Alpha-12B\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"created\":1757141666,\"id\":\"chatcmpl-11\",\"model\":\"Alpha-12B\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "todo_write",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "todo_write",
+    "Arguments": "{\"todos\":[{\"content\":\"Read the routes\",\"status\":\"completed\"},{\"content\":\"Add the ",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "todo_write",
+    "Arguments": "handler\",\"status\":\"in_progress\"},{\"content\":\"Wire the panel\",\"status\":\"pending\"}]}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_todos.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "todo_write",
+      "arguments": "{\"todos\":[{\"content\":\"Read the routes\",\"status\":\"completed\"},{\"content\":\"Add the handler\",\"status\":\"in_progress\"},{\"content\":\"Wire the panel\",\"status\":\"pending\"}]}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"todo_write\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"todos\\\":[{\\\"content\\\":\\\"Read the routes\\\",\\\"status\\\":\\\"completed\\\"},{\\\"content\\\":\\\"Add the \"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"handler\\\",\\\"status\\\":\\\"in_progress\\\"},{\\\"content\\\":\\\"Wire the panel\\\",\\\"status\\\":\\\"pending\\\"}]}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "todo_write",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "todo_write",
+    "Arguments": "{\"todos\":[{\"content\":\"Read the routes\",\"status\":\"completed\"},{\"content\":\"Add the ",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_todos_broken.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "todo_write",
+      "arguments": "{\"todos\":[{\"content\":\"Read the routes\",\"status\":\"completed\"},{\"content\":\"Add the "
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 3,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"todo_write\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"todos\\\":[{\\\"content\\\":\\\"Read the routes\\\",\\\"status\\\":\\\"completed\\\"},{\\\"content\\\":\\\"Add the \"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "todo_write",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "todo_write",
+    "Arguments": "{\"todos\":[{\"content\":\"Read the routes\",\"status\":\"completed\"},{\"content\":\"Add the ",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "todo_write",
+    "Arguments": "handler\",\"status\":\"completed\"},{\"content\":\"Wire the panel\",\"status\":\"completed\"}]}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_todos_finished.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "todo_write",
+      "arguments": "{\"todos\":[{\"content\":\"Read the routes\",\"status\":\"completed\"},{\"content\":\"Add the handler\",\"status\":\"completed\"},{\"content\":\"Wire the panel\",\"status\":\"completed\"}]}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"todo_write\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"todos\\\":[{\\\"content\\\":\\\"Read the routes\\\",\\\"status\\\":\\\"completed\\\"},{\\\"content\\\":\\\"Add the \"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"handler\\\",\\\"status\\\":\\\"completed\\\"},{\\\"content\\\":\\\"Wire the panel\\\",\\\"status\\\":\\\"completed\\\"}]}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-12\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 1,
+    "Text": "The user wants a directory listing. ",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 1,
+    "Text": "bash with ls.",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "bash",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "bash",
+    "Arguments": "{\"comm",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "bash",
+    "Arguments": "and\":\"ls\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 410,
+     "completion_tokens": 22,
+     "total_tokens": 432,
+     "cached_tokens": 384
+    },
+    "Timings": null
+   }
+  ],
+  "name": "stream_tool.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "The user wants a directory listing. bash with ls.",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "bash",
+      "arguments": "{\"command\":\"ls\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 22,
+    "total_tokens": 432,
+    "cached_tokens": 384
+   },
+   "Timings": null,
+   "Chunks": 7,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"The user wants a directory listing. \"}}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"bash with ls.\"}}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"comm\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"and\\\":\\\"ls\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1757141666,\"id\":\"chatcmpl-2\",\"model\":\"Alpha-12B\",\"usage\":{\"completion_tokens\":22,\"prompt_tokens\":410,\"total_tokens\":432,\"prompt_tokens_details\":{\"cached_tokens\":384}}}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "read",
+    "Arguments": "{\"pat",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "call_1",
+    "Name": "read",
+    "Arguments": "{\"pat",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "read",
+    "Arguments": "h\":\"file.txt\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "call_1",
+    "Name": "read",
+    "Arguments": "h\":\"other.txt\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_two_reads.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "read",
+      "arguments": "{\"path\":\"file.txt\"}"
+     }
+    },
+    {
+     "id": "call_1",
+     "type": "function",
+     "function": {
+      "name": "read",
+      "arguments": "{\"path\":\"other.txt\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 5,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"pat\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-5\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"pat\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-5\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"h\\\":\\\"file.txt\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-5\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"arguments\":\"h\\\":\\\"other.txt\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-5\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-5\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "bash",
+    "Arguments": "{\"comm",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "call_1",
+    "Name": "bash",
+    "Arguments": "{\"comm",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_0",
+    "Name": "bash",
+    "Arguments": "and\":\"echo one\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 1,
+    "ID": "call_1",
+    "Name": "bash",
+    "Arguments": "and\":\"echo two\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_two_tools.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_0",
+     "type": "function",
+     "function": {
+      "name": "bash",
+      "arguments": "{\"command\":\"echo one\"}"
+     }
+    },
+    {
+     "id": "call_1",
+     "type": "function",
+     "function": {
+      "name": "bash",
+      "arguments": "{\"command\":\"echo two\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 5,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{\\\"comm\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-5\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{\\\"comm\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-5\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"and\\\":\\\"echo one\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-5\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"arguments\":\"and\\\":\\\"echo two\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-5\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-5\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_w",
+    "Name": "write",
+    "Arguments": "{\"path\":\"out.txt\",\"content\":\"written by the model\\n\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_write.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_w",
+     "type": "function",
+     "function": {
+      "name": "write",
+      "arguments": "{\"path\":\"out.txt\",\"content\":\"written by the model\\n\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_w\",\"type\":\"function\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"path\\\":\\\"out.txt\\\",\\\"content\\\":\\\"written by the model\\\\n\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-4\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-4\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_w1",
+    "Name": "write",
+    "Arguments": "{\"path\":\"file.txt\",\"content\":\"one\\nthree\\n\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_write_once.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_w1",
+     "type": "function",
+     "function": {
+      "name": "write",
+      "arguments": "{\"path\":\"file.txt\",\"content\":\"one\\nthree\\n\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_w1\",\"type\":\"function\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"path\\\":\\\"file.txt\\\",\\\"content\\\":\\\"one\\\\nthree\\\\n\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-4\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-4\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_d",
+    "Name": "write_plan",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_d",
+    "Name": "write_plan",
+    "Arguments": "{\"title\":\"Cache the list\",\"goal\":\"Serve the list from memory rather than reading it each time.\",\"code\":[\"list.go: keep the last result\"],\"tests\":[\"list_test.go: a second read hits the cache\"],",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_d",
+    "Name": "write_plan",
+    "Arguments": "\"validation\":[\"go test ./...\"],\"migration\":\"None\",\"risks\":[\"A stale list after a write\"],\"steps\":[\"Add the cache\",\"Test it\"],\"execution\":[{\"agent\":0,\"label\":\"Whole change\",\"goal\":\"Write the cache in list.go and its test in list_test.go.\"}]}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_write_plan.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_d",
+     "type": "function",
+     "function": {
+      "name": "write_plan",
+      "arguments": "{\"title\":\"Cache the list\",\"goal\":\"Serve the list from memory rather than reading it each time.\",\"code\":[\"list.go: keep the last result\"],\"tests\":[\"list_test.go: a second read hits the cache\"],\"validation\":[\"go test ./...\"],\"migration\":\"None\",\"risks\":[\"A stale list after a write\"],\"steps\":[\"Add the cache\",\"Test it\"],\"execution\":[{\"agent\":0,\"label\":\"Whole change\",\"goal\":\"Write the cache in list.go and its test in list_test.go.\"}]}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 4,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_d\",\"type\":\"function\",\"function\":{\"name\":\"write_plan\",\"arguments\":\"\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-31\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"title\\\":\\\"Cache the list\\\",\\\"goal\\\":\\\"Serve the list from memory rather than reading it each time.\\\",\\\"code\\\":[\\\"list.go: keep the last result\\\"],\\\"tests\\\":[\\\"list_test.go: a second read hits the cache\\\"],\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-31\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"validation\\\":[\\\"go test ./...\\\"],\\\"migration\\\":\\\"None\\\",\\\"risks\\\":[\\\"A stale list after a write\\\"],\\\"steps\\\":[\\\"Add the cache\\\",\\\"Test it\\\"],\\\"execution\\\":[{\\\"agent\\\":0,\\\"label\\\":\\\"Whole change\\\",\\\"goal\\\":\\\"Write the cache in list.go and its test in list_test.go.\\\"}]}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-31\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-31\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 2,
+    "Text": "",
+    "Index": 0,
+    "ID": "call_w2",
+    "Name": "write",
+    "Arguments": "{\"path\":\"file.txt\",\"content\":\"one\\nfour\\n\"}",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "tool_calls",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "stream_write_twice.txt",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "",
+   "Reasoning": "",
+   "ToolCalls": [
+    {
+     "id": "call_w2",
+     "type": "function",
+     "function": {
+      "name": "write",
+      "arguments": "{\"path\":\"file.txt\",\"content\":\"one\\nfour\\n\"}"
+     }
+    }
+   ],
+   "FinishReason": "tool_calls",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 2,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": ": shape from llama.cpp b10812-8b4b3558f\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_w2\",\"type\":\"function\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"path\\\":\\\"file.txt\\\",\\\"content\\\":\\\"one\\\\nfour\\\\n\\\"}\"}}]}}],\"created\":1757141666,\"id\":\"chatcmpl-4\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"created\":1757141666,\"id\":\"chatcmpl-4\",\"model\":\"Alpha-12B\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "unknown_line",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "a",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 1,
+   "Replay": null
+  },
+  "stream": "nonsense\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"a\"},\"finish_reason\":\"stop\"}]}\n\n"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   }
+  ],
+  "name": "unterminated",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "a",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": null,
+   "Timings": null,
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\"a\"},\"finish_reason\":\"stop\"}]}"
+ },
+ {
+  "events": [
+   {
+    "Kind": 0,
+    "Text": "a",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 3,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "stop",
+    "Usage": null,
+    "Timings": null
+   },
+   {
+    "Kind": 4,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": {
+     "prompt_tokens": 10,
+     "completion_tokens": 2,
+     "total_tokens": 12,
+     "cached_tokens": 4
+    },
+    "Timings": null
+   },
+   {
+    "Kind": 5,
+    "Text": "",
+    "Index": 0,
+    "ID": "",
+    "Name": "",
+    "Arguments": "",
+    "FinishReason": "",
+    "Usage": null,
+    "Timings": {
+     "PromptN": 6,
+     "PromptPerSecond": 0,
+     "PredictedN": 2,
+     "PredictedPerSecond": 9.5,
+     "CacheN": 4
+    }
+   }
+  ],
+  "name": "usage_and_timings",
+  "protocol": "llamacpp",
+  "result": {
+   "Content": "a",
+   "Reasoning": "",
+   "ToolCalls": null,
+   "FinishReason": "stop",
+   "Usage": {
+    "prompt_tokens": 10,
+    "completion_tokens": 2,
+    "total_tokens": 12,
+    "cached_tokens": 4
+   },
+   "Timings": {
+    "PromptN": 6,
+    "PromptPerSecond": 0,
+    "PredictedN": 2,
+    "PredictedPerSecond": 9.5,
+    "CacheN": 4
+   },
+   "Chunks": 1,
+   "Dropped": 0,
+   "Replay": null
+  },
+  "stream": "data: {\"choices\":[{\"delta\":{\"content\":\"a\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":10,\"completion_tokens\":2,\"total_tokens\":12,\"prompt_tokens_details\":{\"cached_tokens\":4}},\"timings\":{\"cache_n\":4,\"prompt_n\":6,\"predicted_n\":2,\"predicted_per_second\":9.5}}\n\n"
+ }
+]

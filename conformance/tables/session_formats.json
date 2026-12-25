@@ -1,0 +1,62 @@
+{
+ "documents": [
+  {
+   "file": "{\n  \"id\": \"sess_lkfhm4b2mrwfqz6d\",\n  \"project\": \"\",\n  \"agent\": \"agt_local\",\n  \"model\": \"Alpha-12B\",\n  \"mode\": \"execute\",\n  \"toolset\": \"full\",\n  \"title\": \"list the files here\",\n  \"named\": false,\n  \"created\": \"2026-01-04T09:00:00Z\",\n  \"updated\": \"2026-01-04T09:02:00Z\",\n  \"n_ctx\": 131072,\n  \"n_ctx_source\": \"props\",\n  \"compactions\": 0,\n  \"last_usage\": {\n    \"prompt_tokens\": 4193,\n    \"completion_tokens\": 118,\n    \"total_tokens\": 4311,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 3968\n    }\n  },\n  \"last_tool_tokens\": 1026,\n  \"context_base\": {\n    \"system\": 154,\n    \"rules\": 287,\n    \"tools\": 1026\n  },\n  \"entries\": [\n    {\n      \"seq\": 1,\n      \"kind\": \"user\",\n      \"role\": \"user\",\n      \"content\": \"list the files here\",\n      \"in_context\": true,\n      \"visible\": true,\n      \"at\": \"2026-01-04T09:00:00Z\"\n    },\n    {\n      \"seq\": 2,\n      \"kind\": \"assistant\",\n      \"role\": \"assistant\",\n      \"content\": \"three files\",\n      \"in_context\": true,\n      \"visible\": true,\n      \"at\": \"2026-01-04T09:01:00Z\",\n      \"meta\": {\n        \"finish_reason\": \"stop\",\n        \"tokens\": 118,\n        \"input_tokens\": 4193,\n        \"window_tokens\": 4193,\n        \"ms\": 3400,\n        \"llm_ms\": 3100,\n        \"gen_ms\": 2900,\n        \"first_ms\": 600,\n        \"tool_ms\": 0,\n        \"tok_per_s\": 40.689655172413794,\n        \"requests\": 1,\n        \"cached_tokens\": 3968,\n        \"agent\": \"Local\",\n        \"model\": \"Alpha-12B\",\n        \"per_request\": [\n          {\n            \"tokens\": 118,\n            \"first_ms\": 600,\n            \"gen_ms\": 2900,\n            \"window_tokens\": 4193\n          }\n        ]\n      }\n    },\n    {\n      \"seq\": 3,\n      \"kind\": \"status\",\n      \"content\": \"Stopped\",\n      \"in_context\": false,\n      \"visible\": true,\n      \"at\": \"2026-01-04T09:02:00Z\"\n    }\n  ]\n}\n",
+   "last_measured": -1,
+   "saved_as": "{\"id\":\"sess_lkfhm4b2mrwfqz6d\",\"project\":\"\",\"agent\":\"agt_local\",\"model\":\"Alpha-12B\",\"mode\":\"execute\",\"toolset\":\"full\",\"title\":\"list the files here\",\"named\":false,\"created\":\"2026-01-04T09:00:00Z\",\"updated\":\"2026-01-04T09:02:00Z\",\"n_ctx\":131072,\"n_ctx_source\":\"props\",\"compactions\":0,\"context_base\":{\"system\":154,\"rules\":287,\"tools\":1026},\"entries\":[{\"seq\":1,\"kind\":\"user\",\"role\":\"user\",\"content\":\"list the files here\",\"in_context\":true,\"visible\":true,\"at\":\"2026-01-04T09:00:00Z\"},{\"seq\":2,\"kind\":\"assistant\",\"role\":\"assistant\",\"content\":\"three files\",\"in_context\":true,\"visible\":true,\"at\":\"2026-01-04T09:01:00Z\",\"meta\":{\"agent\":\"Local\",\"cached_tokens\":3968,\"finish_reason\":\"stop\",\"first_ms\":600,\"gen_ms\":2900,\"input_tokens\":4193,\"llm_ms\":3100,\"model\":\"Alpha-12B\",\"ms\":3400,\"per_request\":[{\"first_ms\":600,\"gen_ms\":2900,\"tokens\":118,\"window_tokens\":4193}],\"requests\":1,\"tok_per_s\":40.689655172413794,\"tokens\":118,\"tool_ms\":0,\"window_tokens\":4193}},{\"seq\":3,\"kind\":\"status\",\"role\":\"\",\"content\":\"Stopped\",\"in_context\":false,\"visible\":true,\"at\":\"2026-01-04T09:02:00Z\"}]}"
+  },
+  {
+   "file": "{}",
+   "last_measured": -1,
+   "saved_as": "{\"id\":\"\",\"project\":\"\",\"agent\":\"\",\"model\":\"\",\"mode\":\"\",\"toolset\":\"\",\"title\":\"\",\"named\":false,\"created\":\"0001-01-01T00:00:00Z\",\"updated\":\"0001-01-01T00:00:00Z\",\"n_ctx\":0,\"n_ctx_source\":\"\",\"compactions\":0,\"entries\":null}"
+  },
+  {
+   "file": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\"}",
+   "last_measured": -1,
+   "saved_as": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"project\":\"\",\"agent\":\"\",\"model\":\"\",\"mode\":\"\",\"toolset\":\"\",\"title\":\"\",\"named\":false,\"created\":\"0001-01-01T00:00:00Z\",\"updated\":\"0001-01-01T00:00:00Z\",\"n_ctx\":0,\"n_ctx_source\":\"\",\"compactions\":0,\"entries\":null}"
+  },
+  {
+   "file": "{\"ID\":\"sess_aaaaaaaaaaaaaaaa\",\"Title\":\"case\",\"unknown\":{\"x\":1},\"entries\":null,\"todos\":null,\"plan\":null}",
+   "last_measured": -1,
+   "saved_as": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"project\":\"\",\"agent\":\"\",\"model\":\"\",\"mode\":\"\",\"toolset\":\"\",\"title\":\"case\",\"named\":false,\"created\":\"0001-01-01T00:00:00Z\",\"updated\":\"0001-01-01T00:00:00Z\",\"n_ctx\":0,\"n_ctx_source\":\"\",\"compactions\":0,\"entries\":null}"
+  },
+  {
+   "file": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"mode\":\"dream\",\"toolset\":\"other\",\"effort\":\"max\",\"title\":\"a\",\"title\":\"b\"}",
+   "last_measured": -1,
+   "saved_as": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"project\":\"\",\"agent\":\"\",\"model\":\"\",\"mode\":\"dream\",\"effort\":\"max\",\"toolset\":\"other\",\"title\":\"b\",\"named\":false,\"created\":\"0001-01-01T00:00:00Z\",\"updated\":\"0001-01-01T00:00:00Z\",\"n_ctx\":0,\"n_ctx_source\":\"\",\"compactions\":0,\"entries\":null}"
+  },
+  {
+   "file": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"draft\":{\"title\":\"t\",\"open\":null,\"execution\":null},\"entries\":[{\"seq\":1,\"kind\":\"future\",\"role\":\"user\",\"content\":\"<a> \\u2028 é\",\"meta\":{\"n\":5.0,\"f\":1.5,\"z\":null},\"replay\":{\"b\":1,\"a\":\"<\"},\"at\":\"2026-01-02T03:04:05.120000000+02:00\"}]}",
+   "last_measured": -1,
+   "saved_as": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"project\":\"\",\"agent\":\"\",\"model\":\"\",\"mode\":\"\",\"toolset\":\"\",\"draft\":{\"title\":\"t\",\"goal\":\"\",\"code\":null,\"tests\":null,\"validation\":null,\"migration\":\"\",\"risks\":null,\"steps\":null,\"execution\":null,\"open\":null},\"title\":\"\",\"named\":false,\"created\":\"0001-01-01T00:00:00Z\",\"updated\":\"0001-01-01T00:00:00Z\",\"n_ctx\":0,\"n_ctx_source\":\"\",\"compactions\":0,\"entries\":[{\"seq\":1,\"kind\":\"future\",\"role\":\"user\",\"content\":\"\\u003ca\\u003e \\u2028 é\",\"replay\":{\"b\":1,\"a\":\"\\u003c\"},\"in_context\":false,\"visible\":false,\"at\":\"2026-01-02T03:04:05.12+02:00\",\"meta\":{\"f\":1.5,\"n\":5,\"z\":null}}]}"
+  },
+  {
+   "file": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"entries\":[{\"seq\":1,\"usage\":{\"reported\":true,\"prompt\":10,\"completion\":2}},{\"seq\":2,\"kind\":\"compaction\",\"in_context\":true},{\"seq\":3,\"usage\":{\"reported\":false}}]}",
+   "last_measured": -1,
+   "saved_as": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"project\":\"\",\"agent\":\"\",\"model\":\"\",\"mode\":\"\",\"toolset\":\"\",\"title\":\"\",\"named\":false,\"created\":\"0001-01-01T00:00:00Z\",\"updated\":\"0001-01-01T00:00:00Z\",\"n_ctx\":0,\"n_ctx_source\":\"\",\"compactions\":0,\"entries\":[{\"seq\":1,\"kind\":\"\",\"role\":\"\",\"usage\":{\"reported\":true,\"prompt\":10,\"completion\":2},\"in_context\":false,\"visible\":false,\"at\":\"0001-01-01T00:00:00Z\"},{\"seq\":2,\"kind\":\"compaction\",\"role\":\"\",\"in_context\":true,\"visible\":false,\"at\":\"0001-01-01T00:00:00Z\"},{\"seq\":3,\"kind\":\"\",\"role\":\"\",\"usage\":{\"reported\":false},\"in_context\":false,\"visible\":false,\"at\":\"0001-01-01T00:00:00Z\"}]}"
+  },
+  {
+   "file": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"entries\":[{\"seq\":1,\"usage\":{\"reported\":true,\"prompt\":10,\"completion\":2}},{\"seq\":2,\"usage\":{\"reported\":true,\"compaction\":true,\"prompt\":99}}]}",
+   "last_measured": 0,
+   "saved_as": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"project\":\"\",\"agent\":\"\",\"model\":\"\",\"mode\":\"\",\"toolset\":\"\",\"title\":\"\",\"named\":false,\"created\":\"0001-01-01T00:00:00Z\",\"updated\":\"0001-01-01T00:00:00Z\",\"n_ctx\":0,\"n_ctx_source\":\"\",\"compactions\":0,\"entries\":[{\"seq\":1,\"kind\":\"\",\"role\":\"\",\"usage\":{\"reported\":true,\"prompt\":10,\"completion\":2},\"in_context\":false,\"visible\":false,\"at\":\"0001-01-01T00:00:00Z\"},{\"seq\":2,\"kind\":\"\",\"role\":\"\",\"usage\":{\"reported\":true,\"compaction\":true,\"prompt\":99},\"in_context\":false,\"visible\":false,\"at\":\"0001-01-01T00:00:00Z\"}]}"
+  },
+  {
+   "file": "{\"id\":\"sess_aaaaaaaaaaaaaaaa\",\"created\":\"not a time\"}",
+   "rejected": true
+  },
+  {
+   "file": "{\"id\":7}",
+   "rejected": true
+  },
+  {
+   "file": "[",
+   "rejected": true
+  }
+ ],
+ "title": {
+  "": "",
+  "  a \n\t b  ": "a b",
+  "a/b": "a/b",
+  "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+ }
+}

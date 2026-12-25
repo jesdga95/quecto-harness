@@ -1,0 +1,1659 @@
+{
+ "allow": [
+  "git status",
+  "ls",
+  "npm run test",
+  "make"
+ ],
+ "default_prefix": {
+  "": "",
+  "  a   b   c ": "a b",
+  "a\tb\nc": "a b",
+  "git status -s": "git status",
+  "ls": "ls"
+ },
+ "denial": {
+  "": "denied by user\nThis applies to that call only. If the user said what to do instead, do that. Otherwise carry on without it, or say in your reply what you could not do. If the user asks for it later, call the tool again.",
+  "use <x> & y": "denied by user: use <x> & y\nThis applies to that call only. If the user said what to do instead, do that. Otherwise carry on without it, or say in your reply what you could not do. If the user asks for it later, call the tool again."
+ },
+ "mcp_allow": [
+  "mcp__fs__read_it"
+ ],
+ "rows": [
+  {
+   "Tool": "read",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "read",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "read",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "read",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "read",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "read",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "read_image",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "read_image",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "read_image",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "read_image",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "read_image",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "read_image",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "grep",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "grep",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "grep",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "grep",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "grep",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "grep",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "edit",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "edit",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "edit",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "edit",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "edit",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "edit",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "web_search",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "web_search",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "web_search",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "web_search",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "web_search",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "web_search",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "processes",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "processes",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "processes",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "processes",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "processes",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "processes",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "todo_write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "todo_write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "todo_write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "todo_write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "todo_write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "todo_write",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write_plan",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write_plan",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write_plan",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write_plan",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write_plan",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write_plan",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "ask_user_question",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "ask_user_question",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "ask_user_question",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "ask_user_question",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "ask_user_question",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "ask_user_question",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "exit_plan_mode",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "exit_plan_mode",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "exit_plan_mode",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "exit_plan_mode",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "exit_plan_mode",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "exit_plan_mode",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "subagent",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "subagent",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "subagent",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "subagent",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "subagent",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "subagent",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "send_message",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "send_message",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "send_message",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "send_message",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "send_message",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "send_message",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "remember",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "remember",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "remember",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "remember",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "remember",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "remember",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "schedule",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "schedule",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "schedule",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "schedule",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "schedule",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "schedule",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "mcp__fs__read_it",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "mcp__fs__read_it",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "mcp__fs__read_it",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "mcp__fs__read_it",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "mcp__fs__read_it",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "mcp__fs__read_it",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "mcp__fs__other",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "mcp__fs__other",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "mcp__fs__other",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "mcp__fs__other",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "mcp__fs__other",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "mcp__fs__other",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "unknown",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "unknown",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "unknown",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "unknown",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "ask",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "unknown",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "allowlist",
+   "Outside": true,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "unknown",
+   "Command": "",
+   "Path": "a.txt",
+   "Mode": "full",
+   "Outside": true,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": ".git/config",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": ".git/config",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": ".git/config",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "x/.git/y",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "x/.git/y",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "x/.git/y",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": ".GIT/config",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": ".GIT/config",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": ".GIT/config",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": ".gitignore",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": ".gitignore",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": ".gitignore",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "g/hooks/pre-commit",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "g/hooks/pre-commit",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "g/hooks/pre-commit",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "write",
+   "Command": "",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git status",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git status",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git status",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git status -s",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git status -s",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git status -s",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "  git   status  ",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "  git   status  ",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "  git   status  ",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git statusx",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git statusx",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git statusx",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "git",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls -la /",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls -la /",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls -la /",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "lsof",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "lsof",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "lsof",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "npm run test -- x",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "npm run test -- x",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "npm run test -- x",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "npm run",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "npm run",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "npm run",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "make",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "make",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "make",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls; rm x",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls; rm x",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls; rm x",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls && x",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls && x",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls && x",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls | x",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls | x",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls | x",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls > f",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls > f",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls > f",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls < f",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls < f",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls < f",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls `x`",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls `x`",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls `x`",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls $(x)",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls $(x)",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls $(x)",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls $HOME",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls $HOME",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls $HOME",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls\nrm",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls\nrm",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls\nrm",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls\rrm",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls\rrm",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls\rrm",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls\t-a",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls\t-a",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "ls\t-a",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "GIT status",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "GIT status",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "GIT status",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  },
+  {
+   "Tool": "bash",
+   "Command": "",
+   "Path": "",
+   "Mode": "ask",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "",
+   "Path": "",
+   "Mode": "allowlist",
+   "Outside": false,
+   "Action": "prompt"
+  },
+  {
+   "Tool": "bash",
+   "Command": "",
+   "Path": "",
+   "Mode": "full",
+   "Outside": false,
+   "Action": "allow"
+  }
+ ],
+ "symlinks": {
+  "g": ".git"
+ }
+}

@@ -1,0 +1,145 @@
+{
+ "hidden": "<root>/project/.state",
+ "links": {
+  "project/abs": "<root>/outside/o",
+  "project/loop": "loop",
+  "project/out": "../outside",
+  "project/peek": ".state"
+ },
+ "note": "Rows with go_fails_on apply to case-insensitive file systems.",
+ "project": "<root>/project",
+ "rows": [
+  {
+   "arg": "",
+   "error": "path is empty",
+   "outside": false
+  },
+  {
+   "arg": "  ",
+   "error": "path is empty",
+   "outside": false
+  },
+  {
+   "arg": "a\u0000b",
+   "error": "path contains a null byte",
+   "outside": false
+  },
+  {
+   "arg": "a",
+   "resolved": "<root>/project/a",
+   "outside": false
+  },
+  {
+   "arg": "./a",
+   "resolved": "<root>/project/a",
+   "outside": false
+  },
+  {
+   "arg": "sub/../a",
+   "resolved": "<root>/project/a",
+   "outside": false
+  },
+  {
+   "arg": "../outside/o",
+   "resolved": "<root>/outside/o",
+   "outside": true
+  },
+  {
+   "arg": "<root>/outside/o",
+   "resolved": "<root>/outside/o",
+   "outside": true
+  },
+  {
+   "arg": "<root>/project/a",
+   "resolved": "<root>/project/a",
+   "outside": false
+  },
+  {
+   "arg": "new/dir/file",
+   "resolved": "<root>/project/new/dir/file",
+   "outside": false
+  },
+  {
+   "arg": ".",
+   "resolved": "<root>/project",
+   "outside": false
+  },
+  {
+   "arg": "..",
+   "resolved": "<root>",
+   "outside": true
+  },
+  {
+   "arg": ".state",
+   "error": "path is in the harness state folder, which no tool reaches: .state",
+   "outside": false
+  },
+  {
+   "arg": ".state/token",
+   "error": "path is in the harness state folder, which no tool reaches: .state/token",
+   "outside": false
+  },
+  {
+   "arg": ".state/new",
+   "error": "path is in the harness state folder, which no tool reaches: .state/new",
+   "outside": false
+  },
+  {
+   "arg": "sub/../.state/token",
+   "error": "path is in the harness state folder, which no tool reaches: sub/../.state/token",
+   "outside": false
+  },
+  {
+   "arg": "peek/token",
+   "error": "path is in the harness state folder, which no tool reaches: peek/token",
+   "outside": false
+  },
+  {
+   "arg": "out/o",
+   "resolved": "<root>/outside/o",
+   "outside": true
+  },
+  {
+   "arg": "out/new",
+   "resolved": "<root>/outside/new",
+   "outside": true
+  },
+  {
+   "arg": "abs",
+   "resolved": "<root>/outside/o",
+   "outside": true
+  },
+  {
+   "arg": "loop",
+   "error": "resolve loop: EvalSymlinks: too many links",
+   "outside": false
+  },
+  {
+   "arg": "a/b",
+   "resolved": "<root>/project/a/b",
+   "outside": false
+  },
+  {
+   "arg": ".statex",
+   "resolved": "<root>/project/.statex",
+   "outside": false
+  },
+  {
+   "arg": "sub/.state",
+   "resolved": "<root>/project/sub/.state",
+   "outside": false
+  },
+  {
+   "arg": ".STATE/token",
+   "error": "path is in the harness state folder, which no tool reaches: .STATE/token",
+   "outside": false,
+   "go_fails_on": "darwin"
+  },
+  {
+   "arg": ".State",
+   "error": "path is in the harness state folder, which no tool reaches: .State",
+   "outside": false,
+   "go_fails_on": "darwin"
+  }
+ ]
+}

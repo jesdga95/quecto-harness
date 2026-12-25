@@ -1,0 +1,832 @@
+[
+ {
+  "Old": "",
+  "New": "",
+  "Max": 0,
+  "Result": {
+   "hunks": [],
+   "added": 0,
+   "removed": 0,
+   "omitted": 0,
+   "identical": true
+  }
+ },
+ {
+  "Old": "a\n",
+  "New": "a\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [],
+   "added": 0,
+   "removed": 0,
+   "omitted": 0,
+   "identical": true
+  }
+ },
+ {
+  "Old": "",
+  "New": "a\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "added",
+       "text": "a"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 0,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "a\n",
+  "New": "",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "removed",
+       "text": "a"
+      }
+     ]
+    }
+   ],
+   "added": 0,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "a",
+  "New": "a\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "removed",
+       "text": "a"
+      },
+      {
+       "kind": "added",
+       "text": "a"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "a\n",
+  "New": "a",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "removed",
+       "text": "a"
+      },
+      {
+       "kind": "added",
+       "text": "a"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "a\r\nb\r\n",
+  "New": "a\r\nc\r\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "context",
+       "text": "a"
+      },
+      {
+       "kind": "removed",
+       "text": "b"
+      },
+      {
+       "kind": "added",
+       "text": "c"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\n",
+  "New": "line 0\nline 1\nline 2\nline 3\nline 4\nfive\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 3,
+     "new_start": 3,
+     "section": "line 1",
+     "lines": [
+      {
+       "kind": "context",
+       "text": "line 2"
+      },
+      {
+       "kind": "context",
+       "text": "line 3"
+      },
+      {
+       "kind": "context",
+       "text": "line 4"
+      },
+      {
+       "kind": "removed",
+       "text": "line 5"
+      },
+      {
+       "kind": "added",
+       "text": "five"
+      },
+      {
+       "kind": "context",
+       "text": "line 6"
+      },
+      {
+       "kind": "context",
+       "text": "line 7"
+      },
+      {
+       "kind": "context",
+       "text": "line 8"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\n",
+  "New": "line 0\nline 1\nline 2\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nmore\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "context",
+       "text": "line 0"
+      },
+      {
+       "kind": "context",
+       "text": "line 1"
+      },
+      {
+       "kind": "context",
+       "text": "line 2"
+      },
+      {
+       "kind": "removed",
+       "text": "line 3"
+      },
+      {
+       "kind": "context",
+       "text": "line 4"
+      },
+      {
+       "kind": "context",
+       "text": "line 5"
+      },
+      {
+       "kind": "context",
+       "text": "line 6"
+      }
+     ]
+    },
+    {
+     "old_start": 29,
+     "new_start": 28,
+     "section": "line 27",
+     "lines": [
+      {
+       "kind": "context",
+       "text": "line 28"
+      },
+      {
+       "kind": "context",
+       "text": "line 29"
+      },
+      {
+       "kind": "context",
+       "text": "line 30"
+      },
+      {
+       "kind": "added",
+       "text": "more"
+      },
+      {
+       "kind": "context",
+       "text": "line 31"
+      },
+      {
+       "kind": "context",
+       "text": "line 32"
+      },
+      {
+       "kind": "context",
+       "text": "line 33"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\n",
+  "New": "line 0\nline 1\nline 2\nx\nline 4\nline 5\nline 6\nline 7\nline 8\ny\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "context",
+       "text": "line 0"
+      },
+      {
+       "kind": "context",
+       "text": "line 1"
+      },
+      {
+       "kind": "context",
+       "text": "line 2"
+      },
+      {
+       "kind": "removed",
+       "text": "line 3"
+      },
+      {
+       "kind": "added",
+       "text": "x"
+      },
+      {
+       "kind": "context",
+       "text": "line 4"
+      },
+      {
+       "kind": "context",
+       "text": "line 5"
+      },
+      {
+       "kind": "context",
+       "text": "line 6"
+      },
+      {
+       "kind": "context",
+       "text": "line 7"
+      },
+      {
+       "kind": "context",
+       "text": "line 8"
+      },
+      {
+       "kind": "removed",
+       "text": "line 9"
+      },
+      {
+       "kind": "added",
+       "text": "y"
+      },
+      {
+       "kind": "context",
+       "text": "line 10"
+      },
+      {
+       "kind": "context",
+       "text": "line 11"
+      },
+      {
+       "kind": "context",
+       "text": "line 12"
+      }
+     ]
+    }
+   ],
+   "added": 2,
+   "removed": 2,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\n",
+  "New": "line 0\nline 1\nline 2\nx\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\ny\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "context",
+       "text": "line 0"
+      },
+      {
+       "kind": "context",
+       "text": "line 1"
+      },
+      {
+       "kind": "context",
+       "text": "line 2"
+      },
+      {
+       "kind": "removed",
+       "text": "line 3"
+      },
+      {
+       "kind": "added",
+       "text": "x"
+      },
+      {
+       "kind": "context",
+       "text": "line 4"
+      },
+      {
+       "kind": "context",
+       "text": "line 5"
+      },
+      {
+       "kind": "context",
+       "text": "line 6"
+      }
+     ]
+    },
+    {
+     "old_start": 9,
+     "new_start": 9,
+     "section": "line 7",
+     "lines": [
+      {
+       "kind": "context",
+       "text": "line 8"
+      },
+      {
+       "kind": "context",
+       "text": "line 9"
+      },
+      {
+       "kind": "context",
+       "text": "line 10"
+      },
+      {
+       "kind": "removed",
+       "text": "line 11"
+      },
+      {
+       "kind": "added",
+       "text": "y"
+      },
+      {
+       "kind": "context",
+       "text": "line 12"
+      },
+      {
+       "kind": "context",
+       "text": "line 13"
+      },
+      {
+       "kind": "context",
+       "text": "line 14"
+      }
+     ]
+    }
+   ],
+   "added": 2,
+   "removed": 2,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\n",
+  "New": "line 0\nline 1\nline 2\nline 3\nline 4\n",
+  "Max": 4,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 3,
+     "new_start": 3,
+     "section": "line 1",
+     "lines": [
+      {
+       "kind": "context",
+       "text": "line 2"
+      },
+      {
+       "kind": "context",
+       "text": "line 3"
+      },
+      {
+       "kind": "context",
+       "text": "line 4"
+      },
+      {
+       "kind": "removed",
+       "text": "line 5"
+      }
+     ]
+    }
+   ],
+   "added": 0,
+   "removed": 25,
+   "omitted": 24,
+   "identical": false
+  }
+ },
+ {
+  "Old": "line 0\nline 1\nline 2\nline 3\nline 4\n",
+  "New": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\n",
+  "Max": 7,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 3,
+     "new_start": 3,
+     "section": "line 1",
+     "lines": [
+      {
+       "kind": "context",
+       "text": "line 2"
+      },
+      {
+       "kind": "context",
+       "text": "line 3"
+      },
+      {
+       "kind": "context",
+       "text": "line 4"
+      },
+      {
+       "kind": "added",
+       "text": "line 5"
+      },
+      {
+       "kind": "added",
+       "text": "line 6"
+      },
+      {
+       "kind": "added",
+       "text": "line 7"
+      },
+      {
+       "kind": "added",
+       "text": "line 8"
+      }
+     ]
+    }
+   ],
+   "added": 25,
+   "removed": 0,
+   "omitted": 21,
+   "identical": false
+  }
+ },
+ {
+  "Old": "package a\n\nfunc one() {\n\ta()\n\tb()\n\tc()\n\td()\n\te()\n}\n\n$x = 1\n  indented\n\n\n\n\n\tz()\n",
+  "New": "package a\n\nfunc one() {\n\ta()\n\tb()\n\tC()\n\td()\n\te()\n}\n\n$x = 1\n  indented\n\n\n\n\n\tz()\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 3,
+     "new_start": 3,
+     "section": "package a",
+     "lines": [
+      {
+       "kind": "context",
+       "text": "func one() {"
+      },
+      {
+       "kind": "context",
+       "text": "\ta()"
+      },
+      {
+       "kind": "context",
+       "text": "\tb()"
+      },
+      {
+       "kind": "removed",
+       "text": "\tc()"
+      },
+      {
+       "kind": "added",
+       "text": "\tC()"
+      },
+      {
+       "kind": "context",
+       "text": "\td()"
+      },
+      {
+       "kind": "context",
+       "text": "\te()"
+      },
+      {
+       "kind": "context",
+       "text": "}"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "package a\n\nfunc one() {\n\ta()\n\tb()\n\tc()\n\td()\n\te()\n}\n\n$x = 1\n  indented\n\n\n\n\n\tz()\n",
+  "New": "package a\n\nfunc one() {\n\ta()\n\tb()\n\tc()\n\td()\n\te()\n}\n\n$x = 1\n  indented\n\n\n\n\n\tZ()\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 14,
+     "new_start": 14,
+     "section": "$x = 1",
+     "lines": [
+      {
+       "kind": "context",
+       "text": ""
+      },
+      {
+       "kind": "context",
+       "text": ""
+      },
+      {
+       "kind": "context",
+       "text": ""
+      },
+      {
+       "kind": "removed",
+       "text": "\tz()"
+      },
+      {
+       "kind": "added",
+       "text": "\tZ()"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh\n1\n2\n3\n4\n5\n",
+  "New": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh\n1\n2\n3\n4\nfive\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 3,
+     "new_start": 3,
+     "section": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+     "lines": [
+      {
+       "kind": "context",
+       "text": "2"
+      },
+      {
+       "kind": "context",
+       "text": "3"
+      },
+      {
+       "kind": "context",
+       "text": "4"
+      },
+      {
+       "kind": "removed",
+       "text": "5"
+      },
+      {
+       "kind": "added",
+       "text": "five"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "a\nb\na\nb\n",
+  "New": "b\na\nb\na\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "added",
+       "text": "b"
+      },
+      {
+       "kind": "context",
+       "text": "a"
+      },
+      {
+       "kind": "context",
+       "text": "b"
+      },
+      {
+       "kind": "context",
+       "text": "a"
+      },
+      {
+       "kind": "removed",
+       "text": "b"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "x\n\n\ny\n",
+  "New": "x\n\ny\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "context",
+       "text": "x"
+      },
+      {
+       "kind": "context",
+       "text": ""
+      },
+      {
+       "kind": "removed",
+       "text": ""
+      },
+      {
+       "kind": "context",
+       "text": "y"
+      }
+     ]
+    }
+   ],
+   "added": 0,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "é\n日本\n",
+  "New": "é\n日本語\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "context",
+       "text": "é"
+      },
+      {
+       "kind": "removed",
+       "text": "日本"
+      },
+      {
+       "kind": "added",
+       "text": "日本語"
+      }
+     ]
+    }
+   ],
+   "added": 1,
+   "removed": 1,
+   "omitted": 0,
+   "identical": false
+  }
+ },
+ {
+  "Old": "{\n  a\n}\n{\n  b\n}\n",
+  "New": "{\n  a\n}\n{\n  c\n}\n{\n  b\n}\n",
+  "Max": 0,
+  "Result": {
+   "hunks": [
+    {
+     "old_start": 1,
+     "new_start": 1,
+     "lines": [
+      {
+       "kind": "context",
+       "text": "{"
+      },
+      {
+       "kind": "context",
+       "text": "  a"
+      },
+      {
+       "kind": "added",
+       "text": "}"
+      },
+      {
+       "kind": "added",
+       "text": "{"
+      },
+      {
+       "kind": "added",
+       "text": "  c"
+      },
+      {
+       "kind": "context",
+       "text": "}"
+      },
+      {
+       "kind": "context",
+       "text": "{"
+      },
+      {
+       "kind": "context",
+       "text": "  b"
+      }
+     ]
+    }
+   ],
+   "added": 3,
+   "removed": 0,
+   "omitted": 0,
+   "identical": false
+  }
+ }
+]
