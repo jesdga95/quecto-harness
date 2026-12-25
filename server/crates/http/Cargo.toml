@@ -1,0 +1,35 @@
+[package]
+name = "harness-http"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "harness_http"
+
+[dependencies]
+base64 = "0.23"
+config.workspace = true
+engine-api = { path = "../engine-api" }
+git = { path = "../git" }
+gojson.workspace = true
+gostd.workspace = true
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+llm.workspace = true
+mcp = { path = "../mcp" }
+perms = { path = "../perms" }
+prompts.workspace = true
+protocol.workspace = true
+routines = { path = "../routines" }
+search.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+store = { path = "../store" }
+tokio.workspace = true
+tokio-util.workspace = true
+tools = { path = "../tools" }
+
+[dev-dependencies]
+agent = { path = "../agent" }
+tempfile = "3"
