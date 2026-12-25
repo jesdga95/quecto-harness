@@ -392,3 +392,24 @@ fn typing_goes_on_in_the_composer_after_the_first_message(cx: &mut TestAppContex
     let typed = composer.read_with(app.cx, |c, cx| c.text(cx));
     assert_eq!(typed, "more");
 }
+
+#[gpui::test]
+fn the_page_fades_in_over_the_loading_screen_once(cx: &mut TestAppContext) {
+    let mock = Mock::new(seed(), ".".into());
+    let client = mock.client();
+    let mut app = App::start_with(cx, client, Some(mock), true, |_, _, _| Slots::default());
+    app.wait_for("app.root");
+    assert!(app.has("app.loading"), "nothing under the page fading in");
+    for _ in 0..3 {
+        app.settle();
+    }
+    assert!(!app.has("app.loading"), "the loading screen stayed");
+    assert!(app.has("app.root"));
+}
+
+#[gpui::test]
+fn the_page_is_there_at_once_under_reduced_motion(cx: &mut TestAppContext) {
+    let mut app = mocked(cx);
+    app.wait_for("app.root");
+    assert!(!app.has("app.loading"));
+}

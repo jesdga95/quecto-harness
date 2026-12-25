@@ -26,6 +26,9 @@ pub const BREATHE: Duration = ms(1800);
 pub const SPINNER: Duration = ms(1000);
 pub const GLOW_BAND: Duration = ms(15_000);
 pub const GLOW_POOL: Duration = ms(19_000);
+/// The glow's sway while the app loads.
+pub const GATHER_BAND: Duration = ms(3500);
+pub const GATHER_POOL: Duration = ms(4300);
 pub const FIRST_SEND: Duration = ms(980);
 /// How long a copy button shows its tick.
 pub const COPIED: Duration = ms(1500);
@@ -37,6 +40,7 @@ pub const TOAST: Duration = ms(6000);
 pub struct Bezier(pub f32, pub f32, pub f32, pub f32);
 
 pub const EASE: Bezier = Bezier(0.25, 0.1, 0.25, 1.0);
+pub const EASE_OUT: Bezier = Bezier(0.0, 0.0, 0.58, 1.0);
 pub const EASE_IN_OUT: Bezier = Bezier(0.42, 0.0, 0.58, 1.0);
 pub const EASE_WORKING: Bezier = Bezier(0.65, 0.0, 0.35, 1.0);
 pub const EASE_BRACE: Bezier = Bezier(0.55, 0.0, 0.25, 1.0);

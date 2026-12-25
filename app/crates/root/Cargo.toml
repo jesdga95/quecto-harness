@@ -10,6 +10,7 @@ state.workspace = true
 theme.workspace = true
 ui.workspace = true
 glow = { path = "../glow" }
+loading = { path = "../loading" }
 nav = { path = "../nav" }
 
 settings = { path = "../settings" }

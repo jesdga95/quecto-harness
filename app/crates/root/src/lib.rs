@@ -10,8 +10,9 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, MouseButton, ParentElement, Render, StatefulInteractiveElement, StyleRefinement,
-    Styled, Subscription, Window, div, prelude::FluentBuilder, px,
+    Styled, Subscription, Task, Window, div, prelude::FluentBuilder, px,
 };
+use loading::Loading;
 use nav::{AgentForm, Header, Hero, Onboarding, SIDEBAR_WIDTH, Sidebar, SidebarEvent};
 use state::Store;
 use state::client::protocol::AgentPatch;
@@ -75,6 +76,9 @@ pub struct Root {
     hero: Entity<Hero>,
     onboarding: Entity<Onboarding>,
     glow: Entity<glow::Glow>,
+    /// Shown until the server's state is here, and under the page as that fades in.
+    loading: Option<Entity<Loading>>,
+    arriving: Option<Task<()>>,
     transcript: Option<AnyView>,
     composer: Option<AnyView>,
     focus_composer: Option<FocusComposer>,
@@ -113,8 +117,9 @@ impl Root {
         let hero = cx.new(|cx| Hero::new(store.clone(), composer.clone(), window, cx));
         let onboarding = cx.new(|cx| Onboarding::new(store.clone(), form, window, cx));
         let glow = cx.new(glow::Glow::new);
+        let loading = (!store.app.read(cx).ready).then(|| loading::current(cx));
         let subscriptions = vec![
-            cx.observe(&store.app, |_, _, cx| cx.notify()),
+            cx.observe(&store.app, |r, _, cx| r.app_changed(cx)),
             cx.observe(&store.dock, |_, _, cx| cx.notify()),
             cx.observe(&store.session, |r, _, cx| r.session_changed(cx)),
             cx.observe(&store.prefs, |r, _, cx| r.prefs_changed(cx)),
@@ -149,6 +154,8 @@ impl Root {
             hero,
             onboarding,
             glow,
+            loading,
+            arriving: None,
             transcript: slots.transcript,
             composer,
             focus_composer: slots.focus_composer,
@@ -174,6 +181,33 @@ impl Root {
 
     pub fn sidebar(&self) -> &Entity<Sidebar> {
         &self.sidebar
+    }
+
+    fn app_changed(&mut self, cx: &mut Context<Self>) {
+        cx.notify();
+        let app = self.store.app.read(cx);
+        let (ready, failed) = (app.ready, !app.error.is_empty());
+        let Some(loading) = self.loading.clone().filter(|_| self.arriving.is_none()) else {
+            return;
+        };
+        if !ready {
+            if failed {
+                loading.update(cx, |l, cx| l.hush(cx));
+            }
+            return;
+        }
+        loading.update(cx, |l, cx| l.leave(cx));
+        if cx.reduce_motion() {
+            self.loading = None;
+            return;
+        }
+        self.arriving = Some(cx.spawn(async |root, cx| {
+            cx.background_executor().timer(loading::LEAVING).await;
+            let _ = root.update(cx, |root, cx| {
+                (root.loading, root.arriving) = (None, None);
+                cx.notify();
+            });
+        }));
     }
 
     /// Streaming notifies every frame, so only what the frame draws counts.
@@ -526,19 +560,10 @@ impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let app = self.store.app.read(cx);
         let (ready, setup) = (app.ready, app.agents.is_empty());
-        let failed = !app.error.is_empty();
         let body = if !ready {
-            let muted = cx.theme().muted;
             div()
-                .debug_selector(|| "app.loading".into())
                 .size_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .text_size(u(13.0))
-                .line_height(u(19.5))
-                .text_color(muted)
-                .when(!failed, |d| d.child("Loading"))
+                .children(self.loading.clone())
                 .into_any_element()
         } else if setup {
             let lights = self.options.traffic_lights;
@@ -547,6 +572,18 @@ impl Render for Root {
             self.onboarding.clone().into_any_element()
         } else {
             self.page(window, cx)
+        };
+        let body = match self.loading.clone().filter(|_| ready) {
+            Some(loading) => {
+                let page = loading.read(cx).reveal(body);
+                div()
+                    .relative()
+                    .size_full()
+                    .child(div().absolute().inset_0().child(loading))
+                    .child(page)
+                    .into_any_element()
+            }
+            None => body,
         };
         div()
             .key_context("Root")

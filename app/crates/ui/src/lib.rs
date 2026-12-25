@@ -13,7 +13,7 @@ mod floating;
 mod icon;
 pub mod input;
 mod layout;
-mod logo;
+pub mod logo;
 mod marks;
 mod menu;
 pub mod overlay;

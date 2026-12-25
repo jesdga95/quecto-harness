@@ -1,7 +1,7 @@
 //! The two-colour mark and the wordmark beside it.
 
 use gpui::{
-    App, IntoElement, ParentElement, RenderOnce, Styled, Window, div, prelude::FluentBuilder,
+    App, Div, IntoElement, ParentElement, RenderOnce, Styled, Window, div, prelude::FluentBuilder,
 };
 use theme::{ActiveTheme, FontExt, hex, u};
 
@@ -56,6 +56,29 @@ fn braces(path: &'static str, width: f32, height: f32) -> IconElement {
     shape.color(hex(AMBER))
 }
 
+/// The mark's ground, with nothing on it.
+pub fn plate(size: f32) -> Div {
+    div()
+        .flex_shrink_0()
+        .size(u(size))
+        .rounded(u(size * 24.0 / 104.0))
+        .bg(hex(PLATE))
+}
+
+/// The left and right brace, each in its half of a [`plate`] of this size.
+pub fn halves(size: f32) -> [Div; 2] {
+    [0.0, size / 2.0].map(|left| {
+        div()
+            .absolute()
+            .top_0()
+            .left(u(left))
+            .w(u(size / 2.0))
+            .h(u(size))
+            .overflow_hidden()
+            .child(div().ml(u(-left)).child(braces(BRACES, size, size)))
+    })
+}
+
 impl RenderOnce for Logo {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let size = self.size;
@@ -64,11 +87,7 @@ impl RenderOnce for Logo {
             // The stroke art keeps its aspect inside the rounded height.
             braces(BRACES_BARE, size, height).into_any_element()
         } else {
-            div()
-                .flex_shrink_0()
-                .size(u(size))
-                .rounded(u(size * 24.0 / 104.0))
-                .bg(hex(PLATE))
+            plate(size)
                 .child(braces(BRACES, size, size))
                 .into_any_element()
         };

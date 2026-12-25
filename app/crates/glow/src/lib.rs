@@ -16,12 +16,18 @@ use gpui::{
 };
 use theme::{
     ActiveTheme as _, Theme,
-    motion::{EASE_IN_OUT, GLOW_BAND, GLOW_POOL},
+    motion::{EASE_IN_OUT, EASE_OUT, GATHER_BAND, GATHER_POOL, GLOW_BAND, GLOW_POOL},
 };
 
 /// How often the drift asks for a new frame: 24 a second, with room for timer jitter.
 /// Other work in the window is not held to it.
 const FRAME: Duration = Duration::from_millis(40);
+/// The same while it gathers, when it moves faster.
+const GATHER_FRAME: Duration = Duration::from_millis(16);
+/// How long it takes to gather, how strong it gets and how far it rises, in pixels.
+const GATHER: Duration = Duration::from_millis(1400);
+const GATHERED: f32 = 0.7;
+const GATHER_RISE: f32 = 28.;
 /// How long the window is inactive before the glow holds still.
 const REST_AFTER: Duration = Duration::from_secs(10);
 const BLUR: f32 = 56.;
@@ -33,6 +39,8 @@ pub struct Glow {
     motion: Arc<Mutex<Motion>>,
     resting: bool,
     held: bool,
+    /// When it began to gather, on the clock the poses are given.
+    gathering: Option<Arc<Mutex<Option<Duration>>>>,
     rest_timer: Option<Task<()>>,
     activation: Option<Subscription>,
     _theme: Subscription,
@@ -44,9 +52,18 @@ impl Glow {
             motion: Arc::default(),
             resting: false,
             held: false,
+            gathering: None,
             rest_timer: None,
             activation: None,
             _theme: cx.observe_global::<Theme>(|_, cx| cx.notify()),
+        }
+    }
+
+    /// The glow of a page still to come: it fades in from below and sways.
+    pub fn gathering(cx: &mut Context<Self>) -> Self {
+        Self {
+            gathering: Some(Arc::default()),
+            ..Self::new(cx)
         }
     }
 
@@ -88,6 +105,7 @@ impl Render for Glow {
         }
         let motion = self.motion.clone();
         let resting = self.resting || self.held;
+        let gathering = self.gathering.clone();
         canvas(
             |_, _, _| (),
             move |bounds, _, window, cx| {
@@ -97,7 +115,9 @@ impl Render for Glow {
                 if theme.fading(now) {
                     window.request_animation_frame();
                 }
-                let movement = if cx.reduce_motion() {
+                let movement = if let Some(began) = &gathering {
+                    Movement::Gathering(began, cx.reduce_motion())
+                } else if cx.reduce_motion() {
                     Movement::None
                 } else if resting {
                     Movement::Held(&motion)
@@ -198,23 +218,67 @@ fn pool_pose(elapsed: Duration, width: Pixels) -> GroupPose {
     }
 }
 
+/// The entrance, and a sway that starts and ends each round at rest.
+fn gather_pose(passed: Duration, one_way: Duration, x: f32, y: f32, grow: f32) -> GroupPose {
+    let at = swing(passed, one_way);
+    let here = EASE_OUT.at(passed.as_secs_f32() / GATHER.as_secs_f32());
+    GroupPose {
+        translate: point(px(x * at), px(y * at + GATHER_RISE * (1. - here))),
+        scale: size(1. + grow * at, 1. + grow * at),
+        opacity: GATHERED * here,
+        ..GroupPose::default()
+    }
+}
+
+/// It stands on the page's bottom edge, so it grows where the pool rises.
+fn band_gathers(passed: Duration) -> GroupPose {
+    gather_pose(passed, GATHER_BAND, 90., 0., 0.06)
+}
+
+fn pool_gathers(passed: Duration) -> GroupPose {
+    gather_pose(passed, GATHER_POOL, -80., -20., 0.05)
+}
+
+/// How one of the two layers moves.
+struct Layer {
+    /// The share of the lean it carries.
+    share: f32,
+    drift: fn(Duration, Pixels) -> GroupPose,
+    gather: fn(Duration) -> GroupPose,
+}
+
+const BAND: Layer = Layer {
+    share: 0.35,
+    drift: band_pose,
+    gather: band_gathers,
+};
+const POOL: Layer = Layer {
+    share: 0.7,
+    drift: pool_pose,
+    gather: pool_gathers,
+};
+
 enum Movement<'a> {
     None,
     Held(&'a Mutex<Motion>),
     Running(&'a Arc<Mutex<Motion>>),
+    /// Since when, and whether it is shown gathered and still.
+    Gathering(&'a Arc<Mutex<Option<Duration>>>, bool),
 }
 
 impl Movement<'_> {
-    /// Poses a layer, carrying `share` of the lean: once while held, over time while
-    /// running.
-    fn apply(
-        &self,
-        effects: &mut GroupEffects,
-        share: f32,
-        width: Pixels,
-        pose: fn(Duration, Pixels) -> GroupPose,
-    ) {
+    /// Poses a layer: once while held, over time while running or gathering.
+    fn apply(&self, effects: &mut GroupEffects, layer: &Layer, width: Pixels) {
+        let (share, pose, gather) = (layer.share, layer.drift, layer.gather);
         match self {
+            Movement::Gathering(_, true) => effects.opacity = GATHERED,
+            Movement::Gathering(began, false) => {
+                let began = Arc::clone(began);
+                effects.animation = Some(GroupAnimation::new(GATHER_FRAME, move |elapsed| {
+                    let mut began = began.lock().unwrap_or_else(PoisonError::into_inner);
+                    gather(elapsed.saturating_sub(*began.get_or_insert(elapsed)))
+                }));
+            }
             Movement::None => {}
             Movement::Held(motion) => {
                 let motion = lock(motion);
@@ -275,7 +339,7 @@ fn paint_band(page: Bounds<Pixels>, color: Hsla, movement: &Movement, window: &m
         smooth: true,
         ..GroupEffects::default()
     };
-    movement.apply(&mut effects, 0.35, bounds.size.width, band_pose);
+    movement.apply(&mut effects, &BAND, bounds.size.width);
     window.paint_group(bounds, &effects, |window| {
         window.paint_gradient(bounds, Default::default(), &gradient)
     });
@@ -303,7 +367,7 @@ fn paint_pool(
         cache_key: Some(key("pool", color)),
         ..GroupEffects::default()
     };
-    movement.apply(&mut effects, 0.7, bounds.size.width, pool_pose);
+    movement.apply(&mut effects, &POOL, bounds.size.width);
     window.paint_group(bounds, &effects, |window| {
         window.paint_gradient(bounds, Default::default(), &gradient)
     });
@@ -324,6 +388,15 @@ mod tests {
         // The way back mirrors the way there.
         assert!((at(3.75).translate.x - at(26.25).translate.x).abs() < px(0.01));
         assert_eq!(at(30.).translate.x, px(-50.));
+    }
+
+    #[test]
+    fn the_gathering_band_never_leaves_the_bottom_edge() {
+        assert_eq!(band_gathers(Duration::ZERO).opacity, 0.);
+        for tenth in 0..200 {
+            let pose = band_gathers(Duration::from_millis(100 * tenth));
+            assert!(pose.translate.y >= px(0.) && pose.scale.height >= 1.);
+        }
     }
 
     #[test]
