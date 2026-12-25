@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Runs cargo when one of two build slots is free and no speed test is running,
+first come, first served. BUILD_FIRST=1 goes to the head of the queue.
+
+The slot is a file lock held by this process and inherited by cargo, so it is
+released however the build ends. The file names the process, for a speed test
+to pause. `.quiet-lock` is the folder a speed test makes."""
+import fcntl, os, subprocess, sys, time
+
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+quiet = os.path.join(root, ".quiet-lock")
+queue = os.path.join(root, "tools", "slots", "queue")
+os.makedirs(queue, exist_ok=True)
+rank = 0 if os.environ.get("BUILD_FIRST") else 1
+ticket = f"{rank}{time.time_ns():020d}-{os.getpid()}"
+open(os.path.join(queue, ticket), "w").close()
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+def first():
+    for name in sorted(os.listdir(queue)):
+        if name == ticket or alive(int(name.split("-")[1])):
+            return name == ticket
+        try:
+            os.unlink(os.path.join(queue, name))
+        except FileNotFoundError:
+            pass
+    return True
+
+def heal():
+    """Clears a speed test that was killed, which also resumes what it paused."""
+    try:
+        with open(os.path.join(quiet, "owner")) as f:
+            pid = int(f.read().split()[1])
+    except (OSError, IndexError, ValueError):
+        return
+    if not alive(pid):
+        subprocess.run([os.path.join(root, "tools", "lock"), "quiet", "heal", "--", "true"])
+
+told = False
+try:
+    while True:
+        heal()
+        if not os.path.isdir(quiet) and first():
+            for n in range(2):
+                fd = os.open(os.path.join(root, "tools", "slots", str(n)), os.O_CREAT | os.O_RDWR)
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    os.close(fd)
+                    continue
+                os.ftruncate(fd, 0)
+                os.write(fd, str(os.getpid()).encode())
+                os.unlink(os.path.join(queue, ticket))
+                os.set_inheritable(fd, True)
+                os.environ.setdefault("CARGO_BUILD_JOBS", "4")
+                os.execvp("cargo", ["cargo"] + sys.argv[1:])
+        if not told:
+            print("Waiting for a build slot", file=sys.stderr, flush=True)
+            told = True
+        time.sleep(1)
+finally:
+    try:
+        os.unlink(os.path.join(queue, ticket))
+    except FileNotFoundError:
+        pass

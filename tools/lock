@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""tools/lock capture|quiet <lane> [--limit seconds] -- command...
+
+Waits for the lock, runs the command and releases the lock however it ends. The
+limit is 300 seconds unless given; a command over it is killed with its group.
+
+The quiet lock also pauses compiles and waits for tests and native captures to
+end. Those hold a file in tools/slots, and new ones wait while it is held."""
+import fcntl, os, shutil, signal, subprocess, sys, time
+
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+try:
+    cut = sys.argv.index("--")
+    kind, lane, *opts = sys.argv[1:cut]
+    command = sys.argv[cut + 1:]
+    assert kind in ("capture", "quiet") and command
+    limit = float(opts[1]) if opts else 300
+except (ValueError, AssertionError, IndexError):
+    sys.exit(__doc__)
+path = os.path.join(root, f".{kind}-lock")
+note = os.path.join(path, "owner")
+
+def owner():
+    try:
+        with open(note) as f:
+            return f.read().split()
+    except OSError:
+        return []
+
+def tree(pid):
+    """A process and all below it, with whether any of them is compiling."""
+    rows = subprocess.run(["ps", "-Ao", "pid=,ppid=,ucomm="], capture_output=True, text=True).stdout
+    below, names = {}, {}
+    for row in rows.splitlines():
+        child, parent, name = row.split(None, 2)
+        below.setdefault(int(parent), []).append(int(child))
+        names[int(child)] = name.strip()
+    found = [pid] if pid in names else []
+    for one in found:
+        found.extend(below.get(one, []))
+    return found, any(names[p] in ("rustc", "clippy-driver") for p in found)
+
+def send(pids, sig):
+    for pid in pids:
+        try:
+            os.kill(pid, sig)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+def resume():
+    """Lets go of what a quiet lock paused, also one whose owner was killed."""
+    try:
+        with open(os.path.join(path, "paused")) as f:
+            send([int(p) for p in f.read().split()], signal.SIGCONT)
+    except OSError:
+        pass
+
+def pause(f):
+    """Pauses the compile that holds a slot. False when it is running something else.
+
+    A cargo with nothing below it waits for the build folder of another cargo, which
+    may be paused already, so it is paused as well."""
+    f.seek(0)
+    text = f.read().strip()
+    if not text:
+        return False
+    found, compiling = tree(int(text))
+    if not compiling and len(found) != 1:
+        return False
+    done = []
+    # A second look catches what started while the first was being paused.
+    for _ in range(3):
+        new = [p for p in tree(int(text))[0] if p not in done]
+        with open(os.path.join(path, "paused"), "a") as out:
+            out.write("".join(f"{p}\n" for p in new))
+        send(new, signal.SIGSTOP)
+        done += new
+    return True
+
+# The file's age is checked so that a forgotten hold ends by itself.
+hold = os.path.join(root, ".hold-speed-tests")
+while kind == "quiet" and os.path.exists(hold) and time.time() - os.path.getmtime(hold) < 3600:
+    time.sleep(2)
+told = False
+while True:
+    try:
+        os.mkdir(path)
+        break
+    except FileExistsError:
+        who = owner()
+        if len(who) == 2:
+            try:
+                os.kill(int(who[1]), 0)
+            except ProcessLookupError:
+                if owner() == who:
+                    resume()
+                    shutil.rmtree(path, ignore_errors=True)
+                continue
+        if not told:
+            print(f"Waiting for the {kind} lock, held by {who or 'a lane that left no name'}", file=sys.stderr, flush=True)
+            told = True
+        time.sleep(1)
+with open(note, "w") as f:
+    f.write(f"{lane} {os.getpid()}")
+child = None
+def stop(*_):
+    raise KeyboardInterrupt
+signal.signal(signal.SIGTERM, stop)
+code = 1
+held = []
+try:
+    if kind == "quiet":
+        os.environ["QUIET_HELD"] = "1"
+        for name in ("0", "1", "capture"):
+            f = open(os.path.join(root, "tools", "slots", name), "a+")
+            told = False
+            while True:
+                try:
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    held.append(f)
+                    break
+                except BlockingIOError:
+                    if name != "capture" and pause(f):
+                        break
+                    if not told:
+                        print("Waiting for a running test or capture to end", file=sys.stderr, flush=True)
+                        told = True
+                    time.sleep(0.5)
+    child = subprocess.Popen(command, start_new_session=True)
+    code = child.wait(limit)
+except subprocess.TimeoutExpired:
+    print(f"Stopped after {limit:.0f} s, the limit for holding the {kind} lock", file=sys.stderr)
+    code = 124
+except KeyboardInterrupt:
+    code = 130
+finally:
+    if child:
+        try:
+            os.killpg(child.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    resume()
+    shutil.rmtree(path, ignore_errors=True)
+sys.exit(code)

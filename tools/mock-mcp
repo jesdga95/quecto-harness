@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""A mock MCP server: a small notebook with tools that also misbehave on request.
+
+  mock-mcp stdio [--log FILE]
+  mock-mcp http [--port N] [--token TOKEN] [--stream] [--log FILE]
+
+Over http it listens on 127.0.0.1 and prints its address. With --token every
+request needs `Authorization: Bearer TOKEN`. --stream answers with event
+streams. The log has one JSON object per line: what arrived, and a `breach` for
+every protocol rule the client broke."""
+import argparse, base64, json, os, struct, sys, threading, time, uuid, zlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"]
+ask = argparse.ArgumentParser(description="A mock MCP server.")
+ask.add_argument("transport", choices=["stdio", "http"])
+ask.add_argument("--port", type=int, default=0)
+ask.add_argument("--token", default="")
+ask.add_argument("--stream", action="store_true", help="answer with event streams")
+ask.add_argument("--log", default="")
+args = ask.parse_args()
+lock = threading.Lock()
+
+
+def log(kind, **more):
+    if args.log:
+        with lock, open(args.log, "a") as f:
+            f.write(json.dumps({"at": round(time.time(), 3), "pid": os.getpid(), "kind": kind, **more}) + "\n")
+
+
+def picture():
+    """A 96 by 96 PNG: a red square on the left, a blue one on the right."""
+    row = b"\0" + b"\xdc\x28\x28" * 48 + b"\x28\x50\xdc" * 48
+    def chunk(name, data):
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 96, 96, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(row * 96)) + chunk(b"IEND", b""))
+
+
+def schema(required=(), **fields):
+    return {"type": "object", "properties": fields, "required": list(required)}
+
+
+TEXT, NUMBER = {"type": "string"}, {"type": "number"}
+TOOLS = [
+    {"name": "add_note", "description": "Adds a note to the notebook.", "inputSchema": schema(["text"], text=TEXT)},
+    {"name": "list_notes", "description": "Lists every note in the notebook.", "inputSchema": schema(),
+     "annotations": {"readOnlyHint": True}},
+    {"name": "add_numbers", "description": "Adds two numbers.", "inputSchema": schema(["a", "b"], a=NUMBER, b=NUMBER)},
+    {"name": "draw", "description": "Returns a small picture.", "inputSchema": schema()},
+    {"name": "weather", "description": "Returns the weather as structured data only.", "inputSchema": schema(["city"], city=TEXT)},
+    {"name": "wait", "description": "Waits a number of seconds, reporting progress.", "inputSchema": schema(["seconds"], seconds=NUMBER)},
+    {"name": "fail", "description": "Always reports an error.", "inputSchema": schema()},
+    {"name": "flood", "description": "Returns about 1 MB of text.", "inputSchema": schema()},
+    {"name": "where", "description": "Tells the folder and the MOCK_NAME variable the server runs with.", "inputSchema": schema()},
+    {"name": "unlock", "description": "Adds the tool `secret` to the list.", "inputSchema": schema()},
+    {"name": "crash", "description": "Ends the server without an answer.", "inputSchema": schema()},
+]
+SECRET = {"name": "secret", "description": "Tells the secret word.", "inputSchema": schema()}
+PAGE = 5
+
+
+class Session:
+    """What one client has agreed and stored. The notebook outlives it."""
+    notes, unlocked = [], False
+
+    def __init__(self):
+        self.version, self.ready, self.cancelled, self.pinged = "", False, set(), threading.Event()
+
+    def tools(self):
+        return TOOLS + ([SECRET] if Session.unlocked else [])
+
+    def take(self, m, push):
+        """Answers one message, or returns None when it needs no answer. `push`,
+        where there is one, sends a message ahead of the answer."""
+        if m.get("jsonrpc") != "2.0":
+            log("breach", what="a message without jsonrpc 2.0", message=m)
+        method, id = m.get("method"), m.get("id")
+        log("got", method=method, id=id, params=m.get("params"), result="result" in m)
+        if method is None:
+            if id == "mock-ping":
+                self.pinged.set()
+            else:
+                log("breach", what="an answer to nothing", message=m)
+            return None
+        if id is None:
+            if method == "notifications/initialized":
+                self.ready = True
+            elif method == "notifications/cancelled":
+                self.cancelled.add(m["params"].get("requestId"))
+            return None
+        if method not in ("initialize", "ping") and not self.ready:
+            log("breach", what=f"{method} before notifications/initialized")
+        try:
+            return {"jsonrpc": "2.0", "id": id, "result": self.result(method, id, m.get("params") or {}, push)}
+        except LookupError as e:
+            code = -32601 if method not in ("tools/call",) else -32602
+            return {"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": str(e.args[0])}}
+
+    def result(self, method, id, p, push):
+        if method == "initialize":
+            for need in ("protocolVersion", "capabilities", "clientInfo"):
+                if need not in p:
+                    log("breach", what=f"initialize without {need}")
+            asked = p.get("protocolVersion")
+            self.version = asked if asked in VERSIONS else VERSIONS[0]
+            return {"protocolVersion": self.version, "capabilities": {"tools": {"listChanged": True}},
+                    "serverInfo": {"name": "mock-notebook", "version": "1.0"},
+                    "instructions": "A mock notebook for testing."}
+        if method == "ping":
+            return {}
+        if method == "tools/list":
+            start = int(p.get("cursor") or 0)
+            out = {"tools": self.tools()[start:start + PAGE]}
+            if start + PAGE < len(self.tools()):
+                out["nextCursor"] = str(start + PAGE)
+            return out
+        if method != "tools/call":
+            raise LookupError(f"Method not found: {method}")
+        name, given = p.get("name"), p.get("arguments") or {}
+        tool = next((t for t in self.tools() if t["name"] == name), None)
+        if tool is None:
+            raise LookupError(f"Unknown tool: {name}")
+        missing = [k for k in tool["inputSchema"]["required"] if k not in given]
+        if missing:
+            raise LookupError(f"Missing arguments: {', '.join(missing)}")
+        return self.call(name, given, id, (p.get("_meta") or {}).get("progressToken"), push)
+
+    def call(self, name, given, id, progress, push):
+        def text(t, **more):
+            return {"content": [{"type": "text", "text": t}], **more}
+        if name == "add_note":
+            Session.notes.append(str(given["text"]))
+            return text(f"Saved as note {len(Session.notes)}.")
+        if name == "list_notes":
+            return text("\n".join(f"{i}. {n}" for i, n in enumerate(Session.notes, 1)) or "The notebook is empty.")
+        if name == "add_numbers":
+            return text(str(given["a"] + given["b"]))
+        if name == "draw":
+            return {"content": [{"type": "text", "text": "Here is the picture."},
+                                {"type": "image", "mimeType": "image/png", "data": base64.b64encode(picture()).decode()}]}
+        if name == "weather":
+            return {"content": [], "structuredContent": {"city": given["city"], "degrees": 21, "sky": "clear"}}
+        if name == "wait":
+            # A server may ask the client whether it is there.
+            if push:
+                self.pinged.clear()
+                push({"jsonrpc": "2.0", "id": "mock-ping", "method": "ping"})
+            end, step = time.time() + float(given["seconds"]), 0
+            while time.time() < end:
+                if id in self.cancelled:
+                    log("cancelled", id=id)
+                    return text("Cancelled.")
+                time.sleep(min(0.1, max(0, end - time.time())))
+                step += 1
+                if push and progress is not None and step % 5 == 0:
+                    push({"jsonrpc": "2.0", "method": "notifications/progress",
+                          "params": {"progressToken": progress, "progress": step}})
+            if push and not self.pinged.is_set():
+                log("breach", what="no answer to ping")
+            return text(f"Waited {given['seconds']} seconds.")
+        if name == "fail":
+            return text("The notebook is on fire.", isError=True)
+        if name == "flood":
+            return text("0123456789abcde\n" * 65536)
+        if name == "where":
+            return text(f"{os.getcwd()} {os.environ.get('MOCK_NAME', 'unnamed')}")
+        if name == "unlock":
+            Session.unlocked = True
+            if push:
+                push({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
+            return text("Unlocked.")
+        if name == "secret":
+            return text("The secret word is heron.")
+        log("crash")
+        os._exit(3)
+
+
+def stdio():
+    out, session = threading.Lock(), Session()
+
+    def write(m):
+        with out:
+            sys.stdout.write(json.dumps(m) + "\n")
+            sys.stdout.flush()
+
+    def answer(m):
+        a = session.take(m, write)
+        if a is not None and not (m.get("id") in session.cancelled):
+            write(a)
+
+    print("Mock notebook started", file=sys.stderr, flush=True)
+    log("start", cwd=os.getcwd())
+    for line in sys.stdin:
+        try:
+            m = json.loads(line)
+        except ValueError:
+            log("breach", what="a line that is not JSON", line=line[:200])
+            continue
+        # Calls run side by side; the opening exchange stays in order.
+        if m.get("method") == "tools/call":
+            threading.Thread(target=answer, args=(m,), daemon=True).start()
+        else:
+            answer(m)
+    log("end")
+
+
+class Http(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    sessions = {}
+
+    def log_message(self, *_):
+        pass
+
+    def send(self, status, body=b"", kind="application/json", **headers):
+        self.send_response(status)
+        for k, v in headers.items():
+            self.send_header(k.replace("_", "-"), v)
+        if body:
+            self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def admitted(self):
+        if args.token and self.headers.get("Authorization") != f"Bearer {args.token}":
+            log("refused", path=self.path)
+            self.send(401, b'{"error":"unauthorized"}', WWW_Authenticate="Bearer")
+            return False
+        return True
+
+    def known(self):
+        """The session a request names, or None once it has been refused."""
+        id = self.headers.get("Mcp-Session-Id")
+        session = Http.sessions.get(id)
+        if id is None:
+            log("breach", what="a request without Mcp-Session-Id")
+            self.send(400, b'{"error":"no session"}')
+        elif session is None:
+            log("expired", session=id)
+            self.send(404, b'{"error":"unknown session"}')
+        elif self.headers.get("MCP-Protocol-Version") != session.version:
+            log("breach", what="wrong MCP-Protocol-Version", got=self.headers.get("MCP-Protocol-Version"))
+        return session
+
+    def do_GET(self):
+        if self.admitted():
+            self.send(405, Allow="POST, DELETE")
+
+    def do_DELETE(self):
+        if self.admitted() and self.known():
+            Http.sessions.pop(self.headers["Mcp-Session-Id"], None)
+            log("session ended")
+            self.send(204)
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if self.path == "/control/forget":
+            # Drops every session, as a server that restarted would.
+            Http.sessions.clear()
+            return self.send(204)
+        if not self.admitted():
+            return
+        accept = self.headers.get("Accept", "")
+        if "application/json" not in accept or "text/event-stream" not in accept:
+            log("breach", what="Accept must name JSON and event streams", got=accept)
+        m = json.loads(body)
+        more = {}
+        if m.get("method") == "initialize":
+            id = uuid.uuid4().hex
+            session = Http.sessions[id] = Session()
+            more["Mcp_Session_Id"] = id
+        else:
+            session = self.known()
+            if session is None:
+                return
+        if "id" not in m or "method" not in m:
+            session.take(m, None)
+            return self.send(202)
+        if not args.stream:
+            # Plain JSON has no room for anything ahead of the answer.
+            return self.send(200, json.dumps(session.take(m, None)).encode(), **more)
+        self.send_response(200)
+        for k, v in more.items():
+            self.send_header(k.replace("_", "-"), v)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.close_connection = True
+        out = threading.Lock()
+
+        def event(message):
+            with out:
+                self.wfile.write(f": mock\nevent: message\ndata: {json.dumps(message)}\n\n".encode())
+                self.wfile.flush()
+        try:
+            event(session.take(m, event))
+        except OSError:
+            log("client left", id=m.get("id"))
+
+
+if args.transport == "stdio":
+    stdio()
+else:
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), Http)
+    server.daemon_threads = True
+    print(f"http://127.0.0.1:{server.server_address[1]}/mcp", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
