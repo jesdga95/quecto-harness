@@ -1,7 +1,7 @@
 # Quecto Harness
 
-A local coding agent that talks to a model server you host. One Go binary with the
-web UI compiled in. The transcript, the tools and the state stay on your machine.
+A local coding agent that talks to a model server you host. A native
+macOS app written in Rust. The transcript, the tools and the state stay on your machine.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/harness-dark-5.png">
@@ -16,24 +16,24 @@ You need a reachable model server: a `llama-server`, a llama.cpp router, or anyt
 that speaks the OpenAI chat API. The harness works out which on the first request.
 
 ```sh
-make build
-./quecto-harness
+make app
+open "target/bundle/Quecto Harness.app"
 ```
 
-It binds `127.0.0.1:7331`, prints a URL carrying a session token and opens a
-browser at it. The token is the only access control, so keep the bind on
-loopback.
+The app starts its own server on a loopback port and stops it on quit. The server
+also runs alone, from `Contents/Resources/quecto-harness` in the app, and only
+listens on loopback:
 
 ```
---listen host:port   Bind elsewhere, for this process only
---no-open            Do not open a browser after binding
---home dir           State directory, default ~/.quecto-harness
+-listen host:port   Loopback address to bind, for this process only
+-no-open            Do not open the app after binding
+-home dir           State directory, default ~/.quecto-harness
 
-quecto-harness open                Open the browser at the saved URL
+quecto-harness open                Open the app
 quecto-harness service install     Write and load the launchd or systemd unit
 quecto-harness service uninstall   Unload and remove it
 quecto-harness service status      Report unit presence, run state, URL
-quecto-harness version             Print version, commit, Go version
+quecto-harness version             Print version, commit, build date
 ```
 
 The first run writes `~/.quecto-harness/config.json`. The setup screen asks for
@@ -74,8 +74,8 @@ Nothing is written into a project folder.
 - **Memory.** Notes in `~/.quecto-harness/memory.md`, edited in Settings > Memory, start
   every new conversation. The model can add or remove one when asked. Ask and allowlist confirm each; full auto
   does not.
-- **Routines.** A prompt that runs daily, on weekdays, weekly or once, in the time zone
-  of the browser that made it, or the server's for one a conversation proposed, as a new
+- **Routines.** A prompt that runs daily, on weekdays, weekly or once, in the
+  time zone of the Mac that made it, as a new
   conversation in a project. Each run works in the permission mode set for the routine:
   ask, allowlist or full auto. Runs happen only while the harness is running.
 - **MCP tools.** Servers in `~/.quecto-harness/mcp.json`, in the `mcpServers` shape
@@ -90,25 +90,21 @@ Nothing is written into a project folder.
   the transcript, and a message sent while a turn is running is folded into
   the next step of it.
 - **Transcript and changes.** Replies render as markdown with highlighted code
-  and TeX, and an SVG figure or HTML page the agent writes shows in the page.
+  and TeX, and an SVG figure or HTML page the agent writes shows in the app.
   The changes panel lists the files the session has written, each as a diff
   against what it held before.
 
 ## Build from source
 
-Needs Go 1.24 and Node. `make build` runs the Vite build into
-`internal/web/dist` and then the binary that embeds it, in that order: editing
-anything under `web/` without rebuilding the UI leaves the previous page
-compiled in. `make check` runs gofmt, vet and the race tests.
+Needs macOS on Apple silicon, Xcode's command line tools and Rust. `make app` builds
+the app and packs it into a DMG, both under `target/bundle`. The app is ad-hoc
+signed, so another Mac asks for approval under Privacy & Security the first time it
+opens.
 
-For UI work, run `make run` for a backend-only binary and `npm run dev` in
-`web/`, which serves the page on Vite's port and proxies `/api` to the harness.
-
-`make desktop` wraps the same binary in a macOS app and packs it into a DMG
-under `desktop/dist`. The app is ad-hoc signed, so another Mac asks for approval
-under Privacy & Security the first time it opens.
+`make test` runs every test and `make check` runs rustfmt and clippy. How the code is
+laid out is in `docs/architecture.md`.
 
 ## License
 
 MIT, in `LICENSE`. The embedded Poppins typeface is under the SIL Open Font
-License 1.1, in `NOTICE`.
+License 1.1, in `NOTICE`. GPUI, in `gpui/`, is under the Apache License 2.0.
