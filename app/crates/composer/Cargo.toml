@@ -1,0 +1,29 @@
+[package]
+name = "composer"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui.workspace = true
+theme.workspace = true
+ui.workspace = true
+state.workspace = true
+cards = { path = "../cards" }
+media = { path = "../media" }
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+shell = { path = "../shell" }
+root = { path = "../root" }
+transcript = { path = "../transcript" }
+text.workspace = true
+parity = { path = "../../../parity", features = ["screen"] }
+testkit = { path = "../testkit", features = ["screen"] }
+client.workspace = true
+anyhow.workspace = true
+gpui_platform.workspace = true
+serde_json.workspace = true
+
+[[example]]
+name = "parity"
