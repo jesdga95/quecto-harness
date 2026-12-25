@@ -8,10 +8,7 @@ use tokio_util::sync::CancellationToken;
 
 /// The endpoint's own answer, as it was captured.
 fn fixture(name: &str) -> String {
-    let path = format!(
-        "{}/testdata/{name}",
-        env!("CARGO_MANIFEST_DIR")
-    );
+    let path = format!("{}/testdata/{name}", env!("CARGO_MANIFEST_DIR"));
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 

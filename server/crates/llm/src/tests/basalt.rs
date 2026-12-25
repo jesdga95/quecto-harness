@@ -27,6 +27,17 @@ async fn features_are_read_from_props() {
     assert_eq!((ready.features, ready.n_ctx), (want, 262_144));
 }
 
+/// The capabilities hold lists beside the flags.
+#[tokio::test]
+async fn capabilities_that_are_not_flags_are_passed_over() {
+    let server = props_server("props-basalt-efforts.json").await;
+    let c = client(&server, "basalt");
+    let info = c.detect(&never()).await.unwrap();
+    assert_eq!((info.model.as_str(), info.n_ctx), ("Hy4.1 Flash", 131_072));
+    let caps = c.props(&never(), "Hy4.1 Flash").await.unwrap().caps;
+    assert!(caps.known && caps.tool_calls && caps.reasoning_effort);
+}
+
 #[tokio::test]
 async fn a_model_without_video_says_so() {
     let server = props_server("props-basalt-novideo.json").await;

@@ -5,6 +5,7 @@ use crate::{
     Backend, Caps, ChatRequest, Client, Effort, Error, Features, Future, Info, Model, ModelStatus,
     OnEvent, Props, Ready, Reply, ServerMode,
 };
+use serde_json::Value;
 use std::collections::BTreeMap;
 use tokio_util::sync::CancellationToken;
 
@@ -49,7 +50,7 @@ gostd::go_struct! {
         pub build_info: String => "build_info",
         pub total_slots: i64 => "total_slots",
         pub is_sleeping: bool => "is_sleeping",
-        pub chat_template_caps: Option<BTreeMap<String, bool>> => "chat_template_caps",
+        pub chat_template_caps: Option<BTreeMap<String, Value>> => "chat_template_caps",
         pub generation: Option<Generation> => "default_generation_settings",
     }
     pub struct Generation {
@@ -86,7 +87,7 @@ impl PropsBody {
     fn into_props(self, features: Features) -> Props {
         let n_ctx = self.n_ctx();
         let caps = self.chat_template_caps.map_or_else(Caps::default, |found| {
-            let has = |name: &str| found.get(name).copied().unwrap_or(false);
+            let has = |name: &str| found.get(name).and_then(Value::as_bool) == Some(true);
             Caps {
                 known: true,
                 tool_calls: has("supports_tool_calls"),

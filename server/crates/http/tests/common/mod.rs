@@ -19,10 +19,7 @@ pub const HOST: &str = "127.0.0.1:7331";
 
 /// A model server's own answer, from the crate that captured it.
 pub fn captured(path: &str) -> String {
-    let full = format!(
-        "{}/../{path}",
-        env!("CARGO_MANIFEST_DIR")
-    );
+    let full = format!("{}/../{path}", env!("CARGO_MANIFEST_DIR"));
     std::fs::read_to_string(&full).unwrap_or_else(|e| panic!("read {full}: {e}"))
 }
 
