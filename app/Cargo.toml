@@ -1,0 +1,49 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "../protocol", "../parity"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["font-kit"] }
+gpui-base = { version = "=1.1.0", default-features = false, features = ["gpui-pre"] }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+protocol = { path = "../protocol" }
+theme = { path = "crates/theme" }
+ui = { path = "crates/ui" }
+text = { path = "crates/text" }
+client = { path = "crates/client" }
+state = { path = "crates/state" }
+
+# The patched GPUI stands in for the published crates everywhere, gpui-base included.
+[patch.crates-io]
+gpui_derive_refineable = { path = "../gpui/crates/refineable/derive_refineable" }
+gpui = { path = "../gpui/crates/gpui" }
+gpui-macros = { path = "../gpui/crates/gpui_macros" }
+gpui_platform = { path = "../gpui/crates/gpui_platform" }
+gpui_platform_apple = { path = "../gpui/crates/gpui_platform_apple" }
+gpui_platform_macos = { path = "../gpui/crates/gpui_platform_macos" }
+gpui_scheduler = { path = "../gpui/crates/gpui_scheduler" }
+gpui_shared_string = { path = "../gpui/crates/gpui_shared_string" }
+fancy-regex = { path = "../vendor/fancy-regex" }
+gpui_util = { path = "../gpui/crates/gpui_util" }
+gpui_http_client = { path = "../gpui/crates/http_client" }
+gpui_refineable = { path = "../gpui/crates/refineable" }
+gpui_sum_tree = { path = "../gpui/crates/sum_tree" }
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# Optimising it takes most of a build, and only the text editing is used.
+[profile.dev.package.gpui-base]
+opt-level = 0
+debug = false
+
+[profile.release]
+debug = false
