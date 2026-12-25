@@ -1,0 +1,23 @@
+[package]
+name = "testkit"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+# A fixture on the mock server, in the window's frame. The scroll test is built
+# with it, so it turns on no test feature of GPUI.
+screen = ["dep:client", "dep:gpui", "dep:root", "dep:shell", "dep:state", "dep:theme", "dep:ui"]
+# A window nobody sees.
+headless = ["screen", "dep:gpui_platform", "gpui/test-support", "gpui_platform/test-support"]
+
+[dependencies]
+serde_json.workspace = true
+client = { workspace = true, optional = true }
+gpui = { workspace = true, optional = true }
+gpui_platform = { workspace = true, optional = true }
+root = { path = "../root", optional = true }
+shell = { path = "../shell", optional = true }
+state = { workspace = true, optional = true }
+theme = { workspace = true, optional = true }
+ui = { workspace = true, optional = true }
