@@ -1,0 +1,48 @@
+[package]
+name = "parity"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+workspace = "../app"
+
+[features]
+# The GPUI side. Screen crates take it as a dev-dependency feature.
+# The trait and the scroll test, in a plain release build.
+screen = ["dep:gpui", "dep:gpui_platform", "gpui/bench-support", "gpui_platform/bench-support"]
+capture = ["screen", "gpui/test-support", "gpui_platform/test-support"]
+
+[dependencies]
+gpui = { workspace = true, optional = true }
+gpui_platform = { workspace = true, optional = true }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[dev-dependencies]
+app = { path = "../app/crates/app" }
+client.workspace = true
+composer = { path = "../app/crates/composer" }
+dock = { path = "../app/crates/dock" }
+git = { path = "../app/crates/git" }
+panels = { path = "../app/crates/panels" }
+root = { path = "../app/crates/root" }
+settings = { path = "../app/crates/settings" }
+shell = { path = "../app/crates/shell" }
+state.workspace = true
+testkit = { path = "../app/crates/testkit", features = ["screen"] }
+theme.workspace = true
+transcript = { path = "../app/crates/transcript" }
+ui.workspace = true
+
+[[example]]
+name = "app"
+required-features = ["screen"]
+
+[[example]]
+name = "demo"
+required-features = ["screen"]
+
+[[example]]
+name = "empty"
+required-features = ["screen"]
