@@ -1,0 +1,27 @@
+[package]
+name = "git"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui.workspace = true
+gpui-base.workspace = true
+theme.workspace = true
+ui.workspace = true
+client.workspace = true
+protocol.workspace = true
+state.workspace = true
+code = { path = "../code" }
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+parity = { path = "../../../parity", features = ["screen"] }
+testkit = { path = "../testkit", features = ["screen"] }
+root = { path = "../root" }
+shell = { path = "../shell" }
+serde_json.workspace = true
+anyhow.workspace = true
+
+[features]
+capture = []
