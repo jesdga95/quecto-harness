@@ -1449,7 +1449,9 @@ func TestProjectFilesRoute(t *testing.T) {
 	body := decode(t, get(f.project, "hello"))
 	var files []string
 	for _, v := range body["files"].([]any) {
-		files = append(files, v.(string))
+		// The route walks the project with OS separators; the order is what
+		// the test is about, not the shape of the path.
+		files = append(files, strings.ReplaceAll(v.(string), "\\", "/"))
 	}
 	// A name that starts with the word ranks first, then shorter paths, and
 	// the folders grep skips are not walked.

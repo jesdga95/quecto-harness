@@ -22,6 +22,7 @@ function binaryPath() {
 // Finder starts apps with a bare PATH, and the agent's shell tools need the
 // one the user's login shell sets up.
 function loginEnv() {
+  if (process.platform === 'win32') return process.env;
   const shellPath = process.env.SHELL || '/bin/zsh';
   const mark = '__QUECTO_ENV__';
   try {

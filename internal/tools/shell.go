@@ -9,6 +9,8 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -199,7 +201,12 @@ func (r *Runner) start(ctx context.Context, args RunShellArgs, onLine func(strin
 	p.reader, p.pipe = reader, writer
 	go p.pump()
 
-	cmd := exec.CommandContext(p.runCtx, r.Shell, "-c", args.Command)
+	shellArgs := []string{"-c", args.Command}
+	// cmd.exe takes /c, not -c. PowerShell and bash accept -c.
+	if runtime.GOOS == "windows" && strings.ToLower(filepath.Base(r.Shell)) == "cmd.exe" {
+		shellArgs = []string{"/c", args.Command}
+	}
+	cmd := exec.CommandContext(p.runCtx, r.Shell, shellArgs...)
 	cmd.Dir = r.Root
 	cmd.Env = append(os.Environ(), plainEnv...)
 	cmd.Stdin = nil

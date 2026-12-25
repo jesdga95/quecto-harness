@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -96,7 +97,11 @@ func TestStoreMCP(t *testing.T) {
 		t.Fatal("allowed a tool on a missing server")
 	}
 	info, err := os.Stat(p.MCP)
-	if err != nil || info.Mode().Perm() != 0o600 {
+	wantPerm := os.FileMode(0o600)
+	if runtime.GOOS == "windows" {
+		wantPerm = 0o666
+	}
+	if err != nil || info.Mode().Perm() != wantPerm {
 		t.Fatalf("mcp.json mode = %v, %v", info, err)
 	}
 

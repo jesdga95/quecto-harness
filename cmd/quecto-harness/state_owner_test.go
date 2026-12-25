@@ -9,10 +9,23 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 )
+
+// symlink skips the test when Windows refuses symlinks without developer
+// mode or administrator rights.
+func symlink(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		if runtime.GOOS == "windows" && strings.Contains(err.Error(), "privilege") {
+			t.Skip("symlinks need developer mode or admin on Windows")
+		}
+		t.Fatal(err)
+	}
+}
 
 func TestServeStateHelper(t *testing.T) {
 	home := os.Getenv("QUECTO_TEST_STATE_DIR")
@@ -85,9 +98,7 @@ func TestStateOwnersCannotShareTheSessionsDirectory(t *testing.T) {
 	if owner == nil {
 		t.Fatal(reason)
 	}
-	if err := os.Symlink(filepath.Join(firstHome, "sessions"), filepath.Join(secondHome, "sessions")); err != nil {
-		t.Fatal(err)
-	}
+	symlink(t, filepath.Join(firstHome, "sessions"), filepath.Join(secondHome, "sessions"))
 	if second, reason := startStateOwner(t, secondHome); second != nil {
 		second()
 		t.Fatal("Shared sessions accepted a second writer")
@@ -102,9 +113,7 @@ func TestStateOwnersCannotShareTheSessionsDirectory(t *testing.T) {
 
 func TestSessionsMayResolveToTheStateHome(t *testing.T) {
 	home := t.TempDir()
-	if err := os.Symlink(home, filepath.Join(home, "sessions")); err != nil {
-		t.Fatal(err)
-	}
+	symlink(t, home, filepath.Join(home, "sessions"))
 	if owner, why := startStateOwner(t, home); owner == nil {
 		t.Fatal(why)
 	}

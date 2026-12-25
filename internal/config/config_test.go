@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -32,8 +33,13 @@ func TestDefaultsWhenFileIsAbsent(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s was not written: %v", f, err)
 		}
-		if info.Mode().Perm() != 0o600 {
-			t.Errorf("%s mode = %v, want 0600", f, info.Mode().Perm())
+		wantPerm := os.FileMode(0o600)
+		if runtime.GOOS == "windows" {
+			// Windows ignores the unix mode bits and reports the ACL default.
+			wantPerm = 0o666
+		}
+		if info.Mode().Perm() != wantPerm {
+			t.Errorf("%s mode = %v, want %v", f, info.Mode().Perm(), wantPerm)
 		}
 	}
 }
@@ -66,7 +72,7 @@ func TestResolveClamps(t *testing.T) {
 		{"effort", oneAgent(FileAgent{Effort: ptr("extreme")}), func(c Config) bool { return c.Agents[0].Effort == EffortMedium }, "effort"},
 		{"protocol", oneAgent(FileAgent{Protocol: ptr("grpc")}), func(c Config) bool { return c.Agents[0].Protocol == Protocol("llamacpp") }, "protocol"},
 		{"compact", File{CompactAt: ptr(1.5)}, func(c Config) bool { return c.CompactAt == 0.8 }, "compact_at"},
-		{"shell", File{Shell: ptr("sh")}, func(c Config) bool { return c.Shell == "/bin/sh" }, "shell"},
+		{"shell", File{Shell: ptr("sh")}, func(c Config) bool { return c.Shell == wantShell() }, "shell"},
 		{"timeout", File{CommandTimeoutS: ptr(99999)}, func(c Config) bool { return c.CommandTimeout == 120*time.Second }, "command_timeout_s"},
 		{"output", File{OutputLimitBytes: ptr(10)}, func(c Config) bool { return c.OutputLimitBytes == 16384 }, "output_limit_bytes"},
 		{"temperature", oneAgent(FileAgent{Temperature: ptr(2.5)}), func(c Config) bool { return c.Agents[0].Temperature == nil }, "temperature"},
@@ -207,13 +213,25 @@ func TestResolveAcceptsEveryEffort(t *testing.T) {
 }
 
 func TestResolveDropsDuplicateProjects(t *testing.T) {
-	c, notes := File{Projects: []string{"/a", "/a/", "/b"}}.Resolve(Defaults())
+	a, aSlash, b := "/a", "/a/", "/b"
+	if runtime.GOOS == "windows" {
+		a, aSlash, b = `C:\a`, `C:\a\`, `C:\b`
+	}
+	c, notes := File{Projects: []string{a, aSlash, b}}.Resolve(Defaults())
 	if len(notes) != 0 {
 		t.Errorf("notes = %v", notes)
 	}
-	if len(c.Projects) != 2 || c.Projects[0] != "/a" || c.Projects[1] != "/b" {
+	if len(c.Projects) != 2 || c.Projects[0] != a || c.Projects[1] != b {
 		t.Errorf("projects = %v", c.Projects)
 	}
+}
+
+// wantShell is the shell a relative value falls back to on this platform.
+func wantShell() string {
+	if runtime.GOOS == "windows" {
+		return "powershell.exe"
+	}
+	return "/bin/sh"
 }
 
 func TestUnknownKeysIgnored(t *testing.T) {
@@ -222,14 +240,20 @@ func TestUnknownKeysIgnored(t *testing.T) {
 	if err := p.EnsureDirs(); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(p.Config, []byte(`{"shell":"/bin/zsh","future_key":42}`), 0o600); err != nil {
+	want := "/bin/zsh"
+	if runtime.GOOS == "windows" {
+		// /bin/zsh is not absolute on Windows and would fall back; use the
+		// platform default so the assertion is about the unknown key.
+		want = "powershell.exe"
+	}
+	if err := os.WriteFile(p.Config, []byte(`{"shell":"`+want+`","future_key":42}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	s, err := Open(p)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Config().Shell != "/bin/zsh" {
+	if s.Config().Shell != want {
 		t.Errorf("shell = %q", s.Config().Shell)
 	}
 }
@@ -265,7 +289,11 @@ func TestEmptyProjectsIsStillWritten(t *testing.T) {
 func TestConfigFileRoundTrip(t *testing.T) {
 	in := Defaults()
 	in.Mode = ModeFull
-	in.Projects = []string{"/tmp/x"}
+	proj := "/tmp/x"
+	if runtime.GOOS == "windows" {
+		proj = filepath.Join(t.TempDir(), "x")
+	}
+	in.Projects = []string{proj}
 	in.Agents = []Agent{{
 		ID: "agt_aaaaaaaaaaaaaaaa", Name: "Local", Enabled: true, URL: "http://127.0.0.1:8080",
 		Key: "sk-secret", Protocol: Protocol("responses"), Model: "Alpha-12B", Effort: EffortAuto,

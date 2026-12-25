@@ -6,11 +6,24 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/jesdga95/quecto-harness/internal/diff"
 )
+
+// symlink skips the test when Windows refuses symlinks without developer
+// mode or administrator rights.
+func symlink(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		if runtime.GOOS == "windows" && strings.Contains(err.Error(), "privilege") {
+			t.Skip("symlinks need developer mode or admin on Windows")
+		}
+		t.Fatal(err)
+	}
+}
 
 // newRepo makes a repository with one commit, isolated from the machine's own
 // git configuration so signing or hooks set there cannot reach the test.
@@ -424,9 +437,7 @@ func TestAnUntrackedLinkIsNotFollowed(t *testing.T) {
 	if err := os.WriteFile(secret, []byte("PRIVATE KEY\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(secret, filepath.Join(dir, "key")); err != nil {
-		t.Fatal(err)
-	}
+	symlink(t, secret, filepath.Join(dir, "key"))
 	put(t, dir, "plain.txt", "ordinary\n")
 	r := open(t, dir)
 
@@ -456,9 +467,7 @@ func TestAnUntrackedLinkIsNotFollowed(t *testing.T) {
 // A new link that is the only change still gives a draft something to read.
 func TestALinkAloneMakesAPatch(t *testing.T) {
 	dir := newRepo(t)
-	if err := os.Symlink("elsewhere/target", filepath.Join(dir, "only")); err != nil {
-		t.Fatal(err)
-	}
+	symlink(t, "elsewhere/target", filepath.Join(dir, "only"))
 	patch, err := open(t, dir).Patch(context.Background(), false)
 	if err != nil {
 		t.Fatal(err)

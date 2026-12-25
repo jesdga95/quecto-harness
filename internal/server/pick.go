@@ -16,7 +16,7 @@ import (
 )
 
 // errNoDialog is returned when the host has no chooser installed.
-var errNoDialog = errors.New("No file dialog on this system: install zenity or kdialog")
+var errNoDialog = errors.New("No file dialog on this system: install zenity or kdialog, or run PowerShell")
 
 // folderPicker and filePicker are variables so the route can be exercised
 // without opening a dialog on the machine running the tests.
@@ -149,6 +149,9 @@ func pickFolder(ctx context.Context) (string, error) {
 		return runDialog(ctx, "osascript", "-e",
 			`POSIX path of (choose folder with prompt "Choose a project")`)
 	}
+	if runtime.GOOS == "windows" {
+		return runDialog(ctx, "powershell", "-NoProfile", "-Command", chooseFolderPS)
+	}
 	if _, err := exec.LookPath("zenity"); err == nil {
 		return runDialog(ctx, "zenity", "--file-selection", "--directory")
 	}
@@ -158,6 +161,18 @@ func pickFolder(ctx context.Context) (string, error) {
 	}
 	return "", errNoDialog
 }
+
+// chooseFolderPS is the Windows Forms folder chooser. It prints the selected
+// path and nothing when the user cancels, which runDialog reads as a dismissal.
+const chooseFolderPS = `
+Add-Type -AssemblyName System.Windows.Forms
+$dlg = New-Object System.Windows.Forms.FolderBrowserDialog
+$dlg.Description = "Choose a project"
+$dlg.SelectedPath = [Environment]::GetFolderPath("MyDocuments")
+if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+  Write-Output $dlg.SelectedPath
+}
+`
 
 // chooseFiles asks for as many files as the user cares to select and prints
 // one path per line, which is the only shape that survives a path with a
@@ -169,6 +184,19 @@ repeat with item_ in picked
 end repeat
 return out`
 
+// chooseFilesPS is the Windows Forms multi-select file chooser. It prints one
+// path per line, the shape pickFiles already parses.
+const chooseFilesPS = `
+Add-Type -AssemblyName System.Windows.Forms
+$dlg = New-Object System.Windows.Forms.OpenFileDialog
+$dlg.Title = "Choose files to attach"
+$dlg.Multiselect = $true
+$dlg.InitialDirectory = [Environment]::GetFolderPath("MyDocuments")
+if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+  $dlg.FileNames | ForEach-Object { Write-Output $_ }
+}
+`
+
 // pickFiles runs the platform's file chooser, which takes several files at
 // once. An empty list means the user dismissed it.
 func pickFiles(ctx context.Context) ([]string, error) {
@@ -177,6 +205,8 @@ func pickFiles(ctx context.Context) ([]string, error) {
 	switch {
 	case runtime.GOOS == "darwin":
 		raw, err = runDialogRaw(ctx, "osascript", "-e", chooseFiles)
+	case runtime.GOOS == "windows":
+		raw, err = runDialogRaw(ctx, "powershell", "-NoProfile", "-Command", chooseFilesPS)
 	case hasBinary("zenity"):
 		raw, err = runDialogRaw(ctx, "zenity", "--file-selection", "--multiple", "--separator=\n")
 	case hasBinary("kdialog"):

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -97,14 +98,27 @@ func (r *replay) hold(model string) func() {
 	return func() { once.Do(func() { close(gate) }) }
 }
 
+// seqCommand prints three lines on whichever shell the platform defaults to:
+// seq exists on Unix, and PowerShell has no seq, so Windows fixtures get this.
+func seqCommand() string {
+	if runtime.GOOS == "windows" {
+		return `foreach ($i in 1..3) { $i }`
+	}
+	return "seq 3"
+}
+
 func frames(t *testing.T, name string) []string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", name))
 	if err != nil {
 		t.Fatalf("read fixture %s: %v", name, err)
 	}
+	body := string(raw)
+	if runtime.GOOS == "windows" {
+		body = strings.ReplaceAll(body, "seq 3", seqCommand())
+	}
 	var out []string
-	for _, block := range strings.Split(strings.TrimRight(string(raw), "\n"), "\n\n") {
+	for _, block := range strings.Split(strings.TrimRight(body, "\n"), "\n\n") {
 		if strings.TrimSpace(block) != "" {
 			out = append(out, block)
 		}

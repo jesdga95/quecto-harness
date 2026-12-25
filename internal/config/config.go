@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -429,7 +430,7 @@ func Defaults() Config {
 		Mode:             ModeAsk,
 		Toolset:          ToolsetFull,
 		CompactAt:        0.8,
-		Shell:            defaultShell(),
+		Shell:            DefaultShell(),
 		CommandTimeout:   120 * time.Second,
 		BackgroundAfter:  30 * time.Second,
 		OutputLimitBytes: 16384,
@@ -445,14 +446,19 @@ func Defaults() Config {
 	}
 }
 
-// defaultShell prefers $SHELL when it is an absolute path to an executable,
+// DefaultShell prefers $SHELL when it is an absolute path to an executable,
 // since that is the shell the user's aliases and PATH were written for.
-func defaultShell() string {
+// Windows has no $SHELL convention, so PowerShell is the default: it answers
+// -c and knows the common commands the agent is shown.
+func DefaultShell() string {
 	sh := os.Getenv("SHELL")
 	if filepath.IsAbs(sh) {
 		if info, err := os.Stat(sh); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
 			return sh
 		}
+	}
+	if runtime.GOOS == "windows" {
+		return "powershell.exe"
 	}
 	return "/bin/sh"
 }
@@ -513,11 +519,13 @@ func (f File) Resolve(d Config) (Config, []string) {
 		}
 	}
 	if f.Shell != nil {
-		if filepath.IsAbs(*f.Shell) {
+		// A relative shell that names the platform default is the default already;
+		// noting it would make every first-run file talk to itself.
+		if filepath.IsAbs(*f.Shell) || *f.Shell == DefaultShell() {
 			c.Shell = *f.Shell
 		} else {
-			note("shell " + strconv.Quote(*f.Shell) + " is not an absolute path, using /bin/sh")
-			c.Shell = "/bin/sh"
+			note("shell " + strconv.Quote(*f.Shell) + " is not an absolute path, using " + DefaultShell())
+			c.Shell = DefaultShell()
 		}
 	}
 	if f.CommandTimeoutS != nil {

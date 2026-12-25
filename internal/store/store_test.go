@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -71,8 +72,14 @@ func TestRoundTripEveryEntryKind(t *testing.T) {
 		t.Error("in_context and visible must be explicit in the file")
 	}
 	info, err := os.Stat(filepath.Join(dir, in.ID+".json"))
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Errorf("mode = %v %v, want 0600", info, err)
+	want := os.FileMode(0o600)
+	if runtime.GOOS == "windows" {
+		// Windows reports the whole permission mask for a file created without
+		// an explicit ACL, so 0600 comes back as 0666.
+		want = 0o666
+	}
+	if err != nil || info.Mode().Perm() != want {
+		t.Errorf("mode = %v %v, want %v", info, err, want)
 	}
 }
 
