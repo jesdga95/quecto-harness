@@ -1,0 +1,4 @@
+{
+  "name": "sample_session",
+  "seeds": ["base", "git"]
+}

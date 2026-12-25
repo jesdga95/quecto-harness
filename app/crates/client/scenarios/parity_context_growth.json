@@ -1,0 +1,2158 @@
+{
+ "name": "parity_context_growth",
+ "prefs": {},
+ "seed": {
+  "routes": {
+   "GET /api/state": {
+    "body": {
+     "mode": "router",
+     "agents": [
+      {
+       "id": "agt_local",
+       "name": "Local llama.cpp",
+       "enabled": true,
+       "calls": [],
+       "url": "http://127.0.0.1:8080",
+       "key": "",
+       "protocol": "llamacpp",
+       "model": "Gemma4-12B",
+       "effort": "medium",
+       "preserve_reasoning": true,
+       "concurrency": 1,
+       "description": "",
+       "instructions": ""
+      },
+      {
+       "id": "agt_cloud",
+       "name": "Cloud reviewer",
+       "enabled": true,
+       "calls": [],
+       "url": "http://127.0.0.1:8080",
+       "key": "",
+       "protocol": "chat",
+       "model": "review-large",
+       "effort": "medium",
+       "preserve_reasoning": true,
+       "concurrency": 1,
+       "description": "Reads a diff and reports faults.",
+       "instructions": ""
+      }
+     ],
+     "config": {
+      "agent": "agt_local",
+      "permissions": "ask",
+      "toolset": "full",
+      "tools": [],
+      "compact_at": 0.8,
+      "max_tool_calls": 50,
+      "subagent_wait": false,
+      "shell": "/bin/sh",
+      "command_timeout_s": 120,
+      "background_after_s": 30,
+      "output_limit_bytes": 16384,
+      "listen": "127.0.0.1:7331"
+     },
+     "search": {
+      "provider": "exa",
+      "paused": false,
+      "max_hits": 10,
+      "max_chars": 4000,
+      "timeout_s": 20,
+      "providers": [
+       {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": "exa-demo"
+       }
+      ],
+      "known": [
+       "exa"
+      ],
+      "ready": true
+     },
+     "projects": [
+      "/Users/demo/Projects/quecto-harness",
+      "/Users/demo/Projects/quecto-proxy"
+     ],
+     "models": [
+      {
+       "id": "Gemma4-12B",
+       "status": "loaded",
+       "modalities": [
+        "text",
+        "image"
+       ],
+       "ctx_hint": 32768,
+       "ctx_source": "meta"
+      },
+      {
+       "id": "Qwen3.6-35B",
+       "status": "unloaded",
+       "modalities": [
+        "text"
+       ],
+       "ctx_hint": 65536,
+       "ctx_source": "args"
+      }
+     ],
+     "protocols": [
+      {
+       "name": "llamacpp",
+       "label": "llama.cpp",
+       "hint": "A llama.cpp server, one model or a router.",
+       "sampling": [
+        "temperature",
+        "top_p",
+        "top_k",
+        "repeat_penalty",
+        "seed"
+       ],
+       "default": true
+      },
+      {
+       "name": "chat",
+       "label": "Chat",
+       "hint": "Any OpenAI-compatible chat completions endpoint.",
+       "sampling": [
+        "temperature",
+        "top_p",
+        "seed"
+       ]
+      }
+     ]
+    }
+   },
+   "GET /api/sessions?project=/Users/demo/Projects/quecto-harness": {
+    "body": {
+     "sessions": [
+      {
+       "id": "sess_a",
+       "project": "/Users/demo/Projects/quecto-harness",
+       "model": "Gemma4-12B",
+       "title": "Fan events out to every tab",
+       "updated": "2026-12-24T11:55:00.000Z"
+      },
+      {
+       "id": "sess_b",
+       "project": "/Users/demo/Projects/quecto-harness",
+       "model": "Gemma4-12B",
+       "title": "Rework the composer menus",
+       "updated": "2026-12-24T11:00:00.000Z"
+      },
+      {
+       "id": "sess_c",
+       "project": "/Users/demo/Projects/quecto-harness",
+       "model": "Gemma4-12B",
+       "title": "Router autoload fix",
+       "updated": "2026-12-23T12:00:00.000Z"
+      }
+     ]
+    }
+   },
+   "GET /api/sessions?project=/Users/demo/Projects/quecto-proxy": {
+    "body": {
+     "sessions": []
+    }
+   },
+   "GET /api/sessions/sess_a": {
+    "body": {
+     "id": "sess_a",
+     "project": "/Users/demo/Projects/quecto-harness",
+     "model": "Gemma4-12B",
+     "title": "Fan events out to every tab",
+     "n_ctx": 32768,
+     "fill": 24590,
+     "state": "idle",
+     "mode": "execute",
+     "toolset": "full",
+     "last_seq": 82,
+     "breakdown": {
+      "system": 154,
+      "rules": 287,
+      "tools": 1026,
+      "messages": 23123
+     },
+     "compactable": true,
+     "entries": [
+      {
+       "seq": 1,
+       "kind": "user",
+       "content": "Step 1.",
+       "at": "2026-12-24T11:45:01.000Z"
+      },
+      {
+       "seq": 2,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:02.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 40,
+        "input_tokens": 6430,
+        "window_tokens": 6430,
+        "cached_tokens": 3215,
+        "llm_ms": 3000,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 0,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 5550,
+          "tokens": 80,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 6430,
+          "tokens": 80,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 3,
+       "kind": "user",
+       "content": "Step 2.",
+       "at": "2026-12-24T11:45:03.000Z"
+      },
+      {
+       "seq": 4,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:04.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 41,
+        "input_tokens": 7750,
+        "window_tokens": 7750,
+        "cached_tokens": 3875,
+        "llm_ms": 3300,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 7200,
+          "tokens": 90,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 7750,
+          "tokens": 90,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 5,
+       "kind": "user",
+       "content": "Step 3.",
+       "at": "2026-12-24T11:45:05.000Z"
+      },
+      {
+       "seq": 6,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:06.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 42,
+        "input_tokens": 9510,
+        "window_tokens": 9510,
+        "cached_tokens": 4755,
+        "llm_ms": 3600,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1000,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 8740,
+          "tokens": 100,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 9510,
+          "tokens": 100,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 7,
+       "kind": "user",
+       "content": "Step 4.",
+       "at": "2026-12-24T11:45:07.000Z"
+      },
+      {
+       "seq": 8,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:08.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 43,
+        "input_tokens": 11160,
+        "window_tokens": 11160,
+        "cached_tokens": 5580,
+        "llm_ms": 3900,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 10170,
+          "tokens": 110,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 11160,
+          "tokens": 110,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 9,
+       "kind": "user",
+       "content": "Step 5.",
+       "at": "2026-12-24T11:45:09.000Z"
+      },
+      {
+       "seq": 10,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:10.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 44,
+        "input_tokens": 12700,
+        "window_tokens": 12700,
+        "cached_tokens": 6350,
+        "llm_ms": 4200,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 0,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 12040,
+          "tokens": 120,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 12700,
+          "tokens": 120,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 11,
+       "kind": "user",
+       "content": "Step 6.",
+       "at": "2026-12-24T11:45:11.000Z"
+      },
+      {
+       "seq": 12,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:12.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 45,
+        "input_tokens": 14130,
+        "window_tokens": 14130,
+        "cached_tokens": 7065,
+        "llm_ms": 3000,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 13250,
+          "tokens": 130,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 14130,
+          "tokens": 130,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 13,
+       "kind": "user",
+       "content": "Step 7.",
+       "at": "2026-12-24T11:45:13.000Z"
+      },
+      {
+       "seq": 14,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:14.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 46,
+        "input_tokens": 15450,
+        "window_tokens": 15450,
+        "cached_tokens": 7725,
+        "llm_ms": 3300,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1000,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 14900,
+          "tokens": 140,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 15450,
+          "tokens": 140,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 15,
+       "kind": "user",
+       "content": "Step 8.",
+       "at": "2026-12-24T11:45:15.000Z"
+      },
+      {
+       "seq": 16,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:16.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 40,
+        "input_tokens": 17210,
+        "window_tokens": 17210,
+        "cached_tokens": 8605,
+        "llm_ms": 3600,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 16440,
+          "tokens": 150,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 17210,
+          "tokens": 150,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 17,
+       "kind": "user",
+       "content": "Step 9.",
+       "at": "2026-12-24T11:45:17.000Z"
+      },
+      {
+       "seq": 18,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:18.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 41,
+        "input_tokens": 18860,
+        "window_tokens": 18860,
+        "cached_tokens": 9430,
+        "llm_ms": 3900,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 0,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 17870,
+          "tokens": 160,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 18860,
+          "tokens": 160,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 19,
+       "kind": "user",
+       "content": "Step 10.",
+       "at": "2026-12-24T11:45:19.000Z"
+      },
+      {
+       "seq": 20,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:20.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 42,
+        "input_tokens": 20400,
+        "window_tokens": 20400,
+        "cached_tokens": 10200,
+        "llm_ms": 4200,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 19740,
+          "tokens": 80,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 20400,
+          "tokens": 80,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 21,
+       "kind": "user",
+       "content": "Step 11.",
+       "at": "2026-12-24T11:45:21.000Z"
+      },
+      {
+       "seq": 22,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:22.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 43,
+        "input_tokens": 21830,
+        "window_tokens": 21830,
+        "cached_tokens": 10915,
+        "llm_ms": 3000,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1000,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 20950,
+          "tokens": 90,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 21830,
+          "tokens": 90,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 23,
+       "kind": "user",
+       "content": "Step 12.",
+       "at": "2026-12-24T11:45:23.000Z"
+      },
+      {
+       "seq": 24,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:24.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 44,
+        "input_tokens": 23150,
+        "window_tokens": 23150,
+        "cached_tokens": 11575,
+        "llm_ms": 3300,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 22600,
+          "tokens": 100,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 23150,
+          "tokens": 100,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 25,
+       "kind": "user",
+       "content": "Step 13.",
+       "at": "2026-12-24T11:45:25.000Z"
+      },
+      {
+       "seq": 26,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:26.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 45,
+        "input_tokens": 24910,
+        "window_tokens": 24910,
+        "cached_tokens": 12455,
+        "llm_ms": 3600,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 0,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 24140,
+          "tokens": 110,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 24910,
+          "tokens": 110,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 27,
+       "kind": "user",
+       "content": "Step 14.",
+       "at": "2026-12-24T11:45:27.000Z"
+      },
+      {
+       "seq": 28,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:28.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 46,
+        "input_tokens": 26560,
+        "window_tokens": 26560,
+        "cached_tokens": 13280,
+        "llm_ms": 3900,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 25570,
+          "tokens": 120,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 26560,
+          "tokens": 120,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 29,
+       "kind": "compaction",
+       "content": "Summary.",
+       "meta": {
+        "before": 26560,
+        "after": 6000
+       },
+       "at": "2026-12-24T11:45:29.000Z"
+      },
+      {
+       "seq": 30,
+       "kind": "user",
+       "content": "Step 15.",
+       "at": "2026-12-24T11:45:30.000Z"
+      },
+      {
+       "seq": 31,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:31.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 40,
+        "input_tokens": 7540,
+        "window_tokens": 7540,
+        "cached_tokens": 3770,
+        "llm_ms": 4200,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1000,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 6880,
+          "tokens": 130,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 7540,
+          "tokens": 130,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 32,
+       "kind": "user",
+       "content": "Step 16.",
+       "at": "2026-12-24T11:45:32.000Z"
+      },
+      {
+       "seq": 33,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:33.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 41,
+        "input_tokens": 8970,
+        "window_tokens": 8970,
+        "cached_tokens": 4485,
+        "llm_ms": 3000,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 8090,
+          "tokens": 140,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 8970,
+          "tokens": 140,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 34,
+       "kind": "user",
+       "content": "Step 17.",
+       "at": "2026-12-24T11:45:34.000Z"
+      },
+      {
+       "seq": 35,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:35.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 42,
+        "input_tokens": 10290,
+        "window_tokens": 10290,
+        "cached_tokens": 5145,
+        "llm_ms": 3300,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 0,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 9740,
+          "tokens": 150,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 10290,
+          "tokens": 150,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 36,
+       "kind": "user",
+       "content": "Step 18.",
+       "at": "2026-12-24T11:45:36.000Z"
+      },
+      {
+       "seq": 37,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:37.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 43,
+        "input_tokens": 12050,
+        "window_tokens": 12050,
+        "cached_tokens": 6025,
+        "llm_ms": 3600,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 11280,
+          "tokens": 160,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 12050,
+          "tokens": 160,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 38,
+       "kind": "user",
+       "content": "Step 19.",
+       "at": "2026-12-24T11:45:38.000Z"
+      },
+      {
+       "seq": 39,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:39.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 44,
+        "input_tokens": 13700,
+        "window_tokens": 13700,
+        "cached_tokens": 6850,
+        "llm_ms": 3900,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1000,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 12710,
+          "tokens": 80,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 13700,
+          "tokens": 80,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 40,
+       "kind": "user",
+       "content": "Step 20.",
+       "at": "2026-12-24T11:45:40.000Z"
+      },
+      {
+       "seq": 41,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:41.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 45,
+        "input_tokens": 15240,
+        "window_tokens": 15240,
+        "cached_tokens": 7620,
+        "llm_ms": 4200,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 14580,
+          "tokens": 90,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 15240,
+          "tokens": 90,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 42,
+       "kind": "user",
+       "content": "Step 21.",
+       "at": "2026-12-24T11:45:42.000Z"
+      },
+      {
+       "seq": 43,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:43.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 46,
+        "input_tokens": 16670,
+        "window_tokens": 16670,
+        "cached_tokens": 8335,
+        "llm_ms": 3000,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 0,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 15790,
+          "tokens": 100,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 16670,
+          "tokens": 100,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 44,
+       "kind": "user",
+       "content": "Step 22.",
+       "at": "2026-12-24T11:45:44.000Z"
+      },
+      {
+       "seq": 45,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:45.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 40,
+        "input_tokens": 17990,
+        "window_tokens": 17990,
+        "cached_tokens": 8995,
+        "llm_ms": 3300,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 17440,
+          "tokens": 110,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 17990,
+          "tokens": 110,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 46,
+       "kind": "user",
+       "content": "Step 23.",
+       "at": "2026-12-24T11:45:46.000Z"
+      },
+      {
+       "seq": 47,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:47.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 41,
+        "input_tokens": 19750,
+        "window_tokens": 19750,
+        "cached_tokens": 9875,
+        "llm_ms": 3600,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1000,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 18980,
+          "tokens": 120,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 19750,
+          "tokens": 120,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 48,
+       "kind": "user",
+       "content": "Step 24.",
+       "at": "2026-12-24T11:45:48.000Z"
+      },
+      {
+       "seq": 49,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:49.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 42,
+        "input_tokens": 21400,
+        "window_tokens": 21400,
+        "cached_tokens": 10700,
+        "llm_ms": 3900,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 20410,
+          "tokens": 130,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 21400,
+          "tokens": 130,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 50,
+       "kind": "user",
+       "content": "Step 25.",
+       "at": "2026-12-24T11:45:50.000Z"
+      },
+      {
+       "seq": 51,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:51.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 43,
+        "input_tokens": 22940,
+        "window_tokens": 22940,
+        "cached_tokens": 11470,
+        "llm_ms": 4200,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 0,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 22280,
+          "tokens": 140,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 22940,
+          "tokens": 140,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 52,
+       "kind": "user",
+       "content": "Step 26.",
+       "at": "2026-12-24T11:45:52.000Z"
+      },
+      {
+       "seq": 53,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:53.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 44,
+        "input_tokens": 24370,
+        "window_tokens": 24370,
+        "cached_tokens": 12185,
+        "llm_ms": 3000,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 23490,
+          "tokens": 150,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 24370,
+          "tokens": 150,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 54,
+       "kind": "user",
+       "content": "Step 27.",
+       "at": "2026-12-24T11:45:54.000Z"
+      },
+      {
+       "seq": 55,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:55.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 45,
+        "input_tokens": 25690,
+        "window_tokens": 25690,
+        "cached_tokens": 12845,
+        "llm_ms": 3300,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1000,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 25140,
+          "tokens": 160,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 25690,
+          "tokens": 160,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 56,
+       "kind": "user",
+       "content": "Step 28.",
+       "at": "2026-12-24T11:45:56.000Z"
+      },
+      {
+       "seq": 57,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:45:57.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 46,
+        "input_tokens": 27450,
+        "window_tokens": 27450,
+        "cached_tokens": 13725,
+        "llm_ms": 3600,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 26680,
+          "tokens": 80,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 27450,
+          "tokens": 80,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 58,
+       "kind": "compaction",
+       "content": "Summary.",
+       "meta": {
+        "before": 27450,
+        "after": 6000
+       },
+       "at": "2026-12-24T11:45:58.000Z"
+      },
+      {
+       "seq": 59,
+       "kind": "user",
+       "content": "Step 29.",
+       "at": "2026-12-24T11:45:59.000Z"
+      },
+      {
+       "seq": 60,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:00.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 40,
+        "input_tokens": 7650,
+        "window_tokens": 7650,
+        "cached_tokens": 3825,
+        "llm_ms": 3900,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 0,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 6660,
+          "tokens": 90,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 7650,
+          "tokens": 90,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 61,
+       "kind": "user",
+       "content": "Step 30.",
+       "at": "2026-12-24T11:46:01.000Z"
+      },
+      {
+       "seq": 62,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:02.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 41,
+        "input_tokens": 9190,
+        "window_tokens": 9190,
+        "cached_tokens": 4595,
+        "llm_ms": 4200,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 8530,
+          "tokens": 100,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 9190,
+          "tokens": 100,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 63,
+       "kind": "user",
+       "content": "Step 31.",
+       "at": "2026-12-24T11:46:03.000Z"
+      },
+      {
+       "seq": 64,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:04.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 42,
+        "input_tokens": 10620,
+        "window_tokens": 10620,
+        "cached_tokens": 5310,
+        "llm_ms": 3000,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1000,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 9740,
+          "tokens": 110,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 10620,
+          "tokens": 110,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 65,
+       "kind": "user",
+       "content": "Step 32.",
+       "at": "2026-12-24T11:46:05.000Z"
+      },
+      {
+       "seq": 66,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:06.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 43,
+        "input_tokens": 11940,
+        "window_tokens": 11940,
+        "cached_tokens": 5970,
+        "llm_ms": 3300,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 11390,
+          "tokens": 120,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 11940,
+          "tokens": 120,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 67,
+       "kind": "user",
+       "content": "Step 33.",
+       "at": "2026-12-24T11:46:07.000Z"
+      },
+      {
+       "seq": 68,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:08.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 44,
+        "input_tokens": 13700,
+        "window_tokens": 13700,
+        "cached_tokens": 6850,
+        "llm_ms": 3600,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 0,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 12930,
+          "tokens": 130,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 13700,
+          "tokens": 130,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 69,
+       "kind": "user",
+       "content": "Step 34.",
+       "at": "2026-12-24T11:46:09.000Z"
+      },
+      {
+       "seq": 70,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:10.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 45,
+        "input_tokens": 15350,
+        "window_tokens": 15350,
+        "cached_tokens": 7675,
+        "llm_ms": 3900,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 14360,
+          "tokens": 140,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 15350,
+          "tokens": 140,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 71,
+       "kind": "user",
+       "content": "Step 35.",
+       "at": "2026-12-24T11:46:11.000Z"
+      },
+      {
+       "seq": 72,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:12.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 46,
+        "input_tokens": 16890,
+        "window_tokens": 16890,
+        "cached_tokens": 8445,
+        "llm_ms": 4200,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1000,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 16230,
+          "tokens": 150,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 16890,
+          "tokens": 150,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 73,
+       "kind": "user",
+       "content": "Step 36.",
+       "at": "2026-12-24T11:46:13.000Z"
+      },
+      {
+       "seq": 74,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:14.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 40,
+        "input_tokens": 18320,
+        "window_tokens": 18320,
+        "cached_tokens": 9160,
+        "llm_ms": 3000,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 17440,
+          "tokens": 160,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 18320,
+          "tokens": 160,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 75,
+       "kind": "user",
+       "content": "Step 37.",
+       "at": "2026-12-24T11:46:15.000Z"
+      },
+      {
+       "seq": 76,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:16.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 41,
+        "input_tokens": 19640,
+        "window_tokens": 19640,
+        "cached_tokens": 9820,
+        "llm_ms": 3300,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 0,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 19090,
+          "tokens": 80,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 19640,
+          "tokens": 80,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 77,
+       "kind": "user",
+       "content": "Step 38.",
+       "at": "2026-12-24T11:46:17.000Z"
+      },
+      {
+       "seq": 78,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:18.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 42,
+        "input_tokens": 21400,
+        "window_tokens": 21400,
+        "cached_tokens": 10700,
+        "llm_ms": 3600,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 20630,
+          "tokens": 90,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 21400,
+          "tokens": 90,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 79,
+       "kind": "user",
+       "content": "Step 39.",
+       "at": "2026-12-24T11:46:19.000Z"
+      },
+      {
+       "seq": 80,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:20.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 43,
+        "input_tokens": 23050,
+        "window_tokens": 23050,
+        "cached_tokens": 11525,
+        "llm_ms": 3900,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1000,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 22060,
+          "tokens": 100,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 23050,
+          "tokens": 100,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      },
+      {
+       "seq": 81,
+       "kind": "user",
+       "content": "Step 40.",
+       "at": "2026-12-24T11:46:21.000Z"
+      },
+      {
+       "seq": 82,
+       "kind": "assistant",
+       "content": "Done.",
+       "at": "2026-12-24T11:46:22.000Z",
+       "meta": {
+        "tokens": 200,
+        "ms": 4200,
+        "tok_per_s": 44,
+        "input_tokens": 24590,
+        "window_tokens": 24590,
+        "cached_tokens": 12295,
+        "llm_ms": 4200,
+        "first_ms": 600,
+        "gen_ms": 2400,
+        "tool_ms": 1500,
+        "requests": 2,
+        "per_request": [
+         {
+          "window_tokens": 23930,
+          "tokens": 110,
+          "first_ms": 400,
+          "gen_ms": 1600
+         },
+         {
+          "window_tokens": 24590,
+          "tokens": 110,
+          "first_ms": 400,
+          "gen_ms": 1600
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "GET /api/allowlist": {
+    "body": {
+     "prefixes": [
+      "git status",
+      "go vet"
+     ]
+    }
+   },
+   "GET /api/routines": {
+    "body": {
+     "routines": []
+    }
+   },
+   "GET /api/mcp": {
+    "body": {
+     "servers": []
+    }
+   },
+   "GET /api/tools": {
+    "body": {
+     "tools": [
+      {
+       "name": "read",
+       "tokens": 200,
+       "description": "What read does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "grep",
+       "tokens": 200,
+       "description": "What grep does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "web_search",
+       "tokens": 200,
+       "description": "What web_search does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "write",
+       "tokens": 200,
+       "description": "What write does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "edit",
+       "tokens": 200,
+       "description": "What edit does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "todo_write",
+       "tokens": 200,
+       "description": "What todo_write does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "ask_user_question",
+       "tokens": 200,
+       "description": "What ask_user_question does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "write_plan",
+       "tokens": 200,
+       "description": "What write_plan does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "exit_plan_mode",
+       "tokens": 200,
+       "description": "What exit_plan_mode does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "subagent",
+       "tokens": 200,
+       "description": "What subagent does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "send_message",
+       "tokens": 200,
+       "description": "What send_message does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "bash",
+       "tokens": 200,
+       "description": "What bash does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "processes",
+       "tokens": 200,
+       "description": "What processes does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      }
+     ],
+     "sent": {
+      "full": [
+       "read",
+       "grep",
+       "web_search",
+       "write",
+       "edit",
+       "todo_write",
+       "ask_user_question",
+       "write_plan",
+       "exit_plan_mode",
+       "subagent",
+       "send_message",
+       "bash",
+       "processes"
+      ],
+      "minimal": [
+       "read",
+       "write",
+       "edit",
+       "bash",
+       "processes"
+      ],
+      "readonly": [
+       "read",
+       "grep",
+       "web_search"
+      ]
+     },
+     "linked": [
+      [
+       "bash",
+       "processes"
+      ],
+      [
+       "write_plan",
+       "exit_plan_mode"
+      ]
+     ],
+     "prompts": {
+      "full": "You are a coding agent working in /Users/demo/Projects/quecto-harness on darwin.",
+      "minimal": "You are a coding agent working in /Users/demo/Projects/quecto-harness on darwin.",
+      "readonly": ""
+     }
+    }
+   },
+   "GET /api/sessions/sess_child": {
+    "body": {
+     "id": "sess_child",
+     "project": "/Users/demo/Projects/quecto-harness",
+     "title": "Review the hub",
+     "parent": "sess_a",
+     "entries": [
+      {
+       "seq": 1,
+       "kind": "user",
+       "content": "Review it.",
+       "at": "2026-12-24T11:45:01.000Z"
+      },
+      {
+       "seq": 2,
+       "kind": "assistant",
+       "content": "No faults.",
+       "at": "2026-12-24T11:45:02.000Z",
+       "meta": {
+        "tokens": 812,
+        "ms": 14200,
+        "tok_per_s": 57.2,
+        "input_tokens": 6100,
+        "window_tokens": 32768,
+        "cached_tokens": 4100
+       }
+      }
+     ]
+    }
+   },
+   "GET /api/sessions/sess_two": {
+    "body": {
+     "id": "sess_two",
+     "project": "/Users/demo/Projects/quecto-harness",
+     "title": "Write the test",
+     "parent": "sess_a",
+     "entries": [
+      {
+       "seq": 1,
+       "kind": "user",
+       "content": "Test it.",
+       "at": "2026-12-24T11:45:01.000Z"
+      }
+     ]
+    }
+   },
+   "GET /api/memory": {
+    "body": {
+     "notes": [
+      "Answer in as few words as the question needs."
+     ]
+    }
+   },
+   "GET /api/git": {
+    "body": {
+     "available": true,
+     "repo": true,
+     "status": {
+      "branch": "main",
+      "head": "00c2d98",
+      "upstream": "origin/main",
+      "ahead": 1,
+      "behind": 0,
+      "remotes": true,
+      "staged": [
+       {
+        "path": "internal/server/hub.go",
+        "state": "changed",
+        "added": 12,
+        "removed": 3,
+        "hunks": [
+         {
+          "old_start": 18,
+          "old_lines": 3,
+          "new_start": 18,
+          "new_lines": 4,
+          "section": "func (h *Hub) Subscribe",
+          "lines": [
+           {
+            "kind": "context",
+            "text": "func (h *Hub) Subscribe(session string) chan Event {"
+           },
+           {
+            "kind": "removed",
+            "text": "\th.subs[session] = ch"
+           },
+           {
+            "kind": "added",
+            "text": "\th.subs[session] = append(h.subs[session], ch)"
+           },
+           {
+            "kind": "context",
+            "text": "\treturn ch"
+           }
+          ]
+         }
+        ]
+       }
+      ],
+      "unstaged": [
+       {
+        "path": "internal/server/sse.go",
+        "state": "changed",
+        "added": 4,
+        "removed": 1,
+        "hunks": [
+         {
+          "old_start": 18,
+          "old_lines": 3,
+          "new_start": 18,
+          "new_lines": 4,
+          "section": "func (h *Hub) Subscribe",
+          "lines": [
+           {
+            "kind": "context",
+            "text": "func (h *Hub) Subscribe(session string) chan Event {"
+           },
+           {
+            "kind": "removed",
+            "text": "\th.subs[session] = ch"
+           },
+           {
+            "kind": "added",
+            "text": "\th.subs[session] = append(h.subs[session], ch)"
+           },
+           {
+            "kind": "context",
+            "text": "\treturn ch"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "path": "notes.txt",
+        "state": "untracked",
+        "added": 2,
+        "removed": 0,
+        "hunks": []
+       }
+      ]
+     }
+    }
+   },
+   "GET /api/sessions/sess_a/processes": {
+    "body": {
+     "processes": []
+    }
+   }
+  },
+  "events": {},
+  "feed": {
+   "states": {},
+   "running": {}
+  }
+ },
+ "actions": [
+  {
+   "click": "header.section:context"
+  }
+ ]
+}

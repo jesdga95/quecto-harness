@@ -1,0 +1,647 @@
+{
+ "name": "parity_sidebar_needs_you",
+ "prefs": {},
+ "seed": {
+  "routes": {
+   "GET /api/state": {
+    "body": {
+     "mode": "router",
+     "agents": [
+      {
+       "id": "agt_local",
+       "name": "Local llama.cpp",
+       "enabled": true,
+       "calls": [],
+       "url": "http://127.0.0.1:8080",
+       "key": "",
+       "protocol": "llamacpp",
+       "model": "Gemma4-12B",
+       "effort": "medium",
+       "preserve_reasoning": true,
+       "concurrency": 1,
+       "description": "",
+       "instructions": ""
+      },
+      {
+       "id": "agt_cloud",
+       "name": "Cloud reviewer",
+       "enabled": true,
+       "calls": [],
+       "url": "http://127.0.0.1:8080",
+       "key": "",
+       "protocol": "chat",
+       "model": "review-large",
+       "effort": "medium",
+       "preserve_reasoning": true,
+       "concurrency": 1,
+       "description": "Reads a diff and reports faults.",
+       "instructions": ""
+      }
+     ],
+     "config": {
+      "agent": "agt_local",
+      "permissions": "ask",
+      "toolset": "full",
+      "tools": [],
+      "compact_at": 0.8,
+      "max_tool_calls": 50,
+      "subagent_wait": false,
+      "shell": "/bin/sh",
+      "command_timeout_s": 120,
+      "background_after_s": 30,
+      "output_limit_bytes": 16384,
+      "listen": "127.0.0.1:7331"
+     },
+     "search": {
+      "provider": "exa",
+      "paused": false,
+      "max_hits": 10,
+      "max_chars": 4000,
+      "timeout_s": 20,
+      "providers": [
+       {
+        "name": "exa",
+        "url": "https://api.exa.ai",
+        "key": "exa-demo"
+       }
+      ],
+      "known": [
+       "exa"
+      ],
+      "ready": true
+     },
+     "projects": [
+      "/Users/demo/Projects/quecto-harness",
+      "/Users/demo/Projects/quecto-proxy"
+     ],
+     "models": [
+      {
+       "id": "Gemma4-12B",
+       "status": "loaded",
+       "modalities": [
+        "text",
+        "image"
+       ],
+       "ctx_hint": 32768,
+       "ctx_source": "meta"
+      },
+      {
+       "id": "Qwen3.6-35B",
+       "status": "unloaded",
+       "modalities": [
+        "text"
+       ],
+       "ctx_hint": 65536,
+       "ctx_source": "args"
+      }
+     ],
+     "protocols": [
+      {
+       "name": "llamacpp",
+       "label": "llama.cpp",
+       "hint": "A llama.cpp server, one model or a router.",
+       "sampling": [
+        "temperature",
+        "top_p",
+        "top_k",
+        "repeat_penalty",
+        "seed"
+       ],
+       "default": true
+      },
+      {
+       "name": "chat",
+       "label": "Chat",
+       "hint": "Any OpenAI-compatible chat completions endpoint.",
+       "sampling": [
+        "temperature",
+        "top_p",
+        "seed"
+       ]
+      }
+     ]
+    }
+   },
+   "GET /api/sessions?project=/Users/demo/Projects/quecto-harness": {
+    "body": {
+     "sessions": [
+      {
+       "id": "sess_a",
+       "project": "/Users/demo/Projects/quecto-harness",
+       "model": "Gemma4-12B",
+       "title": "Fan events out to every tab",
+       "updated": "2026-12-24T11:55:00.000Z"
+      },
+      {
+       "id": "sess_b",
+       "project": "/Users/demo/Projects/quecto-harness",
+       "model": "Gemma4-12B",
+       "title": "Rework the composer menus",
+       "updated": "2026-12-24T11:00:00.000Z"
+      },
+      {
+       "id": "sess_c",
+       "project": "/Users/demo/Projects/quecto-harness",
+       "model": "Gemma4-12B",
+       "title": "Router autoload fix",
+       "updated": "2026-12-23T12:00:00.000Z"
+      }
+     ]
+    }
+   },
+   "GET /api/sessions?project=/Users/demo/Projects/quecto-proxy": {
+    "body": {
+     "sessions": []
+    }
+   },
+   "GET /api/sessions/sess_a": {
+    "body": {
+     "id": "sess_a",
+     "project": "/Users/demo/Projects/quecto-harness",
+     "model": "Gemma4-12B",
+     "title": "Fan events out to every tab",
+     "n_ctx": 32768,
+     "fill": 7400,
+     "state": "idle",
+     "mode": "execute",
+     "toolset": "full",
+     "last_seq": 7,
+     "breakdown": {
+      "system": 154,
+      "rules": 287,
+      "tools": 1026,
+      "messages": 5933
+     },
+     "compactable": true,
+     "entries": [
+      {
+       "seq": 1,
+       "kind": "user",
+       "content": "Two tabs on one session each see only half the events. Can you find out why and fix it in the hub, without dropping a slow subscriber silently?",
+       "at": "2026-12-24T11:45:01.000Z"
+      },
+      {
+       "seq": 2,
+       "kind": "assistant",
+       "content": "",
+       "reasoning": "The hub stores one channel per session, so a second subscriber replaces it.",
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "index": 0,
+         "function": {
+          "name": "grep",
+          "arguments": "{\"text\":\"Subscribe\",\"path\":\"internal/server\"}"
+         }
+        }
+       ],
+       "at": "2026-12-24T11:45:02.000Z"
+      },
+      {
+       "seq": 3,
+       "kind": "tool",
+       "tool_call_id": "call_1",
+       "tool_name": "grep",
+       "content": "internal/server/hub.go:21:func (h *Hub) Subscribe(session string) chan Event {",
+       "exit_code": null,
+       "at": "2026-12-24T11:45:03.000Z"
+      },
+      {
+       "seq": 4,
+       "kind": "assistant",
+       "content": "",
+       "tool_calls": [
+        {
+         "id": "call_2",
+         "index": 0,
+         "function": {
+          "name": "bash",
+          "arguments": "{\"command\":\"go test -race ./internal/server\"}"
+         }
+        }
+       ],
+       "at": "2026-12-24T11:45:04.000Z"
+      },
+      {
+       "seq": 5,
+       "kind": "tool",
+       "tool_call_id": "call_2",
+       "tool_name": "bash",
+       "content": "ok  \tquecto-harness/internal/server\t1.204s",
+       "exit_code": 0,
+       "at": "2026-12-24T11:45:05.000Z"
+      },
+      {
+       "seq": 6,
+       "kind": "assistant",
+       "content": "The hub keeps one channel per session, so the second tab replaces the first.\nKeep a set in `map[string][]chan Event` and fan out on publish:\n\n```go\n// Publish sends ev to every tab watching a session.\nfunc (h *Hub) Publish(session string, ev Event) {\n\tfor _, ch := range h.subs[session] {\n\t\tch <- ev\n\t}\n}\n```\n\nA **slow** subscriber is dropped, see [the pipelines post](https://go.dev/blog/pipelines).",
+       "at": "2026-12-24T11:45:06.000Z",
+       "meta": {
+        "tokens": 812,
+        "ms": 14200,
+        "tok_per_s": 57.2,
+        "input_tokens": 6100,
+        "window_tokens": 32768,
+        "cached_tokens": 4100
+       }
+      }
+     ]
+    }
+   },
+   "GET /api/allowlist": {
+    "body": {
+     "prefixes": [
+      "git status",
+      "go vet"
+     ]
+    }
+   },
+   "GET /api/routines": {
+    "body": {
+     "routines": []
+    }
+   },
+   "GET /api/mcp": {
+    "body": {
+     "servers": []
+    }
+   },
+   "GET /api/tools": {
+    "body": {
+     "tools": [
+      {
+       "name": "read",
+       "tokens": 200,
+       "description": "What read does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "grep",
+       "tokens": 200,
+       "description": "What grep does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "web_search",
+       "tokens": 200,
+       "description": "What web_search does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "write",
+       "tokens": 200,
+       "description": "What write does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "edit",
+       "tokens": 200,
+       "description": "What edit does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "todo_write",
+       "tokens": 200,
+       "description": "What todo_write does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "ask_user_question",
+       "tokens": 200,
+       "description": "What ask_user_question does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "write_plan",
+       "tokens": 200,
+       "description": "What write_plan does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "exit_plan_mode",
+       "tokens": 200,
+       "description": "What exit_plan_mode does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "subagent",
+       "tokens": 200,
+       "description": "What subagent does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "send_message",
+       "tokens": 200,
+       "description": "What send_message does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "bash",
+       "tokens": 200,
+       "description": "What bash does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      },
+      {
+       "name": "processes",
+       "tokens": 200,
+       "description": "What processes does, in one line.",
+       "params": [
+        {
+         "name": "path",
+         "type": "string",
+         "description": "Path relative to the project root.",
+         "required": true
+        }
+       ]
+      }
+     ],
+     "sent": {
+      "full": [
+       "read",
+       "grep",
+       "web_search",
+       "write",
+       "edit",
+       "todo_write",
+       "ask_user_question",
+       "write_plan",
+       "exit_plan_mode",
+       "subagent",
+       "send_message",
+       "bash",
+       "processes"
+      ],
+      "minimal": [
+       "read",
+       "write",
+       "edit",
+       "bash",
+       "processes"
+      ],
+      "readonly": [
+       "read",
+       "grep",
+       "web_search"
+      ]
+     },
+     "linked": [
+      [
+       "bash",
+       "processes"
+      ],
+      [
+       "write_plan",
+       "exit_plan_mode"
+      ]
+     ],
+     "prompts": {
+      "full": "You are a coding agent working in /Users/demo/Projects/quecto-harness on darwin.",
+      "minimal": "You are a coding agent working in /Users/demo/Projects/quecto-harness on darwin.",
+      "readonly": ""
+     }
+    }
+   },
+   "GET /api/sessions/sess_child": {
+    "body": {
+     "id": "sess_child",
+     "project": "/Users/demo/Projects/quecto-harness",
+     "title": "Review the hub",
+     "parent": "sess_a",
+     "entries": [
+      {
+       "seq": 1,
+       "kind": "user",
+       "content": "Review it.",
+       "at": "2026-12-24T11:45:01.000Z"
+      },
+      {
+       "seq": 2,
+       "kind": "assistant",
+       "content": "No faults.",
+       "at": "2026-12-24T11:45:02.000Z",
+       "meta": {
+        "tokens": 812,
+        "ms": 14200,
+        "tok_per_s": 57.2,
+        "input_tokens": 6100,
+        "window_tokens": 32768,
+        "cached_tokens": 4100
+       }
+      }
+     ]
+    }
+   },
+   "GET /api/sessions/sess_two": {
+    "body": {
+     "id": "sess_two",
+     "project": "/Users/demo/Projects/quecto-harness",
+     "title": "Write the test",
+     "parent": "sess_a",
+     "entries": [
+      {
+       "seq": 1,
+       "kind": "user",
+       "content": "Test it.",
+       "at": "2026-12-24T11:45:01.000Z"
+      }
+     ]
+    }
+   },
+   "GET /api/memory": {
+    "body": {
+     "notes": [
+      "Answer in as few words as the question needs."
+     ]
+    }
+   },
+   "GET /api/git": {
+    "body": {
+     "available": true,
+     "repo": true,
+     "status": {
+      "branch": "main",
+      "head": "00c2d98",
+      "upstream": "origin/main",
+      "ahead": 1,
+      "behind": 0,
+      "remotes": true,
+      "staged": [
+       {
+        "path": "internal/server/hub.go",
+        "state": "changed",
+        "added": 12,
+        "removed": 3,
+        "hunks": [
+         {
+          "old_start": 18,
+          "old_lines": 3,
+          "new_start": 18,
+          "new_lines": 4,
+          "section": "func (h *Hub) Subscribe",
+          "lines": [
+           {
+            "kind": "context",
+            "text": "func (h *Hub) Subscribe(session string) chan Event {"
+           },
+           {
+            "kind": "removed",
+            "text": "\th.subs[session] = ch"
+           },
+           {
+            "kind": "added",
+            "text": "\th.subs[session] = append(h.subs[session], ch)"
+           },
+           {
+            "kind": "context",
+            "text": "\treturn ch"
+           }
+          ]
+         }
+        ]
+       }
+      ],
+      "unstaged": [
+       {
+        "path": "internal/server/sse.go",
+        "state": "changed",
+        "added": 4,
+        "removed": 1,
+        "hunks": [
+         {
+          "old_start": 18,
+          "old_lines": 3,
+          "new_start": 18,
+          "new_lines": 4,
+          "section": "func (h *Hub) Subscribe",
+          "lines": [
+           {
+            "kind": "context",
+            "text": "func (h *Hub) Subscribe(session string) chan Event {"
+           },
+           {
+            "kind": "removed",
+            "text": "\th.subs[session] = ch"
+           },
+           {
+            "kind": "added",
+            "text": "\th.subs[session] = append(h.subs[session], ch)"
+           },
+           {
+            "kind": "context",
+            "text": "\treturn ch"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "path": "notes.txt",
+        "state": "untracked",
+        "added": 2,
+        "removed": 0,
+        "hunks": []
+       }
+      ]
+     }
+    }
+   },
+   "GET /api/sessions/sess_a/processes": {
+    "body": {
+     "processes": []
+    }
+   }
+  },
+  "events": {},
+  "feed": {
+   "states": {
+    "sess_b": "deciding"
+   },
+   "running": {}
+  }
+ },
+ "actions": []
+}

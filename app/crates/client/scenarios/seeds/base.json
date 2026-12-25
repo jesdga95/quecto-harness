@@ -1,0 +1,1766 @@
+{
+ "routes": {
+  "GET /api/state": {
+   "body": {
+    "mode": "router",
+    "build": "mock",
+    "agents": [
+     {
+      "id": "agt_local",
+      "name": "Local llama.cpp",
+      "enabled": true,
+      "calls": [
+       "agt_studio"
+      ],
+      "url": "http://192.0.2.10:8080",
+      "key": "",
+      "protocol": "llamacpp",
+      "model": "Gemma4-12B",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "temperature": null,
+      "top_p": null,
+      "top_k": null,
+      "repeat_penalty": null,
+      "max_tokens": null,
+      "max_context": null,
+      "seed": null,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+     },
+     {
+      "id": "agt_studio",
+      "name": "Studio box",
+      "enabled": true,
+      "calls": [],
+      "url": "http://10.0.0.14:1234",
+      "key": "sk-studio",
+      "protocol": "responses",
+      "model": "Qwen3.8-27B Q5",
+      "effort": "high",
+      "preserve_reasoning": false,
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "top_k": 40,
+      "repeat_penalty": 1.1,
+      "max_tokens": 8192,
+      "max_context": 200000,
+      "seed": null,
+      "concurrency": 4,
+      "description": "Reviews Go and writes none of it.",
+      "instructions": "Answer in British English."
+     },
+     {
+      "id": "agt_cloud",
+      "name": "Cloud endpoint",
+      "enabled": true,
+      "calls": [],
+      "url": "https://api.example.com/v1",
+      "key": "",
+      "protocol": "chat",
+      "model": "gpt-oss-120b",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "temperature": null,
+      "top_p": null,
+      "top_k": null,
+      "repeat_penalty": null,
+      "max_tokens": null,
+      "max_context": null,
+      "seed": null,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+     }
+    ],
+    "agent": "agt_local",
+    "autoload": false,
+    "detect_error": "",
+    "detect_kind": "",
+    "config": {
+     "listen": "127.0.0.1:7331",
+     "agent": "agt_local",
+     "permissions": "ask",
+     "toolset": "full",
+     "tools": [],
+     "compact_at": 0.8,
+     "max_tool_calls": 50,
+     "subagent_wait": false,
+     "shell": "/bin/sh",
+     "command_timeout_s": 120,
+     "background_after_s": 30,
+     "output_limit_bytes": 16384
+    },
+    "config_notes": [],
+    "search": {
+     "provider": "",
+     "paused": false,
+     "max_hits": 10,
+     "max_chars": 4000,
+     "timeout_s": 20,
+     "providers": [
+      {
+       "name": "exa",
+       "url": "https://api.exa.ai",
+       "key": ""
+      }
+     ],
+     "known": [
+      "exa"
+     ],
+     "ready": false
+    },
+    "projects": [
+     "/Users/sam/Projects/Personal/quecto-harness",
+     "/Users/sam/Projects/Personal/quecto-proxy"
+    ],
+    "models": [
+     {
+      "id": "Gemma4-12B",
+      "status": "loaded",
+      "modalities": [
+       "text",
+       "image"
+      ],
+      "ctx_hint": 131072,
+      "ctx_source": "props"
+     },
+     {
+      "id": "Muse Glimmer 30B Q5",
+      "status": "unloaded",
+      "modalities": [
+       "text"
+      ],
+      "ctx_hint": 131072,
+      "ctx_source": "hint"
+     },
+     {
+      "id": "Qwen3.6-35B-A3B Q5",
+      "status": "unloaded",
+      "modalities": [
+       "text",
+       "image"
+      ],
+      "ctx_hint": 131072,
+      "ctx_source": "hint"
+     },
+     {
+      "id": "Qwen3.8-27B Q5",
+      "status": "unloaded",
+      "modalities": [
+       "text",
+       "image"
+      ],
+      "ctx_hint": 131072,
+      "ctx_source": "hint"
+     },
+     {
+      "id": "Qwen3.8-27B Q8",
+      "status": "unloaded",
+      "modalities": [
+       "text",
+       "image"
+      ],
+      "ctx_hint": 131072,
+      "ctx_source": "hint"
+     },
+     {
+      "id": "Qwen3.8-Flash-Next IQ4",
+      "status": "unloaded",
+      "modalities": [
+       "text"
+      ],
+      "ctx_hint": 65536,
+      "ctx_source": "hint"
+     }
+    ],
+    "models_error": "",
+    "models_kind": "",
+    "protocols": [
+     {
+      "name": "llamacpp",
+      "label": "llama.cpp",
+      "hint": "A llama.cpp server, one model or a router.",
+      "sampling": [
+       "temperature",
+       "top_p",
+       "top_k",
+       "repeat_penalty",
+       "seed"
+      ],
+      "default": true
+     },
+     {
+      "name": "basalt",
+      "label": "Basalt",
+      "hint": "A Basalt local inference server.",
+      "sampling": [
+       "temperature",
+       "top_p",
+       "top_k",
+       "repeat_penalty",
+       "seed"
+      ],
+      "default": false
+     },
+     {
+      "name": "chat",
+      "label": "Chat",
+      "hint": "Any OpenAI-compatible chat completions endpoint.",
+      "sampling": [
+       "temperature",
+       "top_p",
+       "seed"
+      ],
+      "default": false
+     },
+     {
+      "name": "responses",
+      "label": "Responses",
+      "hint": "The OpenAI Responses API.",
+      "sampling": [
+       "temperature",
+       "top_p"
+      ],
+      "default": false
+     },
+     {
+      "name": "anthropic",
+      "label": "Anthropic",
+      "hint": "The Anthropic Messages API.",
+      "sampling": [],
+      "default": false
+     }
+    ],
+    "os": "darwin",
+    "version": "mock"
+   }
+  },
+  "GET /api/models": {
+   "body": {
+    "models": [
+     {
+      "id": "Gemma4-12B",
+      "status": "loaded",
+      "modalities": [
+       "text",
+       "image"
+      ],
+      "ctx_hint": 131072,
+      "ctx_source": "props"
+     },
+     {
+      "id": "Muse Glimmer 30B Q5",
+      "status": "unloaded",
+      "modalities": [
+       "text"
+      ],
+      "ctx_hint": 131072,
+      "ctx_source": "hint"
+     },
+     {
+      "id": "Qwen3.6-35B-A3B Q5",
+      "status": "unloaded",
+      "modalities": [
+       "text",
+       "image"
+      ],
+      "ctx_hint": 131072,
+      "ctx_source": "hint"
+     },
+     {
+      "id": "Qwen3.8-27B Q5",
+      "status": "unloaded",
+      "modalities": [
+       "text",
+       "image"
+      ],
+      "ctx_hint": 131072,
+      "ctx_source": "hint"
+     },
+     {
+      "id": "Qwen3.8-27B Q8",
+      "status": "unloaded",
+      "modalities": [
+       "text",
+       "image"
+      ],
+      "ctx_hint": 131072,
+      "ctx_source": "hint"
+     },
+     {
+      "id": "Qwen3.8-Flash-Next IQ4",
+      "status": "unloaded",
+      "modalities": [
+       "text"
+      ],
+      "ctx_hint": 65536,
+      "ctx_source": "hint"
+     }
+    ]
+   }
+  },
+  "GET /api/agents": {
+   "body": {
+    "agents": [
+     {
+      "id": "agt_local",
+      "name": "Local llama.cpp",
+      "enabled": true,
+      "calls": [
+       "agt_studio"
+      ],
+      "url": "http://192.0.2.10:8080",
+      "key": "",
+      "protocol": "llamacpp",
+      "model": "Gemma4-12B",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "temperature": null,
+      "top_p": null,
+      "top_k": null,
+      "repeat_penalty": null,
+      "max_tokens": null,
+      "max_context": null,
+      "seed": null,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+     },
+     {
+      "id": "agt_studio",
+      "name": "Studio box",
+      "enabled": true,
+      "calls": [],
+      "url": "http://10.0.0.14:1234",
+      "key": "sk-studio",
+      "protocol": "responses",
+      "model": "Qwen3.8-27B Q5",
+      "effort": "high",
+      "preserve_reasoning": false,
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "top_k": 40,
+      "repeat_penalty": 1.1,
+      "max_tokens": 8192,
+      "max_context": 200000,
+      "seed": null,
+      "concurrency": 4,
+      "description": "Reviews Go and writes none of it.",
+      "instructions": "Answer in British English."
+     },
+     {
+      "id": "agt_cloud",
+      "name": "Cloud endpoint",
+      "enabled": true,
+      "calls": [],
+      "url": "https://api.example.com/v1",
+      "key": "",
+      "protocol": "chat",
+      "model": "gpt-oss-120b",
+      "effort": "medium",
+      "preserve_reasoning": true,
+      "temperature": null,
+      "top_p": null,
+      "top_k": null,
+      "repeat_penalty": null,
+      "max_tokens": null,
+      "max_context": null,
+      "seed": null,
+      "concurrency": 1,
+      "description": "",
+      "instructions": ""
+     }
+    ],
+    "agent": "agt_local"
+   }
+  },
+  "GET /api/tools": {
+   "body": {
+    "tools": [
+     {
+      "name": "read",
+      "tokens": 200,
+      "description": "Read a text file in the project; returns numbered lines.",
+      "params": [
+       {
+        "name": "path",
+        "type": "string",
+        "description": "Path relative to the project root.",
+        "required": true
+       },
+       {
+        "name": "offset",
+        "type": "integer",
+        "description": "First line to return, 1-based.",
+        "required": false,
+        "minimum": 1
+       },
+       {
+        "name": "limit",
+        "type": "integer",
+        "description": "Number of lines to return. Default 400.",
+        "required": false,
+        "minimum": 1
+       }
+      ]
+     },
+     {
+      "name": "grep",
+      "tokens": 200,
+      "description": "Find files by name and lines by content.",
+      "params": [
+       {
+        "name": "text",
+        "type": "string",
+        "description": "Text to look for inside files.",
+        "required": false
+       },
+       {
+        "name": "name",
+        "type": "string",
+        "description": "File name pattern, such as *.go.",
+        "required": false
+       },
+       {
+        "name": "path",
+        "type": "string",
+        "description": "Folder or file to search.",
+        "required": false
+       },
+       {
+        "name": "regex",
+        "type": "boolean",
+        "description": "Treat text as a regular expression.",
+        "required": false
+       }
+      ]
+     },
+     {
+      "name": "web_search",
+      "tokens": 200,
+      "description": "Search the web; each result carries the part of its page that answers the query.",
+      "params": [
+       {
+        "name": "query",
+        "type": "string",
+        "description": "What to search for.",
+        "required": true
+       },
+       {
+        "name": "results",
+        "type": "integer",
+        "description": "How many results to return.",
+        "required": false,
+        "minimum": 1
+       }
+      ]
+     },
+     {
+      "name": "write",
+      "tokens": 200,
+      "description": "Write content to a file, creating or replacing it.",
+      "params": [
+       {
+        "name": "path",
+        "type": "string",
+        "description": "Path relative to the project root.",
+        "required": true
+       },
+       {
+        "name": "content",
+        "type": "string",
+        "description": "The full file contents.",
+        "required": true
+       }
+      ]
+     },
+     {
+      "name": "edit",
+      "tokens": 200,
+      "description": "Replace one exact run of text in a file.",
+      "params": [
+       {
+        "name": "path",
+        "type": "string",
+        "description": "Path relative to the project root.",
+        "required": true
+       },
+       {
+        "name": "old_string",
+        "type": "string",
+        "description": "The exact text to replace.",
+        "required": true
+       },
+       {
+        "name": "new_string",
+        "type": "string",
+        "description": "What to put in its place.",
+        "required": true
+       }
+      ]
+     },
+     {
+      "name": "todo_write",
+      "tokens": 200,
+      "description": "Keep a short plan for the work in hand.",
+      "params": [
+       {
+        "name": "todos",
+        "type": "array",
+        "description": "The whole plan, in order.",
+        "required": true
+       }
+      ]
+     },
+     {
+      "name": "ask_user_question",
+      "tokens": 200,
+      "description": "Ask the user one or more questions and wait for the answers.",
+      "params": [
+       {
+        "name": "questions",
+        "type": "array",
+        "description": "One question, or several together.",
+        "required": true
+       }
+      ]
+     },
+     {
+      "name": "write_plan",
+      "tokens": 200,
+      "description": "Write sections of a plan draft.",
+      "params": [
+       {
+        "name": "title",
+        "type": "string",
+        "description": "The change, in a few words.",
+        "required": false
+       },
+       {
+        "name": "steps",
+        "type": "array",
+        "description": "The work in order.",
+        "required": false
+       }
+      ]
+     },
+     {
+      "name": "exit_plan_mode",
+      "tokens": 200,
+      "description": "Put the plan draft to the user for approval.",
+      "params": []
+     },
+     {
+      "name": "subagent",
+      "tokens": 200,
+      "description": "Delegate a task to an agent and wait for its result.",
+      "params": [
+       {
+        "name": "agent",
+        "type": "string",
+        "description": "The name of the agent to run.",
+        "required": true
+       },
+       {
+        "name": "title",
+        "type": "string",
+        "description": "The task in a few words.",
+        "required": true
+       },
+       {
+        "name": "task",
+        "type": "string",
+        "description": "The whole brief.",
+        "required": true
+       }
+      ]
+     },
+     {
+      "name": "send_message",
+      "tokens": 200,
+      "description": "Send one message to the agent at the other end of a call.",
+      "params": [
+       {
+        "name": "to",
+        "type": "string",
+        "description": "The handle, or parent.",
+        "required": true
+       },
+       {
+        "name": "text",
+        "type": "string",
+        "description": "The message.",
+        "required": true
+       }
+      ]
+     },
+     {
+      "name": "bash",
+      "tokens": 200,
+      "description": "Run a shell command in the project root.",
+      "params": [
+       {
+        "name": "command",
+        "type": "string",
+        "description": "The command line to run.",
+        "required": true
+       },
+       {
+        "name": "timeout_s",
+        "type": "integer",
+        "description": "Seconds before the command is killed.",
+        "required": false,
+        "minimum": 1
+       },
+       {
+        "name": "background",
+        "type": "boolean",
+        "description": "Run it in the background and return at once.",
+        "required": false
+       }
+      ]
+     },
+     {
+      "name": "processes",
+      "tokens": 200,
+      "description": "List the commands running in the background for this session.",
+      "params": []
+     }
+    ],
+    "sent": {
+     "full": [
+      "read",
+      "grep",
+      "web_search",
+      "write",
+      "edit",
+      "todo_write",
+      "ask_user_question",
+      "write_plan",
+      "exit_plan_mode",
+      "subagent",
+      "send_message",
+      "bash",
+      "processes"
+     ],
+     "minimal": [
+      "read",
+      "write",
+      "edit",
+      "bash",
+      "processes"
+     ],
+     "readonly": [
+      "read",
+      "read_image",
+      "grep",
+      "web_search",
+      "ask_user_question"
+     ]
+    },
+    "linked": [
+     [
+      "bash",
+      "processes"
+     ],
+     [
+      "write_plan",
+      "exit_plan_mode"
+     ],
+     [
+      "subagent",
+      "send_message"
+     ]
+    ],
+    "prompts": {
+     "readonly": "",
+     "full": "You are a coding agent working in /Users/sam/Projects/Personal/quecto-harness on darwin.\nTools: read, grep, web_search, write, edit, remember, schedule, todo_write, ask_user_question, write_plan, exit_plan_mode, subagent, send_message, bash, processes.\n\nUse the grep tool, not a shell command, to locate files and lines.\nUse the read tool, not cat, head or sed, to read a file.\nCheck the exit code of every bash result, and look into a failure before moving on.",
+     "minimal": "You are a coding agent working in /Users/sam/Projects/Personal/quecto-harness on darwin.\nTools: read, write, edit, bash, processes. The rules or this history may name a tool that is not in that list: it is not yours, so do not reach for it.\n\nUse the read tool, not cat, head or sed, to read a file.\nCheck the exit code of every bash result, and look into a failure before moving on."
+    }
+   }
+  },
+  "GET /api/memory": {
+   "body": {
+    "notes": [
+     "Prefers short replies without preamble.",
+     "Never commit without being asked."
+    ]
+   }
+  },
+  "GET /api/routines": {
+   "body": {
+    "routines": [
+     {
+      "id": "r1",
+      "name": "Dependency check",
+      "project": "/Users/sam/Projects/Personal/quecto-harness",
+      "prompt": "List outdated Go and npm dependencies. Change nothing.",
+      "repeat": "weekly",
+      "time": "09:00",
+      "day": 1,
+      "date": "",
+      "mode": "ask",
+      "enabled": true,
+      "catch_up": true,
+      "next": "2026-12-07T09:00:00",
+      "runs": [
+       {
+        "at": "2026-11-30T09:00:00",
+        "session": "s1",
+        "state": "waiting"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "GET /api/mcp": {
+   "body": {
+    "servers": [
+     {
+      "name": "blender",
+      "enabled": true,
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+       "--from",
+       "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp",
+       "blender-mcp"
+      ],
+      "env": {},
+      "cwd": "",
+      "url": "",
+      "headers": {},
+      "timeout_s": 300,
+      "read_only": false,
+      "allow": [
+       "get_objects_summary"
+      ],
+      "disabled_tools": [
+       "search_api_docs"
+      ],
+      "descriptions": {
+       "execute_blender_code": "Run Python with full bpy access in the live Blender session.",
+       "get_objects_summary": "The collection hierarchy and its objects.",
+       "get_screenshot_of_window_as_image": "A screenshot of the Blender window.",
+       "search_api_docs": "Full-text search over the bundled API reference."
+      },
+      "problem": "",
+      "state": "running",
+      "error": "",
+      "tools": [
+       "execute_blender_code",
+       "get_objects_summary",
+       "get_screenshot_of_window_as_image",
+       "search_api_docs"
+      ],
+      "running": 1
+     },
+     {
+      "name": "figma",
+      "enabled": true,
+      "transport": "http",
+      "command": "",
+      "args": [],
+      "env": {},
+      "cwd": "",
+      "url": "http://127.0.0.1:3845/mcp",
+      "headers": {},
+      "timeout_s": 0,
+      "read_only": true,
+      "allow": [],
+      "disabled_tools": [],
+      "descriptions": {},
+      "problem": "",
+      "state": "failed",
+      "error": "The last start failed: reach http://127.0.0.1:3845/mcp: connection refused",
+      "tools": [],
+      "running": 0
+     }
+    ]
+   }
+  },
+  "GET /api/sessions?project=/Users/sam/Projects/Personal/quecto-harness": {
+   "body": {
+    "sessions": [
+     {
+      "id": "s-1",
+      "project": "/Users/sam/Projects/Personal/quecto-harness",
+      "model": "Gemma4-12B",
+      "title": "Wire the SSE hub",
+      "updated": "2026-12-24T11:00:00.000Z",
+      "parent": ""
+     },
+     {
+      "id": "s-2",
+      "project": "/Users/sam/Projects/Personal/quecto-harness",
+      "model": "Gemma4-12B",
+      "title": "New session",
+      "updated": "2026-12-24T11:50:00.000Z",
+      "parent": ""
+     }
+    ]
+   }
+  },
+  "GET /api/allowlist?project=/Users/sam/Projects/Personal/quecto-harness": {
+   "body": {
+    "prefixes": [
+     "git status",
+     "go vet"
+    ]
+   }
+  },
+  "GET /api/sessions?project=/Users/sam/Projects/Personal/quecto-proxy": {
+   "body": {
+    "sessions": [
+     {
+      "id": "s-3",
+      "project": "/Users/sam/Projects/Personal/quecto-proxy",
+      "model": "Qwen3.8-27B Q5",
+      "title": "Dashboard palette",
+      "updated": "2026-12-23T12:00:00.000Z",
+      "parent": ""
+     }
+    ]
+   }
+  },
+  "GET /api/allowlist?project=/Users/sam/Projects/Personal/quecto-proxy": {
+   "body": {
+    "prefixes": []
+   }
+  },
+  "GET /api/sessions/s-1": {
+   "body": {
+    "id": "s-1",
+    "project": "/Users/sam/Projects/Personal/quecto-harness",
+    "model": "Gemma4-12B",
+    "title": "Wire the SSE hub",
+    "updated": "2026-12-24T11:00:00.000Z",
+    "mode": "execute",
+    "toolset": "full",
+    "tools": [],
+    "children": [
+     {
+      "id": "s-5",
+      "title": "Check handlers for a missing context",
+      "agent": "Cloud reasoner",
+      "fill": 16400,
+      "state": "executing"
+     },
+     {
+      "id": "s-4",
+      "title": "Audit hub.go for races",
+      "agent": "Studio box",
+      "fill": 22100,
+      "state": "idle"
+     }
+    ],
+    "steers": [],
+    "state": "idle",
+    "n_ctx": 131072,
+    "breakdown": {
+     "system": 154,
+     "rules": 287,
+     "tools": 1026,
+     "messages": 40533
+    },
+    "compactions": 0,
+    "compactable": true,
+    "pending": [],
+    "entries": [
+     {
+      "seq": 1,
+      "kind": "user",
+      "role": "user",
+      "content": "The SSE hub drops events when two tabs are open. Find out why.",
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 2,
+      "kind": "assistant",
+      "role": "assistant",
+      "reasoning": "Two tabs means two subscribers on one channel. If the hub writes to a single channel only one reader wins, so the second tab misses events. Check how the hub registers clients.",
+      "tool_calls": [
+       {
+        "id": "t-15",
+        "type": "function",
+        "function": {
+         "name": "web_search",
+         "arguments": "{\"query\":\"server sent events fan out one channel per client go\"}"
+        }
+       }
+      ],
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 3,
+      "kind": "tool",
+      "role": "tool",
+      "content": "3 results for \"server sent events fan out one channel per client go\".\n\n1. Using Server-Sent Events\nhttps://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events\npublished 2025-04-11T00:00:00.000Z\n\nA server-sent event is when a web page automatically gets updates from a server. Unlike WebSockets, server-sent events are unidirectional: data messages are delivered in one direction, from the server to the client.\n...\nEach connection is its own request, so a server holding several of them holds several writers. Nothing in the protocol joins two connections, and a server that keeps one queue for all of them delivers each message once.\n\n2. http package - net/http - Go Packages\nhttps://pkg.go.dev/net/http\n\nThe Flusher interface is implemented by ResponseWriters that allow an HTTP handler to flush buffered data to the client. The default ResponseWriter implementation supports Flusher, but ResponseWriter wrappers may not.\n\n3. Go by Example: Channel Synchronization\nhttps://gobyexample.com/channel-synchronization\npublished 2019-08-02T00:00:00.000Z\n\nWe can use channels to synchronize execution across goroutines. A receive on an unbuffered channel blocks until a send is ready, which is what makes a single reader the only reader.\n\n1 further result had no address and was dropped.",
+      "tool_call_id": "t-15",
+      "tool_name": "web_search",
+      "meta": {
+       "provider": "exa",
+       "query": "server sent events fan out one channel per client go",
+       "mode": "excerpts",
+       "chars": 4000,
+       "dropped": 1,
+       "hits": [
+        {
+         "title": "Using Server-Sent Events",
+         "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+         "published": "2025-04-11T00:00:00.000Z"
+        },
+        {
+         "title": "http package - net/http - Go Packages",
+         "url": "https://pkg.go.dev/net/http",
+         "published": ""
+        },
+        {
+         "title": "Go by Example: Channel Synchronization",
+         "url": "https://gobyexample.com/channel-synchronization",
+         "published": "2019-08-02T00:00:00.000Z"
+        }
+       ]
+      },
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 4,
+      "kind": "assistant",
+      "role": "assistant",
+      "content": "The hub keeps one channel per session, not one per client. Reading it.\n\n",
+      "tool_calls": [
+       {
+        "id": "t-14",
+        "type": "function",
+        "function": {
+         "name": "read",
+         "arguments": "{\"path\":\"internal/server/sse.go\",\"limit\":60}"
+        }
+       },
+       {
+        "id": "t-16",
+        "type": "function",
+        "function": {
+         "name": "bash",
+         "arguments": "{\"command\":\"go test -race ./...\",\"background\":true}"
+        }
+       }
+      ],
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 5,
+      "kind": "tool",
+      "role": "tool",
+      "content": "  1  package server\n  2\n  3  type hub struct {\n  4      mu       sync.Mutex\n  5      channels map[string]chan Event\n  6  }\n  7\n  8  func (h *hub) subscribe(session string) chan Event {\n  9      h.mu.Lock()\n 10      defer h.mu.Unlock()\n 11      ch, ok := h.channels[session]\n 12      if !ok {\n 13          ch = make(chan Event, 64)\n 14          h.channels[session] = ch\n 15      }\n 16      return ch\n...",
+      "tool_call_id": "t-14",
+      "tool_name": "read",
+      "exit_code": 0,
+      "truncated": true,
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 6,
+      "kind": "tool",
+      "role": "tool",
+      "content": "Running in the background as p-1 (pid 4137). The tail is in the Processes panel.",
+      "tool_call_id": "t-16",
+      "tool_name": "bash",
+      "meta": {
+       "command": "go test -race ./...",
+       "process": "p-1",
+       "background": true,
+       "spill": "/Users/sam/.quecto-harness/spill/bash-p-1.txt"
+      },
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 7,
+      "kind": "assistant",
+      "role": "assistant",
+      "content": "Confirmed. `subscribe` hands both tabs the same channel, so each event goes to whichever tab reads first.\n\n## Fix\n- keep a set of subscribers per session\n- fan out on publish and drop a slow reader instead of blocking\n- close the channel when the last tab goes away",
+      "tool_calls": [
+       {
+        "id": "t-14_edit",
+        "type": "function",
+        "function": {
+         "name": "edit",
+         "arguments": "{\"path\":\"internal/server/hub.go\",\"old_string\":\"\\tch := h.subs[session]\\n\\th.mu.RUnlock()\\n\\tch <- ev\",\"new_string\":\"\\tsubs := append([]chan agent.Event(nil), h.subs[session]...)\"}"
+        }
+       },
+       {
+        "id": "t-14_ask",
+        "type": "function",
+        "function": {
+         "name": "ask_user_question",
+         "arguments": "{\"questions\":[{\"question\":\"Which tab should keep the channel when the last one closes?\",\"options\":[{\"label\":\"Close it\",\"description\":\"The next tab opens a fresh one\"},{\"label\":\"Keep it\",\"description\":\"Events buffer until a tab comes back\"}]}]}"
+        }
+       }
+      ],
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 8,
+      "kind": "tool",
+      "role": "tool",
+      "content": "edited internal/server/hub.go at line 43 (-3 +9)",
+      "tool_call_id": "t-14_edit",
+      "tool_name": "edit",
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 9,
+      "kind": "tool",
+      "role": "tool",
+      "content": "Close it",
+      "tool_call_id": "t-14_ask",
+      "tool_name": "ask_user_question",
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 10,
+      "kind": "assistant",
+      "role": "assistant",
+      "content": "The hub now keeps a set of subscribers per session and fans each event out to all of them.\n\nA slow reader is dropped instead of blocking the others, and the channel closes when the last tab goes away.\n\nThe race detector passes on the hub tests.",
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 11,
+      "kind": "compaction",
+      "role": "system",
+      "content": "Task: find why two tabs on one session each see half the events. Found: subscribe hands both tabs the same channel, so an event goes to whichever tab reads first. Files: internal/server/hub.go. Next: keep a set of subscribers per session and fan out on publish.",
+      "meta": {
+       "before": 98000,
+       "after": 6000
+      },
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 12,
+      "kind": "assistant",
+      "role": "assistant",
+      "tool_calls": [
+       {
+        "id": "t-23",
+        "type": "function",
+        "function": {
+         "name": "subagent",
+         "arguments": "{\"agent\":\"Studio box\",\"title\":\"Audit hub.go for races\",\"task\":\"audit internal/server/hub.go for races and say what you found\"}"
+        }
+       },
+       {
+        "id": "t-24",
+        "type": "function",
+        "function": {
+         "name": "send_message",
+         "arguments": "{\"to\":\"s-4\",\"text\":\"Check hub.go and sse.go together rather than one at a time. The subscribe path is the one that hands both tabs the same channel, so a fix that only touches publish will read as correct and still drop events.\"}"
+        }
+       }
+      ],
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 13,
+      "kind": "tool",
+      "role": "tool",
+      "content": "started Studio box (s-4)",
+      "tool_call_id": "t-23",
+      "tool_name": "subagent",
+      "meta": {
+       "session": "s-4",
+       "agent": "Studio box"
+      },
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 14,
+      "kind": "tool",
+      "role": "tool",
+      "content": "sent, and it joins the turn already running",
+      "tool_call_id": "t-24",
+      "tool_name": "send_message",
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 15,
+      "kind": "user",
+      "role": "user",
+      "content": "subs is a plain map read under RLock and written under Lock, but publish ranges it while a handler can delete from it. Two writers on one key is the race, not the read.",
+      "from": "Studio box",
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     }
+    ],
+    "todos": [
+     {
+      "content": "Read the hub and the routes",
+      "status": "completed"
+     },
+     {
+      "content": "Keep a set of subscribers per session",
+      "status": "in_progress"
+     },
+     {
+      "content": "Drop a slow reader instead of blocking",
+      "status": "pending"
+     }
+    ],
+    "last_seq": 15
+   }
+  },
+  "GET /api/sessions/s-1/processes": {
+   "body": {
+    "processes": [
+     {
+      "id": "p-0",
+      "session": "s-1",
+      "call": "t-seed",
+      "command": "make web",
+      "pid": 3988,
+      "status": "done",
+      "started_at": 1798113420000,
+      "ended_at": 1798113450000,
+      "exit_code": 0,
+      "bytes": 55,
+      "tail": [
+       "npm ci",
+       "vite build",
+       "internal/web/dist/index.html written"
+      ],
+      "truncated": false,
+      "spill": "/Users/sam/.quecto-harness/spill/bash-p-0.txt"
+     },
+     {
+      "id": "p-1",
+      "session": "s-1",
+      "call": "t-6",
+      "command": "go test -race ./...",
+      "pid": 4137,
+      "status": "running",
+      "started_at": 1798113576000,
+      "bytes": 0,
+      "tail": [],
+      "truncated": false,
+      "spill": "/Users/sam/.quecto-harness/spill/bash-p-1.txt"
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-1/processes/p-0/output": {
+   "body": {
+    "process": {
+     "id": "p-0",
+     "session": "s-1",
+     "call": "t-seed",
+     "command": "make web",
+     "pid": 3988,
+     "status": "done",
+     "started_at": 1798113420000,
+     "ended_at": 1798113450000,
+     "exit_code": 0,
+     "bytes": 55,
+     "tail": [
+      "npm ci",
+      "vite build",
+      "internal/web/dist/index.html written"
+     ],
+     "truncated": false,
+     "spill": "/Users/sam/.quecto-harness/spill/bash-p-0.txt"
+    },
+    "output": "npm ci\nvite build\ninternal/web/dist/index.html written",
+    "truncated": false
+   }
+  },
+  "GET /api/sessions/s-1/processes/p-1/output": {
+   "body": {
+    "process": {
+     "id": "p-1",
+     "session": "s-1",
+     "call": "t-6",
+     "command": "go test -race ./...",
+     "pid": 4137,
+     "status": "running",
+     "started_at": 1798113576000,
+     "bytes": 0,
+     "tail": [],
+     "truncated": false,
+     "spill": "/Users/sam/.quecto-harness/spill/bash-p-1.txt"
+    },
+    "output": "?  quecto-harness/cmd/quecto-harness\t[no test files]\nok  quecto-harness/internal/agent\t1.412s\nok  quecto-harness/internal/llm\t0.884s\nok  quecto-harness/internal/perms\t0.301s\nok  quecto-harness/internal/prompts\t0.102s\nok  quecto-harness/internal/server\t2.117s\nok  quecto-harness/internal/tools\t1.043s",
+    "truncated": false
+   }
+  },
+  "GET /api/sessions/s-1/dir?path=": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "",
+    "entries": [
+     {
+      "name": "cmd",
+      "dir": true,
+      "bytes": 0
+     },
+     {
+      "name": "AGENTS.md",
+      "dir": false,
+      "bytes": 70
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-1/dir?path=cmd": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "cmd",
+    "entries": [
+     {
+      "name": "quecto-harness",
+      "dir": true,
+      "bytes": 0
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-1/dir?path=cmd/quecto-harness": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "cmd/quecto-harness",
+    "entries": [
+     {
+      "name": "main.go",
+      "dir": false,
+      "bytes": 49
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-1/file?path=cmd/quecto-harness/main.go": {
+   "body": {
+    "path": "cmd/quecto-harness/main.go",
+    "kind": "text",
+    "bytes": 49,
+    "content": "package main\n\nfunc main() {\n\tprintln(\"quecto\")\n}\n"
+   }
+  },
+  "GET /api/sessions/s-1/file?path=AGENTS.md": {
+   "body": {
+    "path": "AGENTS.md",
+    "kind": "text",
+    "bytes": 70,
+    "content": "# Working in this repo\n\nAnswer in as few words as the question needs.\n"
+   }
+  },
+  "GET /api/sessions/s-5": {
+   "body": {
+    "id": "s-5",
+    "project": "/Users/sam/Projects/Personal/quecto-harness",
+    "model": "Kimi K2 Thinking",
+    "parent": "s-1",
+    "title": "Check handlers for a missing context",
+    "updated": "2026-12-24T11:55:00.000Z",
+    "mode": "execute",
+    "toolset": "full",
+    "tools": [],
+    "children": [],
+    "steers": [],
+    "state": "executing",
+    "n_ctx": 262144,
+    "breakdown": {
+     "system": 154,
+     "rules": 287,
+     "tools": 1026,
+     "messages": 4033
+    },
+    "compactions": 0,
+    "compactable": true,
+    "pending": [],
+    "entries": [
+     {
+      "seq": 1,
+      "kind": "user",
+      "role": "user",
+      "content": "check every handler for a missing context and report what you find",
+      "from": "Local llama.cpp",
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 2,
+      "kind": "assistant",
+      "role": "assistant",
+      "tool_calls": [
+       {
+        "id": "t-8",
+        "type": "function",
+        "function": {
+         "name": "grep",
+         "arguments": "{\"text\":\"func (s *Server)\",\"name\":\"*.go\"}"
+        }
+       },
+       {
+        "id": "t-9",
+        "type": "function",
+        "function": {
+         "name": "read",
+         "arguments": "{\"path\":\"internal/server/routes.go\"}"
+        }
+       }
+      ],
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 3,
+      "kind": "tool",
+      "role": "tool",
+      "content": "internal/server/routes.go: 31 matches\ninternal/server/sse.go: 4 matches",
+      "tool_call_id": "t-8",
+      "tool_name": "grep",
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     }
+    ],
+    "todos": [],
+    "last_seq": 3
+   }
+  },
+  "GET /api/sessions/s-5/processes": {
+   "body": {
+    "processes": []
+   }
+  },
+  "GET /api/sessions/s-5/dir?path=": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "",
+    "entries": [
+     {
+      "name": "cmd",
+      "dir": true,
+      "bytes": 0
+     },
+     {
+      "name": "AGENTS.md",
+      "dir": false,
+      "bytes": 70
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-5/dir?path=cmd": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "cmd",
+    "entries": [
+     {
+      "name": "quecto-harness",
+      "dir": true,
+      "bytes": 0
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-5/dir?path=cmd/quecto-harness": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "cmd/quecto-harness",
+    "entries": [
+     {
+      "name": "main.go",
+      "dir": false,
+      "bytes": 49
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-5/file?path=cmd/quecto-harness/main.go": {
+   "body": {
+    "path": "cmd/quecto-harness/main.go",
+    "kind": "text",
+    "bytes": 49,
+    "content": "package main\n\nfunc main() {\n\tprintln(\"quecto\")\n}\n"
+   }
+  },
+  "GET /api/sessions/s-5/file?path=AGENTS.md": {
+   "body": {
+    "path": "AGENTS.md",
+    "kind": "text",
+    "bytes": 70,
+    "content": "# Working in this repo\n\nAnswer in as few words as the question needs.\n"
+   }
+  },
+  "GET /api/sessions/s-4": {
+   "body": {
+    "id": "s-4",
+    "project": "/Users/sam/Projects/Personal/quecto-harness",
+    "model": "Qwen3.8-27B Q5",
+    "parent": "s-1",
+    "title": "Audit hub.go for races",
+    "updated": "2026-12-24T11:30:00.000Z",
+    "mode": "execute",
+    "toolset": "full",
+    "tools": [],
+    "children": [],
+    "steers": [],
+    "state": "idle",
+    "n_ctx": 131072,
+    "breakdown": {
+     "system": 154,
+     "rules": 287,
+     "tools": 1026,
+     "messages": 7533
+    },
+    "compactions": 0,
+    "compactable": true,
+    "pending": [],
+    "entries": [
+     {
+      "seq": 1,
+      "kind": "user",
+      "role": "user",
+      "content": "audit internal/server/hub.go for races and say what you found",
+      "from": "Local llama.cpp",
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 2,
+      "kind": "assistant",
+      "role": "assistant",
+      "tool_calls": [
+       {
+        "id": "t-11",
+        "type": "function",
+        "function": {
+         "name": "bash",
+         "arguments": "{\"command\":\"go test -race ./internal/server/\"}"
+        }
+       }
+      ],
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 3,
+      "kind": "tool",
+      "role": "tool",
+      "content": "WARNING: DATA RACE\nWrite at 0x00c0001a2010 by goroutine 34:\n  hub.go:88 Publish",
+      "tool_call_id": "t-11",
+      "tool_name": "bash",
+      "exit_code": 1,
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     },
+     {
+      "seq": 4,
+      "kind": "assistant",
+      "role": "assistant",
+      "content": "subs is a plain map read under RLock and written under Lock, but publish ranges it while a handler can delete from it.",
+      "in_context": true,
+      "visible": true,
+      "at": "2026-12-24T12:00:00.000Z"
+     }
+    ],
+    "todos": [],
+    "last_seq": 4
+   }
+  },
+  "GET /api/sessions/s-4/processes": {
+   "body": {
+    "processes": []
+   }
+  },
+  "GET /api/sessions/s-4/dir?path=": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "",
+    "entries": [
+     {
+      "name": "cmd",
+      "dir": true,
+      "bytes": 0
+     },
+     {
+      "name": "AGENTS.md",
+      "dir": false,
+      "bytes": 70
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-4/dir?path=cmd": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "cmd",
+    "entries": [
+     {
+      "name": "quecto-harness",
+      "dir": true,
+      "bytes": 0
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-4/dir?path=cmd/quecto-harness": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "cmd/quecto-harness",
+    "entries": [
+     {
+      "name": "main.go",
+      "dir": false,
+      "bytes": 49
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-4/file?path=cmd/quecto-harness/main.go": {
+   "body": {
+    "path": "cmd/quecto-harness/main.go",
+    "kind": "text",
+    "bytes": 49,
+    "content": "package main\n\nfunc main() {\n\tprintln(\"quecto\")\n}\n"
+   }
+  },
+  "GET /api/sessions/s-4/file?path=AGENTS.md": {
+   "body": {
+    "path": "AGENTS.md",
+    "kind": "text",
+    "bytes": 70,
+    "content": "# Working in this repo\n\nAnswer in as few words as the question needs.\n"
+   }
+  },
+  "GET /api/sessions/s-2": {
+   "body": {
+    "id": "s-2",
+    "project": "/Users/sam/Projects/Personal/quecto-harness",
+    "model": "Gemma4-12B",
+    "title": "New session",
+    "updated": "2026-12-24T11:50:00.000Z",
+    "mode": "execute",
+    "toolset": "full",
+    "tools": [],
+    "children": [],
+    "steers": [],
+    "state": "idle",
+    "n_ctx": 131072,
+    "compactions": 0,
+    "compactable": false,
+    "pending": [],
+    "entries": [],
+    "todos": [],
+    "last_seq": 0
+   }
+  },
+  "GET /api/sessions/s-2/processes": {
+   "body": {
+    "processes": []
+   }
+  },
+  "GET /api/sessions/s-2/dir?path=": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "",
+    "entries": [
+     {
+      "name": "cmd",
+      "dir": true,
+      "bytes": 0
+     },
+     {
+      "name": "AGENTS.md",
+      "dir": false,
+      "bytes": 70
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-2/dir?path=cmd": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "cmd",
+    "entries": [
+     {
+      "name": "quecto-harness",
+      "dir": true,
+      "bytes": 0
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-2/dir?path=cmd/quecto-harness": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "cmd/quecto-harness",
+    "entries": [
+     {
+      "name": "main.go",
+      "dir": false,
+      "bytes": 49
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-2/file?path=cmd/quecto-harness/main.go": {
+   "body": {
+    "path": "cmd/quecto-harness/main.go",
+    "kind": "text",
+    "bytes": 49,
+    "content": "package main\n\nfunc main() {\n\tprintln(\"quecto\")\n}\n"
+   }
+  },
+  "GET /api/sessions/s-2/file?path=AGENTS.md": {
+   "body": {
+    "path": "AGENTS.md",
+    "kind": "text",
+    "bytes": 70,
+    "content": "# Working in this repo\n\nAnswer in as few words as the question needs.\n"
+   }
+  },
+  "GET /api/sessions/s-3": {
+   "body": {
+    "id": "s-3",
+    "project": "/Users/sam/Projects/Personal/quecto-proxy",
+    "model": "Qwen3.8-27B Q5",
+    "title": "Dashboard palette",
+    "updated": "2026-12-23T12:00:00.000Z",
+    "mode": "execute",
+    "toolset": "full",
+    "tools": [],
+    "children": [],
+    "steers": [],
+    "state": "idle",
+    "n_ctx": 131072,
+    "compactions": 0,
+    "compactable": false,
+    "pending": [],
+    "entries": [],
+    "todos": [],
+    "last_seq": 0
+   }
+  },
+  "GET /api/sessions/s-3/processes": {
+   "body": {
+    "processes": []
+   }
+  },
+  "GET /api/sessions/s-3/dir?path=": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "",
+    "entries": [
+     {
+      "name": "cmd",
+      "dir": true,
+      "bytes": 0
+     },
+     {
+      "name": "AGENTS.md",
+      "dir": false,
+      "bytes": 70
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-3/dir?path=cmd": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "cmd",
+    "entries": [
+     {
+      "name": "quecto-harness",
+      "dir": true,
+      "bytes": 0
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-3/dir?path=cmd/quecto-harness": {
+   "body": {
+    "root": "/Users/sam/Projects/Personal/quecto-harness",
+    "path": "cmd/quecto-harness",
+    "entries": [
+     {
+      "name": "main.go",
+      "dir": false,
+      "bytes": 49
+     }
+    ]
+   }
+  },
+  "GET /api/sessions/s-3/file?path=cmd/quecto-harness/main.go": {
+   "body": {
+    "path": "cmd/quecto-harness/main.go",
+    "kind": "text",
+    "bytes": 49,
+    "content": "package main\n\nfunc main() {\n\tprintln(\"quecto\")\n}\n"
+   }
+  },
+  "GET /api/sessions/s-3/file?path=AGENTS.md": {
+   "body": {
+    "path": "AGENTS.md",
+    "kind": "text",
+    "bytes": 70,
+    "content": "# Working in this repo\n\nAnswer in as few words as the question needs.\n"
+   }
+  }
+ },
+ "feed": {
+  "states": {
+   "s-5": "executing"
+  },
+  "running": {
+   "s-1": 1
+  }
+ },
+ "events": {
+  "s-1": [
+   {
+    "at_ms": 0,
+    "frame": {
+     "type": "error",
+     "message": "Stream closed by server: context canceled"
+    }
+   }
+  ]
+ }
+}

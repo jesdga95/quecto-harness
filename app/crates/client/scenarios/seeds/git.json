@@ -1,0 +1,371 @@
+{
+ "routes": {
+  "GET /api/git": {
+   "body": {
+    "available": true,
+    "repo": true,
+    "status": {
+     "branch": "feat/fanout",
+     "detached": false,
+     "head": "0f3a9c1",
+     "upstream": "origin/feat/fanout",
+     "ahead": 2,
+     "behind": 0,
+     "remotes": true,
+     "staged": [
+      {
+       "path": "internal/server/hub.go",
+       "state": "changed",
+       "binary": false,
+       "hunks": [
+        {
+         "old_start": 41,
+         "new_start": 41,
+         "old_lines": 6,
+         "new_lines": 12,
+         "section": "func (h *Hub) Publish(session string, ev agent.Event) {",
+         "lines": [
+          {
+           "kind": "context",
+           "text": "func (h *Hub) Publish(session string, ev agent.Event) {"
+          },
+          {
+           "kind": "context",
+           "text": "\th.mu.RLock()"
+          },
+          {
+           "kind": "removed",
+           "text": "\tch := h.subs[session]"
+          },
+          {
+           "kind": "removed",
+           "text": "\th.mu.RUnlock()"
+          },
+          {
+           "kind": "removed",
+           "text": "\tch <- ev"
+          },
+          {
+           "kind": "added",
+           "text": "\tsubs := append([]chan agent.Event(nil), h.subs[session]...)"
+          },
+          {
+           "kind": "added",
+           "text": "\th.mu.RUnlock()"
+          },
+          {
+           "kind": "added",
+           "text": "\tfor _, ch := range subs {"
+          },
+          {
+           "kind": "added",
+           "text": "\t\tselect {"
+          },
+          {
+           "kind": "added",
+           "text": "\t\tcase ch <- ev:"
+          },
+          {
+           "kind": "added",
+           "text": "\t\tdefault:"
+          },
+          {
+           "kind": "added",
+           "text": "\t\t\th.drop(session, ch)"
+          },
+          {
+           "kind": "added",
+           "text": "\t\t}"
+          },
+          {
+           "kind": "added",
+           "text": "\t}"
+          },
+          {
+           "kind": "context",
+           "text": "}"
+          }
+         ]
+        }
+       ],
+       "link": false,
+       "added": 9,
+       "removed": 3,
+       "omitted": 0
+      }
+     ],
+     "unstaged": [
+      {
+       "path": "internal/server/hub.go",
+       "state": "changed",
+       "binary": false,
+       "hunks": [
+        {
+         "old_start": 88,
+         "new_start": 95,
+         "old_lines": 3,
+         "new_lines": 5,
+         "lines": [
+          {
+           "kind": "context",
+           "text": "func (h *Hub) drop(session string, ch chan agent.Event) {"
+          },
+          {
+           "kind": "removed",
+           "text": "\tclose(ch)"
+          },
+          {
+           "kind": "added",
+           "text": "\th.mu.Lock()"
+          },
+          {
+           "kind": "added",
+           "text": "\tdefer h.mu.Unlock()"
+          },
+          {
+           "kind": "added",
+           "text": "\tclose(ch)"
+          },
+          {
+           "kind": "context",
+           "text": "}"
+          }
+         ]
+        }
+       ],
+       "link": false,
+       "added": 3,
+       "removed": 1,
+       "omitted": 0
+      },
+      {
+       "path": "internal/server/fanout_test.go",
+       "state": "untracked",
+       "binary": false,
+       "hunks": [
+        {
+         "old_start": 0,
+         "new_start": 1,
+         "old_lines": 0,
+         "new_lines": 4,
+         "lines": [
+          {
+           "kind": "added",
+           "text": "package server"
+          },
+          {
+           "kind": "added",
+           "text": ""
+          },
+          {
+           "kind": "added",
+           "text": "func TestTwoTabsBothGetTheEvent(t *testing.T) {"
+          },
+          {
+           "kind": "added",
+           "text": "}"
+          }
+         ]
+        }
+       ],
+       "link": false,
+       "added": 4,
+       "removed": 0,
+       "omitted": 0
+      },
+      {
+       "path": "docs/scratch.md",
+       "state": "deleted",
+       "binary": false,
+       "hunks": [
+        {
+         "old_start": 1,
+         "new_start": 0,
+         "old_lines": 2,
+         "new_lines": 0,
+         "lines": [
+          {
+           "kind": "removed",
+           "text": "# Scratch"
+          },
+          {
+           "kind": "removed",
+           "text": "notes"
+          }
+         ]
+        }
+       ],
+       "link": false,
+       "added": 0,
+       "removed": 2,
+       "omitted": 0
+      },
+      {
+       "path": "web/src/logo.png",
+       "state": "changed",
+       "binary": true,
+       "hunks": [],
+       "link": false,
+       "added": 0,
+       "removed": 0,
+       "omitted": 0
+      }
+     ],
+     "hidden": 0
+    }
+   }
+  },
+  "GET /api/git/log": {
+   "body": {
+    "commits": [
+     {
+      "hash": "0f3a9c1d2e000000000000000000000000000000",
+      "short": "0f3a9c1",
+      "subject": "Show each replacement in an edit as its own diff",
+      "body": "",
+      "author": "Mock",
+      "when": 1798108200,
+      "pushed": false
+     },
+     {
+      "hash": "1f3a9c1d2e000000000000000000000000000000",
+      "short": "1f3a9c1",
+      "subject": "Narrow the agent popover",
+      "body": "",
+      "author": "Mock",
+      "when": 1798102800,
+      "pushed": false
+     },
+     {
+      "hash": "2f3a9c1d2e000000000000000000000000000000",
+      "short": "2f3a9c1",
+      "subject": "Drop delegation entries for agents that no longer exist",
+      "body": "",
+      "author": "Mock",
+      "when": 1798097400,
+      "pushed": true
+     },
+     {
+      "hash": "3f3a9c1d2e000000000000000000000000000000",
+      "short": "3f3a9c1",
+      "subject": "Rework the composer menus, and set effort per session",
+      "body": "",
+      "author": "Mock",
+      "when": 1798092000,
+      "pushed": true
+     }
+    ]
+   }
+  },
+  "GET /api/git/show?hash=0f3a9c1d2e000000000000000000000000000000": {
+   "body": {
+    "files": [
+     {
+      "path": "web/src/lib/components/WriteDiff.svelte",
+      "state": "changed",
+      "added": 48,
+      "removed": 12,
+      "binary": false
+     }
+    ]
+   }
+  },
+  "GET /api/git/show?hash=1f3a9c1d2e000000000000000000000000000000": {
+   "body": {
+    "files": [
+     {
+      "path": "web/src/lib/components/WriteDiff.svelte",
+      "state": "changed",
+      "added": 47,
+      "removed": 12,
+      "binary": false
+     },
+     {
+      "path": "internal/tools/replace.go",
+      "state": "changed",
+      "added": 9,
+      "removed": 4,
+      "binary": false
+     }
+    ]
+   }
+  },
+  "GET /api/git/show?hash=2f3a9c1d2e000000000000000000000000000000": {
+   "body": {
+    "files": [
+     {
+      "path": "web/src/lib/components/WriteDiff.svelte",
+      "state": "changed",
+      "added": 46,
+      "removed": 12,
+      "binary": false
+     },
+     {
+      "path": "internal/tools/replace.go",
+      "state": "changed",
+      "added": 9,
+      "removed": 5,
+      "binary": false
+     }
+    ]
+   }
+  },
+  "GET /api/git/show?hash=3f3a9c1d2e000000000000000000000000000000": {
+   "body": {
+    "files": [
+     {
+      "path": "web/src/lib/components/WriteDiff.svelte",
+      "state": "changed",
+      "added": 48,
+      "removed": 12,
+      "binary": false
+     }
+    ]
+   }
+  },
+  "GET /api/git/branches": {
+   "body": {
+    "local": [
+     {
+      "name": "main",
+      "current": false,
+      "upstream": "origin/main",
+      "ahead": 0,
+      "behind": 0
+     },
+     {
+      "name": "feat/fanout",
+      "current": true,
+      "upstream": "origin/feat/fanout",
+      "ahead": 2,
+      "behind": 0
+     },
+     {
+      "name": "fix/router-autoload",
+      "current": false,
+      "upstream": "origin/fix/router-autoload",
+      "ahead": 0,
+      "behind": 3
+     }
+    ],
+    "remote": [
+     "origin/main",
+     "origin/dev"
+    ]
+   }
+  },
+  "GET /api/git/patch": {
+   "body": {
+    "patch": "diff --git a/internal/server/hub.go b/internal/server/hub.go\n--- a/internal/server/hub.go\n+++ b/internal/server/hub.go\n@@ -41,6 +41,12 @@\n func (h *Hub) Publish(session string, ev agent.Event) {\n \th.mu.RLock()\n-\tch := h.subs[session]\n-\th.mu.RUnlock()\n-\tch <- ev\n+\tsubs := append([]chan agent.Event(nil), h.subs[session]...)\n+\th.mu.RUnlock()\n+\tfor _, ch := range subs {\n+\t\tselect {\n+\t\tcase ch <- ev:\n+\t\tdefault:\n+\t\t\th.drop(session, ch)\n+\t\t}\n+\t}\n }\ndiff --git a/internal/server/hub.go b/internal/server/hub.go\n--- a/internal/server/hub.go\n+++ b/internal/server/hub.go\n@@ -88,3 +95,5 @@\n func (h *Hub) drop(session string, ch chan agent.Event) {\n-\tclose(ch)\n+\th.mu.Lock()\n+\tdefer h.mu.Unlock()\n+\tclose(ch)\n }\ndiff --git a/internal/server/fanout_test.go b/internal/server/fanout_test.go\n--- a/internal/server/fanout_test.go\n+++ b/internal/server/fanout_test.go\n@@ -0,0 +1,4 @@\n+package server\n+\n+func TestTwoTabsBothGetTheEvent(t *testing.T) {\n+}\ndiff --git a/docs/scratch.md b/docs/scratch.md\n--- a/docs/scratch.md\n+++ b/docs/scratch.md\n@@ -1,2 +0,0 @@\n-# Scratch\n-notes"
+   }
+  },
+  "GET /api/projects/files": {
+   "body": {
+    "files": [
+     "AGENTS.md",
+     "cmd/quecto-harness/main.go"
+    ]
+   }
+  }
+ }
+}
