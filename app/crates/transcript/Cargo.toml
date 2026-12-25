@@ -1,0 +1,42 @@
+[package]
+name = "transcript"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui.workspace = true
+gpui-base.workspace = true
+theme.workspace = true
+ui.workspace = true
+text.workspace = true
+state.workspace = true
+media = { path = "../media" }
+cards = { path = "../cards" }
+steps = { path = "../steps" }
+jiff = "0.2"
+
+[features]
+# A window without a screen, for tests. The scroll test is built without it.
+headless = ["gpui/test-support"]
+
+[dev-dependencies]
+shell = { path = "../shell" }
+root = { path = "../root" }
+composer = { path = "../composer" }
+gpui_platform.workspace = true
+parity = { path = "../../../parity", features = ["screen"] }
+testkit = { path = "../testkit", features = ["screen"] }
+client.workspace = true
+futures = "0.3"
+anyhow.workspace = true
+serde_json.workspace = true
+
+[[example]]
+name = "parity"
+
+[[example]]
+name = "live"
+
+[[example]]
+name = "heavy"
