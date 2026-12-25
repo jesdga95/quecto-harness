@@ -1129,3 +1129,39 @@ async fn manager_renews_a_lost_session() {
         assert_eq!(state_of(&m, "web").state, State::Running);
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_under_way_outlives_a_renewed_session() {
+    let h = HttpFake::serve().await;
+    let dir = Dir::new();
+    let server = Server {
+        name: "web".to_owned(),
+        enabled: true,
+        transport: mcp_types::Transport::Http,
+        url: h.url.clone(),
+        headers: BTreeMap::from([("X-Key".to_owned(), "secret".to_owned())]),
+        ..Server::default()
+    };
+    let m = dir.manager(&[server], &SECOND);
+    tools(&m, "").await;
+    let other = m.clone();
+    let slow = tokio::spawn(async move { run(&other, "", "web", "slow", "").await });
+    while h.fake.slow.lock().unwrap().is_empty() {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    h.stale.store(true, Ordering::SeqCst);
+    run(&m, "", "web", "echo", "{}").await.unwrap();
+    assert!(!h.deleted.load(Ordering::SeqCst));
+    // The tool answers once its stop is dropped.
+    h.fake.slow.lock().unwrap().clear();
+    slow.await.unwrap().unwrap();
+    // The old connection closes once nothing uses it.
+    let closed = async {
+        while !h.deleted.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(5), closed)
+        .await
+        .unwrap();
+}

@@ -578,8 +578,15 @@ impl Manager {
             ours
         };
         if ours {
-            let lost = lost.clone();
-            self.0.work.spawn(async move { lost.close().await });
+            let (lost, closing) = (lost.clone(), self.0.closing.clone());
+            // Closing cancels what is in flight, so the calls holding the client
+            // end first. This task and `watch` hold it as well.
+            self.0.work.spawn(async move {
+                while Arc::strong_count(&lost) > 2 && !closing.is_cancelled() {
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+                lost.close().await;
+            });
         }
         self.ensure(cancel, instance).await
     }
