@@ -27,11 +27,11 @@ const MARK: &str = "__QUECTO_ENV__";
 /// Names a server started by an app, and that app. No app means it was told to stop.
 const PID_FILE: &str = "server.pid";
 
-/// The state folder's default name. A build with the other server takes its
-/// own, so no two servers share one.
+/// The state folder's default name. The bundle sets the released one, so a
+/// plain cargo build never opens it.
 const STATE_FOLDER: &str = match option_env!("QUECTO_STATE_FOLDER") {
     Some(name) => name,
-    None => ".quecto-harness-next",
+    None => ".quecto-harness-dev",
 };
 
 /// The state folder the server and app share.

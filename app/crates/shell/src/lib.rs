@@ -29,7 +29,7 @@ use crate::server::Server;
 /// The app's name, which a build may change to stand beside another.
 const TITLE: &str = match option_env!("QUECTO_APP_NAME") {
     Some(name) => name,
-    None => "Quecto Harness Next",
+    None => "Quecto Harness Dev",
 };
 /// How often a server this app did not start is asked whether it is there.
 const PROBE_EVERY: u32 = 10;
