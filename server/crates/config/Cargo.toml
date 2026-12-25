@@ -1,0 +1,18 @@
+[package]
+name = "config"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+gojson.workspace = true
+gostd = { workspace = true  }
+libc.workspace = true
+llm.workspace = true
+mcp-types.workspace = true
+protocol.workspace = true
+search.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
