@@ -300,6 +300,9 @@ At start it reads the `url` file and attaches to a server that answers. Otherwis
 the bundled binary with `--no-open`, on a free port unless `config.json` names a
 non-default address, with the login shell's environment.
 
+The window opens before the server is up. The loading screen stays from then until the
+server's state has arrived, and the page fades in over it.
+
 A server the app started is sent SIGTERM when the app quits, and a small shell guard does
 the same if the app dies. A server found already running is left alone. If the server is
 lost, the app offers to restart it, and rebuilds the screen around the new connection while

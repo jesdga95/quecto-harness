@@ -48,28 +48,24 @@ fn a_dead_server_is_shown_and_started_again(cx: &mut TestAppContext) {
         std::env::set_var("QUECTO_HARNESS_SERVER", &script);
     }
 
-    let built = Rc::new(std::cell::Cell::new(0));
-    let count = built.clone();
+    // Whether there was a server, each time the window's screen was built.
+    let built = Rc::new(RefCell::new(Vec::new()));
+    let connected: Connected = Rc::default();
+    let screen: Screen = Rc::new(|_, _, cx| cx.new(|_| Blank).into());
+    let (log, there) = (built.clone(), connected.clone());
+    let build = when_connected(connected.clone(), screen);
     let shell = Shell {
-        build: Rc::new(move |_, cx| {
-            count.set(count.get() + 1);
-            cx.new(|_| Blank).into()
+        build: Rc::new(move |window, cx| {
+            log.borrow_mut().push(there.borrow().is_some());
+            build(window, cx)
         }),
         home: home.clone(),
         place: Place::default(),
     };
-    let connected: Connected = Rc::default();
     cx.update(|cx| init(cx).unwrap());
     let held = connected.clone();
     let (_keep, shown) = mpsc::channel();
-    cx.spawn(async move |mut cx| {
-        let crashed = mpsc::channel();
-        let server = connect(shell.home.clone(), crashed.0.clone(), &mut cx).await;
-        *held.borrow_mut() = Some(server.unwrap());
-        cx.update(|cx| shell.raise(cx));
-        watch(shell, held, shown, crashed, &mut cx).await;
-    })
-    .detach();
+    cx.update(|cx| start(shell, held, shown, cx));
 
     until(cx, "alert", |cx| cx.has_pending_prompt());
     let (title, detail) = cx.pending_prompt().unwrap();
@@ -87,9 +83,9 @@ fn a_dead_server_is_shown_and_started_again(cx: &mut TestAppContext) {
     });
     cx.run_until_parked();
     assert_eq!(
-        built.get(),
-        2,
-        "the screen is built again for the new server"
+        *built.borrow(),
+        [false, true, true],
+        "loading before the server, then a screen for each server"
     );
     let next = connected.borrow().clone().unwrap();
     assert!(next.owned());

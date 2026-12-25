@@ -219,30 +219,6 @@ impl Shell {
     }
 }
 
-/// An alert with nothing behind it, after which the app quits.
-fn fail(title: &'static str, detail: String, cx: &mut App) {
-    let options = window_options(cx);
-    let shown = cx.open_window(options, |_, cx| cx.new(|_| gpui::Empty));
-    cx.spawn(async move |cx| {
-        let answer = match shown.await {
-            Ok(window) => window
-                .update(cx, |_, window, cx| {
-                    window.prompt(PromptLevel::Critical, title, Some(&detail), &["Quit"], cx)
-                })
-                .ok(),
-            Err(_) => {
-                eprintln!("{title}: {detail}");
-                None
-            }
-        };
-        if let Some(answer) = answer {
-            let _ = answer.await;
-        }
-        cx.update(|cx| cx.quit());
-    })
-    .detach();
-}
-
 /// The server in use and where it says it has gone.
 type Connected = Rc<RefCell<Option<Arc<Server>>>>;
 
@@ -261,8 +237,15 @@ async fn connect(
         .await
 }
 
-/// Says the server has gone and asks what to do. False means quit.
-async fn ask_restart(shell: &Shell, why: &str, cx: &mut AsyncApp) -> bool {
+/// Shows an alert on the app's window, opening one if there is none, and gives which
+/// answer was picked. None when it could not be shown.
+async fn ask(
+    shell: &Shell,
+    title: &str,
+    detail: &str,
+    answers: &[&str],
+    cx: &mut AsyncApp,
+) -> Option<usize> {
     cx.update(|cx| shell.raise(cx));
     // A window that has just opened is not there until the next turn.
     cx.background_executor()
@@ -272,19 +255,16 @@ async fn ask_restart(shell: &Shell, why: &str, cx: &mut AsyncApp) -> bool {
         let window = *cx.windows().first()?;
         window
             .update(cx, |_, window, cx| {
-                window.prompt(
-                    PromptLevel::Critical,
-                    "The server stopped",
-                    Some(why),
-                    &["Restart the server", "Quit"],
-                    cx,
-                )
+                window.prompt(PromptLevel::Critical, title, Some(detail), answers, cx)
             })
             .ok()
     });
     match answer {
-        Some(answer) => answer.await == Ok(0),
-        None => false,
+        Some(answer) => answer.await.ok(),
+        None => {
+            eprintln!("{title}: {detail}");
+            None
+        }
     }
 }
 
@@ -335,7 +315,8 @@ async fn watch(
         }
         let Some(mut why) = lost else { continue };
         loop {
-            if !ask_restart(&shell, &why, cx).await {
+            let answers = ["Restart the server", "Quit"];
+            if ask(&shell, "The server stopped", &why, &answers, cx).await != Some(0) {
                 cx.update(|cx| cx.quit());
                 return;
             }
@@ -350,6 +331,46 @@ async fn watch(
             }
         }
     }
+}
+
+/// Opens the window, which shows that the app is loading until the server has started.
+fn start(shell: Shell, connected: Connected, shown: mpsc::Receiver<()>, cx: &mut App) {
+    shell.raise(cx);
+    let crashed = mpsc::channel();
+    let (home, sender) = (shell.home.clone(), crashed.0.clone());
+    let (opening, server) = (shell.clone(), connected.clone());
+    cx.spawn(async move |cx| match connect(home, sender, cx).await {
+        Ok(new) => {
+            *server.borrow_mut() = Some(new);
+            cx.update(|cx| opening.rebuild(cx));
+        }
+        Err(why) => {
+            cx.update(|cx| loading::current(cx).update(cx, |l, cx| l.hush(cx)));
+            ask(
+                &opening,
+                "Quecto Harness could not start",
+                &why,
+                &["Quit"],
+                cx,
+            )
+            .await;
+            cx.update(|cx| cx.quit());
+        }
+    })
+    .detach();
+    cx.spawn(async move |cx| watch(shell, connected, shown, crashed, cx).await)
+        .detach();
+}
+
+/// Builds `screen` once there is a server, and the loading screen before that.
+fn when_connected(connected: Connected, screen: Screen) -> Offline {
+    Rc::new(move |window, cx| {
+        let server = connected.borrow().clone();
+        match server {
+            Some(server) => screen(server, window, cx),
+            None => loading::current(cx).into(),
+        }
+    })
 }
 
 struct Claimed {
@@ -455,23 +476,12 @@ pub fn run(screen: Screen) -> anyhow::Result<()> {
         return Ok(());
     };
     let connected: Connected = Rc::default();
-    let current = connected.clone();
     let shell = Shell {
-        build: Rc::new(move |window, cx| {
-            let server = current.borrow().clone().expect("a window needs a server");
-            screen(server, window, cx)
-        }),
+        build: when_connected(connected.clone(), screen),
         home,
         place: Place::default(),
     };
-    let app = gpui_platform::application().with_assets(ui::Assets);
-    let (reopen, ready) = (shell.clone(), connected.clone());
-    app.on_reopen(move |cx| {
-        if ready.borrow().is_some() {
-            reopen.raise(cx);
-        }
-    });
-    app.run(move |cx: &mut App| {
+    application(&shell).run(move |cx: &mut App| {
         if !shell.prepare(cx) {
             return;
         }
@@ -484,19 +494,7 @@ pub fn run(screen: Screen) -> anyhow::Result<()> {
             async {}
         })
         .detach();
-        cx.spawn(async move |cx| {
-            let crashed = mpsc::channel();
-            match connect(shell.home.clone(), crashed.0.clone(), cx).await {
-                Ok(server) => *connected.borrow_mut() = Some(server),
-                Err(why) => {
-                    cx.update(|cx| fail("Quecto Harness could not start", why, cx));
-                    return;
-                }
-            }
-            cx.update(|cx| shell.raise(cx));
-            watch(shell, connected, shown, crashed, cx).await;
-        })
-        .detach();
+        start(shell, connected, shown, cx);
     });
     Ok(())
 }
