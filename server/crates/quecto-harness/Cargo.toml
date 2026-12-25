@@ -1,0 +1,26 @@
+[package]
+name = "quecto-harness"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+agent = { path = "../agent" }
+base64 = "0.23"
+config.workspace = true
+engine-api = { path = "../engine-api" }
+gostd.workspace = true
+harness-http = { path = "../http" }
+libc.workspace = true
+llm.workspace = true
+mcp = { path = "../mcp" }
+perms = { path = "../perms" }
+routines = { path = "../routines" }
+search.workspace = true
+service = { path = "../service" }
+store = { path = "../store" }
+tokio.workspace = true
+tokio-util.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
