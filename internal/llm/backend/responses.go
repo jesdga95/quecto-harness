@@ -2,8 +2,12 @@ package backend
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/jesdga95/quecto-harness/internal/llm"
@@ -66,11 +70,15 @@ func (b *responsesBackend) Props(ctx context.Context, model string) (llm.Props, 
 // Chat streams one turn. The reply is decoded by responsesState, since the
 // frames this endpoint sends are named events rather than completion chunks.
 func (b *responsesBackend) Chat(ctx context.Context, req llm.ChatRequest, on func(llm.Event) error) (llm.Result, error) {
+	origin := replayOrigin(b.c.BaseURL, b.c.Token, req.Model)
+	req.Messages = ownReplays(req.Messages, origin)
 	body, err := buildResponsesBody(req)
 	if err != nil {
 		return llm.Result{}, llm.BuildError(err)
 	}
-	res, err := b.c.Stream(ctx, responsesPath, body, nil, req.Model, newResponsesState(), on)
+	st := newResponsesState()
+	st.origin = origin
+	res, err := b.c.Stream(ctx, responsesPath, body, nil, req.Model, st, on)
 	return res, llm.MarkOverflow(err, openAIOverflow)
 }
 
@@ -118,6 +126,9 @@ func buildResponsesBody(req llm.ChatRequest) ([]byte, error) {
 		body["reasoning"] = map[string]any{"effort": "none"}
 	default:
 		body["reasoning"] = map[string]any{"effort": string(req.Effort), "summary": "auto"}
+		// The client manages the history, so the thinking has to come back in
+		// a form that can be sent again.
+		body["include"] = []string{"reasoning.encrypted_content"}
 	}
 	return json.Marshal(body)
 }
@@ -161,25 +172,123 @@ func toResponsesInput(msgs []llm.Message) (string, []map[string]any) {
 				"output":  userContent(m),
 			})
 		case "assistant":
-			if m.Content != "" {
-				items = append(items, map[string]any{
-					"role":    "assistant",
-					"content": []map[string]any{{"type": "output_text", "text": m.Content}},
-				})
-			}
-			for _, tc := range m.ToolCalls {
-				items = append(items, map[string]any{
-					"type":      "function_call",
-					"call_id":   tc.ID,
-					"name":      tc.Function.Name,
-					"arguments": tc.Function.Arguments,
-				})
-			}
+			items = append(items, assistantItems(m)...)
 		default:
 			items = append(items, map[string]any{"role": m.Role, "content": userContent(m)})
 		}
 	}
 	return instructions.String(), items
+}
+
+// assistantItems is one reply as items: its text, then its calls, with the
+// recorded thinking where it stood among them. The text and the calls always
+// come from the message, so what goes back is what the session holds, whatever
+// the record says.
+func assistantItems(m llm.Message) []map[string]any {
+	var out, held []map[string]any
+	add := func(item map[string]any) {
+		out = append(append(out, held...), item)
+		held = nil
+	}
+	rest := m.Content
+	addText := func(n int) {
+		if n > 0 {
+			add(map[string]any{
+				"role":    "assistant",
+				"content": []map[string]any{{"type": "output_text", "text": rest[:n]}},
+			})
+			rest = rest[n:]
+		}
+	}
+	sent := make([]bool, len(m.ToolCalls))
+	addCall := func(i int) {
+		if tc := m.ToolCalls[i]; !sent[i] {
+			sent[i] = true
+			add(map[string]any{
+				"type":      "function_call",
+				"call_id":   tc.ID,
+				"name":      tc.Function.Name,
+				"arguments": tc.Function.Arguments,
+			})
+		}
+	}
+	slots := readReplay(m.Replay).Slots
+	recorded := 0
+	for _, slot := range slots {
+		recorded += slot.Text
+	}
+	if recorded > len(m.Content) {
+		// The record is of a longer text, so where the thinking stood in this
+		// one is unknown.
+		slots = nil
+	}
+	for _, slot := range slots {
+		switch {
+		case slot.Reasoning != nil:
+			held = append(held, slot.Reasoning)
+		case slot.Call != "":
+			for i := range m.ToolCalls {
+				if m.ToolCalls[i].ID == slot.Call {
+					addCall(i)
+				}
+			}
+		default:
+			addText(slot.Text)
+		}
+	}
+	// What the record does not place follows it. Thinking that nothing comes
+	// after is left out, since the endpoint takes it only ahead of an item.
+	addText(len(rest))
+	for i := range m.ToolCalls {
+		addCall(i)
+	}
+	return out
+}
+
+// responsesReplay is what this backend records of a reply that thought: the
+// reasoning items as the endpoint sent them, and where the text and the calls
+// stood among them. Origin is who can read the items back.
+type responsesReplay struct {
+	Protocol string       `json:"protocol"`
+	Origin   string       `json:"origin"`
+	Slots    []replaySlot `json:"slots"`
+}
+
+// replaySlot is one output item: a reasoning item, a call by its id, or so many
+// bytes of the text.
+type replaySlot struct {
+	Reasoning map[string]any `json:"reasoning,omitempty"`
+	Call      string         `json:"call,omitempty"`
+	Text      int            `json:"text,omitempty"`
+}
+
+// readReplay is a reply's record, or an empty one when there is none or
+// another backend wrote it.
+func readReplay(raw json.RawMessage) responsesReplay {
+	var r responsesReplay
+	if len(raw) == 0 || json.Unmarshal(raw, &r) != nil || r.Protocol != "responses" {
+		return responsesReplay{}
+	}
+	return r
+}
+
+// replayOrigin names the server, the account and the model a reply came from
+// without holding any of them. Encrypted thinking is only readable there.
+func replayOrigin(url, token, model string) string {
+	sum := sha256.Sum256([]byte(url + "\x00" + token + "\x00" + model))
+	return hex.EncodeToString(sum[:8])
+}
+
+// ownReplays is the messages without the records another origin wrote, so a
+// conversation moved to another server or model sends its text and calls alone.
+func ownReplays(msgs []llm.Message, origin string) []llm.Message {
+	out := slices.Clone(msgs)
+	for i := range out {
+		if len(out[i].Replay) > 0 && readReplay(out[i].Replay).Origin != origin {
+			out[i].Replay = nil
+		}
+	}
+	return out
 }
 
 // userContent is the text of a message, or its parts. A call's output takes
@@ -223,10 +332,16 @@ type responsesState struct {
 	byItem    map[string]string
 	order     []string
 	fail      *llm.Error
+	// slots are the closed output items by their place in the reply.
+	slots  map[int]replaySlot
+	origin string
+	// told are the items whose thinking came as fragments, so the closing frame
+	// does not add it twice. A fragment that names no item is under -1.
+	told map[int]bool
 }
 
 func newResponsesState() *responsesState {
-	return &responsesState{acc: map[string]*partial{}, byItem: map[string]string{}}
+	return &responsesState{acc: map[string]*partial{}, byItem: map[string]string{}, slots: map[int]replaySlot{}, told: map[int]bool{}}
 }
 
 func (s *responsesState) Drop() { s.res.Dropped++ }
@@ -242,6 +357,7 @@ func (s *responsesState) Failure() error {
 // named; the endpoint sends a good deal more.
 type responseEvent struct {
 	Type       string          `json:"type"`
+	Index      *int            `json:"output_index"`
 	Delta      *string         `json:"delta"`
 	ItemID     *string         `json:"item_id"`
 	Item       *responseItem   `json:"item"`
@@ -259,6 +375,76 @@ type responseItem struct {
 	Arguments *string `json:"arguments"`
 }
 
+// recordItem keeps one closed output item for the record of the reply. A place
+// already filled stays as it is: the closing frame of an item is the one that
+// carries its encrypted form. Thinking that came with neither that nor its text
+// cannot be sent again, since nothing was stored under its id.
+func (s *responsesState) recordItem(at int, raw json.RawMessage, on func(llm.Event) error) error {
+	type part struct {
+		Type string `json:"type"`
+		Text string `json:"text"`
+	}
+	var item struct {
+		Type      string  `json:"type"`
+		CallID    string  `json:"call_id"`
+		Encrypted *string `json:"encrypted_content"`
+		Content   []part  `json:"content"`
+		Summary   []part  `json:"summary"`
+	}
+	if _, ok := s.slots[at]; ok || json.Unmarshal(raw, &item) != nil {
+		return nil
+	}
+	text := ""
+	for _, c := range item.Content {
+		if item.Type != "message" || c.Type == "output_text" {
+			text += c.Text
+		}
+	}
+	switch item.Type {
+	case "message":
+		s.slots[at] = replaySlot{Text: len(text)}
+	case "function_call":
+		if item.CallID != "" {
+			s.slots[at] = replaySlot{Call: item.CallID}
+		}
+	case "reasoning":
+		var whole map[string]any
+		if (deref(item.Encrypted) != "" || text != "") && json.Unmarshal(raw, &whole) == nil {
+			s.slots[at] = replaySlot{Reasoning: whole}
+		}
+		if text == "" {
+			for _, c := range item.Summary {
+				text += c.Text
+			}
+		}
+		if text != "" && !s.told[at] && !s.told[-1] {
+			s.told[at] = true
+			s.reasoning.WriteString(text)
+			return emit(on, llm.Event{Kind: llm.EventReasoning, Text: text})
+		}
+	}
+	return nil
+}
+
+// replay is the record of a reply that thought. One that did not is rebuilt
+// the same from its text and calls, so it needs none.
+func (s *responsesState) replay() json.RawMessage {
+	r := responsesReplay{Protocol: "responses", Origin: s.origin}
+	thought := false
+	for _, at := range slices.Sorted(maps.Keys(s.slots)) {
+		r.Slots = append(r.Slots, s.slots[at])
+		thought = thought || s.slots[at].Reasoning != nil
+	}
+	if !thought {
+		return nil
+	}
+	out, err := json.Marshal(r)
+	if err != nil {
+		return nil
+	}
+	return out
+}
+
 type responseObject struct {
 	Status            *string          `json:"status"`
 	Output            []responseOutput `json:"output"`
@@ -273,6 +459,7 @@ type responseObject struct {
 }
 
 type responseOutput struct {
+	raw       json.RawMessage
 	Type      *string `json:"type"`
 	CallID    *string `json:"call_id"`
 	Name      *string `json:"name"`
@@ -281,6 +468,17 @@ type responseOutput struct {
 		Type *string `json:"type"`
 		Text *string `json:"text"`
 	} `json:"content"`
+}
+
+// UnmarshalJSON keeps the item as it came beside the fields read here, since
+// thinking is sent back whole.
+func (o *responseOutput) UnmarshalJSON(raw []byte) error {
+	type fields responseOutput
+	if err := json.Unmarshal(raw, (*fields)(o)); err != nil {
+		return err
+	}
+	o.raw = slices.Clone(raw)
+	return nil
 }
 
 type responsesUsage struct {
@@ -325,6 +523,16 @@ func (s *responsesState) Dispatch(payload []byte, on func(llm.Event) error) (boo
 		return false, nil
 	}
 	s.res.Chunks++
+	if e.Type == "response.output_item.done" && e.Index != nil {
+		var closed struct {
+			Item json.RawMessage `json:"item"`
+		}
+		if json.Unmarshal([]byte(text), &closed) == nil {
+			if err := s.recordItem(*e.Index, closed.Item, on); err != nil {
+				return true, err
+			}
+		}
+	}
 	return s.apply(&e, on)
 }
 
@@ -338,12 +546,18 @@ func (s *responsesState) apply(e *responseEvent, on func(llm.Event) error) (bool
 		s.content.WriteString(t)
 		return false, emit(on, llm.Event{Kind: llm.EventContent, Text: t})
 
-	// Thinking arrives only as a summary, and only when the account may see
-	// one. It is treated as the reasoning of the turn, which is what it is.
-	case "response.reasoning_summary_text.delta":
+	// Thinking arrives as a summary, and only when the account may see one, or
+	// as its text from a server that sends that. Either is the reasoning of the
+	// turn.
+	case "response.reasoning_summary_text.delta", "response.reasoning_text.delta":
 		t := deref(e.Delta)
 		if t == "" {
 			return false, nil
+		}
+		if e.Index != nil {
+			s.told[*e.Index] = true
+		} else {
+			s.told[-1] = true
 		}
 		s.reasoning.WriteString(t)
 		return false, emit(on, llm.Event{Kind: llm.EventReasoning, Text: t})
@@ -390,7 +604,23 @@ func (s *responsesState) finish(r *responseObject, on func(llm.Event) error) err
 	if r == nil {
 		return nil
 	}
-	for _, o := range r.Output {
+	// The text comes in fragments, or whole here when none were sent.
+	if s.content.Len() == 0 {
+		for _, o := range r.Output {
+			for _, c := range o.Content {
+				if deref(c.Type) == "output_text" && deref(c.Text) != "" {
+					s.content.WriteString(deref(c.Text))
+					if err := emit(on, llm.Event{Kind: llm.EventContent, Text: deref(c.Text)}); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
+	for i, o := range r.Output {
+		if err := s.recordItem(i, o.raw, on); err != nil {
+			return err
+		}
 		if deref(o.Type) != "function_call" {
 			continue
 		}
@@ -433,16 +663,6 @@ func (s *responsesState) Whole(raw []byte, on func(llm.Event) error) error {
 		return nil
 	}
 	s.res.Chunks++
-	for _, o := range r.Output {
-		for _, c := range o.Content {
-			if deref(c.Type) == "output_text" && deref(c.Text) != "" {
-				s.content.WriteString(deref(c.Text))
-				if err := emit(on, llm.Event{Kind: llm.EventContent, Text: deref(c.Text)}); err != nil {
-					return err
-				}
-			}
-		}
-	}
 	return s.finish(&r, on)
 }
 
@@ -516,6 +736,7 @@ func (s *responsesState) Result() llm.Result {
 			Function: llm.FunctionCall{Name: name, Arguments: p.args.String()},
 		})
 	}
+	res.Replay = s.replay()
 	return res
 }
 
