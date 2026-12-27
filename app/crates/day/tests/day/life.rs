@@ -217,6 +217,44 @@ pub fn play(mut world: World) -> Stage {
         s.same(times, 1, "places the sent message shows");
     });
 
+    s.journey("the app opens while the model server is silent", |s| {
+        // Connections are taken and never answered.
+        let silent = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+        let address = format!("http://{}", silent.local_addr().expect("an address"));
+        let was = s.world.config();
+        let mut config = was.clone();
+        config["agents"][0]["url"] = json!(address);
+        let path = s.world.home.join("config.json");
+        s.quit();
+        s.world.signal("TERM");
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        crate::world::write(&path, config.to_string());
+        s.world.serve();
+        let began = std::time::Instant::now();
+        s.reopen();
+        s.until("the conversation", |s, cx| {
+            !s.session.read(cx).items.is_empty()
+        });
+        let took = began.elapsed().as_millis();
+        s.check(took < 4000, &format!("the app took {took} ms to open"));
+        let unheard = s.read(|s, cx| s.app.read(cx).unheard());
+        s.check(unheard, "the model server is not being asked");
+        s.wait(800);
+        s.shot("silent");
+        s.until("the model server is given up on", |s, cx| {
+            let app = s.app.read(cx);
+            !app.asking && !app.agent_ready()
+        });
+        s.shot("given-up-on");
+        s.quit();
+        s.world.signal("TERM");
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        crate::world::write(&path, was.to_string());
+        s.world.serve();
+        s.reopen();
+        s.until("the models", |s, cx| s.app.read(cx).agent_ready());
+    });
+
     s.journey("a fresh start of both", |s| {
         let before: Vec<String> = s.items().iter().map(|i| i.kind().to_owned()).collect();
         s.quit();

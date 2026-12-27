@@ -195,6 +195,27 @@ fn a_dead_model_server_is_reported_in_the_state() {
     assert!(body.get("config").is_some());
 }
 
+#[test]
+fn a_held_state_waits_for_no_model_server() {
+    // Connections are taken and never answered.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let address = silent.local_addr().expect("an address");
+    let f = Fixture::new();
+    f.point_at(&format!("http://{address}"), "llamacpp");
+    let began = std::time::Instant::now();
+    let body = f.read("/api/state?held=1");
+    assert!(began.elapsed() < std::time::Duration::from_secs(2));
+    assert_eq!(body["mode"], "unknown");
+    assert_eq!(body["detect_error"], "");
+    assert_eq!(body["models_error"], "");
+    assert_eq!(list(&body["models"]).len(), 0);
+    assert_eq!(body["config"]["agent"], f.agent.as_str());
+
+    f.point_at("http://127.0.0.1:1", "llamacpp");
+    f.read("/api/state");
+    assert_ne!(f.read("/api/state?held=1")["models_error"], "");
+}
+
 fn openai() -> String {
     serve(|asked| {
         if asked.path() != "/v1/models" {

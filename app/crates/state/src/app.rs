@@ -43,6 +43,8 @@ pub struct AppData {
     pub detect_kind: String,
     pub models_error: String,
     pub models_kind: String,
+    /// Whether the model server is being asked what it holds.
+    pub asking: bool,
 }
 
 impl Default for AppData {
@@ -77,23 +79,38 @@ impl Default for AppData {
             detect_kind: String::new(),
             models_error: String::new(),
             models_kind: String::new(),
+            asking: false,
         }
     }
 }
 
 impl AppData {
-    pub fn take_state(&mut self, s: State) {
+    pub fn take_state(&mut self, mut s: State) {
+        self.config = Some(s.config.clone());
+        self.search = Some(s.search.clone());
+        self.agents = std::mem::take(&mut s.agents);
+        self.projects = std::mem::take(&mut s.projects);
+        self.protocols = std::mem::take(&mut s.protocols);
+        self.take_reading(s);
+    }
+
+    /// Only what the model server said of itself. The rest of a state that
+    /// waited for it may be older than what is on screen.
+    pub fn take_reading(&mut self, s: State) {
         self.mode = s.mode;
         self.detect_error = s.detect_error;
         self.detect_kind = s.detect_kind;
         self.models_error = s.models_error;
         self.models_kind = s.models_kind;
-        self.config = Some(s.config);
-        self.search = Some(s.search);
-        self.agents = s.agents;
-        self.projects = s.projects;
         self.models = s.models;
-        self.protocols = s.protocols;
+    }
+
+    /// Whether the model server has yet to say anything, good or bad.
+    pub fn unheard(&self) -> bool {
+        self.asking
+            && self.models.is_empty()
+            && self.detect_error.is_empty()
+            && self.models_error.is_empty()
     }
 
     /// The feed of every session's state. `open` is the session on screen.

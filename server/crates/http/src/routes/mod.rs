@@ -46,7 +46,7 @@ pub async fn route(app: &Arc<App>, req: Req) -> Reply {
 async fn dispatch(app: &Arc<App>, req: Req, method: &str, path: &[&str]) -> Result<Reply, Reply> {
     let own = str::to_owned;
     Ok(match (method, path) {
-        ("GET", ["state"]) => state::state(app, &req.gone).await,
+        ("GET", ["state"]) => state::state(app, req).await,
         ("GET", ["models"]) => state::models(app, req).await,
         ("GET", ["models", "props"]) => state::props(app, req).await,
         ("GET", ["tools"]) => state::tool_view(app).await,

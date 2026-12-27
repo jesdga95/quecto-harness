@@ -196,6 +196,25 @@ fn mode(info: &Result<llm::Info, llm::Error>) -> String {
     }
 }
 
+fn reading_json(
+    info: &Result<llm::Info, llm::Error>,
+    models: &Result<Vec<llm::Model>, llm::Error>,
+) -> Obj {
+    let shown = info.clone().unwrap_or_default();
+    Obj::new()
+        .put("mode", &mode(info))
+        .put("build", &shown.build)
+        .put("autoload", &shown.autoload)
+        .put("detect_error", text(info.as_ref().err()))
+        .put("detect_kind", kind(info.as_ref().err()))
+        .put(
+            "models",
+            &models_json(models.as_deref().unwrap_or_default()),
+        )
+        .put("models_error", text(models.as_ref().err()))
+        .put("models_kind", kind(models.as_ref().err()))
+}
+
 fn client(app: &App, a: &Agent) -> Arc<llm::Client> {
     app.pool.get(&a.url, &a.key, &a.protocol)
 }
@@ -289,27 +308,32 @@ impl App {
     pub(crate) async fn reading(&self, a: &Agent, refresh: bool, gone: &CancellationToken) -> Obj {
         let info = self.info(a, gone).await;
         let models = self.models(a, refresh, gone).await;
-        let shown = info.clone().unwrap_or_default();
-        Obj::new()
-            .put("mode", &mode(&info))
-            .put("build", &shown.build)
-            .put("autoload", &shown.autoload)
-            .put("detect_error", text(info.as_ref().err()))
-            .put("detect_kind", kind(info.as_ref().err()))
-            .put(
-                "models",
-                &models_json(models.as_deref().unwrap_or_default()),
+        reading_json(&info, &models)
+    }
+
+    /// What the address last answered, however old, without asking it. Nothing
+    /// is known of one not read yet, which is not an error.
+    fn held(&self, a: &Agent) -> Obj {
+        let (info, models) = self.reading_of(a, |r| {
+            (
+                r.info.as_ref().map(|(_, v)| v.clone()),
+                r.models.as_ref().map(|(_, v)| v.clone()),
             )
-            .put("models_error", text(models.as_ref().err()))
-            .put("models_kind", kind(models.as_ref().err()))
+        });
+        reading_json(
+            &info.unwrap_or_else(|| Ok(llm::Info::default())),
+            &models.unwrap_or_else(|| Ok(Vec::new())),
+        )
     }
 }
 
-pub async fn state(app: &Arc<App>, gone: &CancellationToken) -> Reply {
+/// With `held=1` the reply waits for no model server.
+pub async fn state(app: &Arc<App>, req: Req) -> Reply {
     let cfg = app.cfg.config();
     // Only the active agent is read: the rest are asked for one at a time.
     let mut out = match cfg.agent() {
-        Some(a) => app.reading(a, false, gone).await,
+        Some(a) if req.query("held") == "1" => app.held(a),
+        Some(a) => app.reading(a, false, &req.gone).await,
         None => {
             let why = if cfg.agents.is_empty() {
                 NO_AGENT

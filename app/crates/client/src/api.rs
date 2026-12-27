@@ -114,8 +114,19 @@ impl Client {
         self.send("POST", path, &serde_json::Map::new()).await
     }
 
+    /// The state with what is already known of the model server.
+    pub async fn get_held_state(&self) -> Result<State> {
+        self.state_at("/api/state?held=1").await
+    }
+
+    /// The state once the model server has answered or been given up on, which
+    /// can take fifteen seconds.
     pub async fn get_state(&self) -> Result<State> {
-        let wire: p::State = self.get("/api/state").await?;
+        self.state_at("/api/state").await
+    }
+
+    async fn state_at(&self, path: &str) -> Result<State> {
+        let wire: p::State = self.get(path).await?;
         self.recall().projects.clone_from(&wire.projects);
         Ok(map::state(wire))
     }

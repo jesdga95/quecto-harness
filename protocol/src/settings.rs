@@ -154,7 +154,8 @@ wire! {
         pub error: String,
     }
 
-    /// GET /api/state.
+    /// GET /api/state. With `held=1`, what the model server last said is sent
+    /// without asking it again.
     pub struct State {
         pub mode: ServerMode,
         pub build: String,

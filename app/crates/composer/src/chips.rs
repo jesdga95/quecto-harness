@@ -304,7 +304,7 @@ impl Composer {
         let app = self.store.app.read(cx);
         let current = app.active_agent().cloned();
         let any = !app.agents.is_empty();
-        let problem = if app.agent_ready() {
+        let problem = if app.agent_ready() || app.unheard() {
             String::new()
         } else {
             probe_message(

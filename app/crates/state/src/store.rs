@@ -71,6 +71,8 @@ struct Tasks {
     feed: Option<Task<()>>,
     routines: Option<Task<()>>,
     refreshed: Option<Instant>,
+    /// The wait for the model server to say what it holds. A later one ends it.
+    reading: Option<Task<()>>,
     /// Runs already seen in routines, so a new one refetches the sessions.
     routine_runs: String,
     /// Bumped when the screen moves to another conversation.
@@ -322,15 +324,34 @@ impl Store {
     // Startup and the catalog.
 
     pub async fn refresh_state(&self, cx: &mut AsyncApp) -> bool {
-        let got = self.client.get_state().await;
+        let got = self.client.get_held_state().await;
         cx.update(|cx| {
             let Some(state) = self.guard(got, cx) else {
                 return false;
             };
             Self::edit(&self.app, cx, |a| a.take_state(state));
             self.sync_work_mode(cx);
+            self.read_model_server(cx);
             true
         })
+    }
+
+    /// Quiet: a harness that does not answer is reported by its streams.
+    fn read_model_server(&self, cx: &mut App) {
+        Self::edit(&self.app, cx, |a| a.asking = true);
+        let store = self.clone();
+        let reading = cx.spawn(async move |cx| {
+            let got = store.client.get_state().await;
+            cx.update(|cx| {
+                Self::edit(&store.app, cx, |a| {
+                    a.asking = false;
+                    if let Ok(state) = got {
+                        a.take_reading(state);
+                    }
+                });
+            });
+        });
+        self.tasks.borrow_mut().reading = Some(reading);
     }
 
     pub fn init(&self, cx: &mut App) {
