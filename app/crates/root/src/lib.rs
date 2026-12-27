@@ -186,14 +186,11 @@ impl Root {
     fn app_changed(&mut self, cx: &mut Context<Self>) {
         cx.notify();
         let app = self.store.app.read(cx);
-        let (ready, failed) = (app.ready, !app.error.is_empty());
+        let ready = app.ready;
         let Some(loading) = self.loading.clone().filter(|_| self.arriving.is_none()) else {
             return;
         };
         if !ready {
-            if failed {
-                loading.update(cx, |l, cx| l.hush(cx));
-            }
             return;
         }
         loading.update(cx, |l, cx| l.leave(cx));

@@ -345,7 +345,6 @@ fn start(shell: Shell, connected: Connected, shown: mpsc::Receiver<()>, cx: &mut
             cx.update(|cx| opening.rebuild(cx));
         }
         Err(why) => {
-            cx.update(|cx| loading::current(cx).update(cx, |l, cx| l.hush(cx)));
             ask(
                 &opening,
                 "Quecto Harness could not start",

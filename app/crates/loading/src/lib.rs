@@ -10,8 +10,8 @@ use std::{
 
 use glow::Glow;
 use gpui::{
-    App, Context, Entity, Global, GroupAnimation, GroupPose, IntoElement, Render, Task, Window,
-    div, point, prelude::*, px, relative,
+    App, Context, Entity, Global, GroupAnimation, GroupPose, IntoElement, Render, Window, div,
+    point, prelude::*, px, relative,
 };
 use posed::Posed;
 use theme::{
@@ -27,8 +27,6 @@ const fn ms(value: u64) -> Duration {
 
 /// How often a pose is asked for while nothing else draws.
 const FRAME: Duration = ms(16);
-/// A wait longer than this says what is being waited for.
-const SLOW: Duration = ms(1500);
 /// How long [`Loading::leave`] needs, with room for a slow first frame of the page.
 pub const LEAVING: Duration = ms(700);
 
@@ -59,7 +57,6 @@ pub fn current(cx: &mut App) -> Entity<Loading> {
 #[derive(Default)]
 struct Times {
     began: Option<Duration>,
-    said: Option<Duration>,
     leaving: bool,
     left: Option<Duration>,
 }
@@ -75,7 +72,7 @@ impl Times {
         share(now, *self.began.get_or_insert(now), delay, length)
     }
 
-    /// What is left of the logo, name and text.
+    /// What is left of the logo and name.
     fn remaining(&mut self, now: Duration) -> f32 {
         if !self.leaving {
             return 1.;
@@ -92,11 +89,6 @@ impl Times {
         EASE_OUT.at(self.since_began(now, ms(120), ms(500))) * self.remaining(now)
     }
 
-    fn text(&mut self, now: Duration) -> f32 {
-        let said = *self.said.get_or_insert(now);
-        EASE_OUT.at(share(now, said, ms(0), ms(400))) * self.remaining(now)
-    }
-
     /// How far the braces still have to open.
     fn closed(&mut self, now: Duration) -> f32 {
         1. - EASE_OPEN.at(self.since_began(now, ms(60), ms(700)))
@@ -111,10 +103,7 @@ impl Times {
 pub struct Loading {
     times: Arc<Mutex<Times>>,
     glow: Entity<Glow>,
-    slow: bool,
-    quiet: bool,
     leaving: bool,
-    _slow: Task<()>,
 }
 
 impl Loading {
@@ -122,24 +111,7 @@ impl Loading {
         Self {
             times: Arc::default(),
             glow: cx.new(Glow::gathering),
-            slow: false,
-            quiet: false,
             leaving: false,
-            _slow: cx.spawn(async |loading, cx| {
-                cx.background_executor().timer(SLOW).await;
-                let _ = loading.update(cx, |loading, cx| {
-                    loading.slow = true;
-                    cx.notify();
-                });
-            }),
-        }
-    }
-
-    /// Says nothing more, for a wait that has failed.
-    pub fn hush(&mut self, cx: &mut Context<Self>) {
-        if !self.quiet {
-            self.quiet = true;
-            cx.notify();
         }
     }
 
@@ -207,7 +179,7 @@ impl Loading {
 impl Render for Loading {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = cx.theme();
-        let (page, ink, muted) = (t.page, t.text, t.muted);
+        let (page, ink) = (t.page, t.text);
         let name = div()
             .mt(u(20.))
             .medium()
@@ -217,13 +189,6 @@ impl Render for Loading {
             // The tracking after the last letter comes back off.
             .mr(u(-0.18 * NAME))
             .child(tracked("QUECTO", NAME, 0.18, cx));
-        let text = div()
-            .debug_selector(|| "app.loading.text".into())
-            .mt(u(12.))
-            .text_size(u(13.5))
-            .line_height(u(20.))
-            .text_color(muted)
-            .child("Starting the server");
         div()
             .debug_selector(|| "app.loading".into())
             .relative()
@@ -242,10 +207,7 @@ impl Render for Loading {
                     .flex_col()
                     .items_center()
                     .child(self.mark(cx))
-                    .child(self.fade(name, Times::name))
-                    .when(self.slow && !self.quiet, |d| {
-                        d.child(self.fade(text, Times::text))
-                    }),
+                    .child(self.fade(name, Times::name)),
             )
             // Under the page, a press belongs to the page.
             .when(!self.leaving, |d| d.window_drag())
