@@ -38,6 +38,8 @@ pub struct ProseState {
     order: u64,
     reveal: Reveal,
     fade: Fade,
+    /// Text that streamed in has yet to finish fading.
+    fading: bool,
     layout: Option<Arc<DocLayout>>,
     /// The source length `layout` was made from.
     laid: usize,
@@ -75,6 +77,7 @@ impl ProseState {
             order: 0,
             reveal: Reveal::new("", false, Instant::now()),
             fade: Fade::default(),
+            fading: false,
             layout: None,
             laid: usize::MAX,
             pending: None,
@@ -335,14 +338,8 @@ impl ProseState {
     /// Moves the reveal on and asks for the next frame it needs.
     fn animate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let now = Instant::now();
+        self.fading |= self.reveal.streaming();
         self.reveal.tick(&self.source, now);
-        if let Some(layout) = &self.layout {
-            if self.reveal.streaming() || self.fade.active() {
-                self.fade.record(layout.text_len, now);
-            } else {
-                self.fade = Fade::settled(layout.text_len);
-            }
-        }
         match self.reveal.next(&self.source, now) {
             Some(wait) if wait.is_zero() => window.request_animation_frame(),
             Some(wait) => {
@@ -354,8 +351,22 @@ impl ProseState {
             }
             None => {}
         }
+    }
+
+    /// Starts the fade of what the layout about to be painted has added.
+    fn fade_in(&mut self, window: &mut Window, cx: &App) {
+        let Some(len) = self.layout.as_ref().map(|l| l.text_len) else {
+            return;
+        };
+        if !self.fading || cx.reduce_motion() {
+            self.fade = Fade::settled(len);
+            return;
+        }
+        self.fade.record(len, Instant::now());
         if self.fade.active() {
             window.request_animation_frame();
+        } else if !self.reveal.streaming() && self.laid == self.source.len() {
+            self.fading = false;
         }
     }
 }
@@ -460,6 +471,7 @@ impl Element for Prose {
         cx: &mut App,
     ) -> Prepaint {
         let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
+        self.state.update(cx, |state, cx| state.fade_in(window, cx));
         let layout = self.state.read(cx).layout.clone();
         let stops = layout
             .as_ref()
@@ -500,6 +512,7 @@ impl Element for Prose {
         let state = self.state.read(cx);
         let painter = Painter {
             tokens: **cx.theme(),
+            zoom: cx.theme().zoom(),
             selection: selection_color(cx.theme().is_dark()),
             selected,
             scroll: state.scroll.clone(),
@@ -781,6 +794,7 @@ struct Regions {
 
 struct Painter {
     tokens: Tokens,
+    zoom: f32,
     selection: Hsla,
     selected: Range<usize>,
     scroll: HashMap<(usize, usize), f32>,
@@ -818,6 +832,29 @@ pub(crate) fn icon_bytes(icon: Icon) -> (&'static str, &'static [u8]) {
         ),
         Icon::Check => ("text/Check.svg", include_bytes!("../assets/Check.svg")),
     }
+}
+
+/// The blur a word starts with, as a standard deviation in CSS px.
+const BLUR: f32 = 3.0;
+const COPIES: usize = 12;
+
+/// Where to draw a glyph and its copies so that it looks blurred at `alpha`,
+/// and the opacity of each. The copies close in and give way to the glyph as
+/// it becomes solid, and all of them together weigh no more than `alpha`.
+fn soft(alpha: f32, zoom: f32) -> impl Iterator<Item = (Point<Pixels>, f32)> {
+    let halo = 1.0 - alpha;
+    let deviation = BLUR * zoom * halo;
+    let around = (0..COPIES).map(move |i| {
+        let ring = (i as f32 + 0.5) / COPIES as f32;
+        let reach = deviation * (-2.0 * (1.0 - ring).ln()).sqrt();
+        // The golden angle spreads them evenly.
+        let turn = i as f32 * 2.399_963;
+        let offset = point(px(reach * turn.cos()), px(reach * turn.sin()));
+        (offset, alpha * halo / COPIES as f32)
+    });
+    around
+        .chain([(Point::default(), alpha * alpha)])
+        .filter(move |_| alpha > 0.0)
 }
 
 impl Painter {
@@ -1020,15 +1057,22 @@ impl Painter {
                 }
                 let origin = point(left + glyph.position.x, baseline + glyph.position.y);
                 if glyph.is_emoji {
-                    let _ = window.paint_emoji(origin, shaped.font_id, glyph.id, font_size);
+                    // An emoji has no opacity, so it appears half way.
+                    if alpha >= 0.5 {
+                        let _ = window.paint_emoji(origin, shaped.font_id, glyph.id, font_size);
+                    }
+                } else if alpha < 1.0 {
+                    for (offset, share) in soft(alpha, self.zoom) {
+                        let _ = window.paint_glyph(
+                            origin + offset,
+                            shaped.font_id,
+                            glyph.id,
+                            font_size,
+                            color.opacity(share),
+                        );
+                    }
                 } else {
-                    let _ = window.paint_glyph(
-                        origin,
-                        shaped.font_id,
-                        glyph.id,
-                        font_size,
-                        color.opacity(alpha),
-                    );
+                    let _ = window.paint_glyph(origin, shaped.font_id, glyph.id, font_size, color);
                 }
             }
         }

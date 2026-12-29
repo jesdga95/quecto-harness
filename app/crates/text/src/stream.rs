@@ -19,6 +19,8 @@ const PAINT: Duration = Duration::from_millis(66);
 #[derive(Debug)]
 pub struct Reveal {
     pos: usize,
+    /// Characters the pace has allowed past `pos`, short of a whole word.
+    credit: f32,
     shown: usize,
     last: Instant,
     painted: Instant,
@@ -32,6 +34,7 @@ impl Reveal {
     pub fn new(source: &str, live: bool, now: Instant) -> Reveal {
         Reveal {
             pos: source.len(),
+            credit: 0.0,
             shown: source.len(),
             last: now,
             painted: now,
@@ -45,6 +48,7 @@ impl Reveal {
     pub fn set(&mut self, old: &str, new: &str, live: bool, still: bool, now: Instant) {
         if self.pos >= old.len() {
             self.last = now;
+            self.credit = 0.0;
         }
         if new != old {
             self.changed = now;
@@ -88,23 +92,37 @@ impl Reveal {
         let from = source.floor_char_boundary(self.pos);
         let left = source[from..].chars().count() as f32;
         let rate = MIN_RATE.max(left / CATCH_UP);
-        let step = ((rate * dt).round() as usize).max(1);
-        let mut next = source[from..]
-            .char_indices()
-            .nth(step)
-            .map_or(source.len(), |(i, _)| from + i);
-        // Whole words only.
-        next += source[next..]
-            .find(char::is_whitespace)
-            .unwrap_or(source.len() - next);
+        self.credit = (self.credit + rate * dt).min(left);
+        // Whole words only, each with the white space before it.
+        let (mut next, mut spent, mut seen, mut in_word) = (from, 0, 0, false);
+        for (i, c) in source[from..].char_indices() {
+            if c.is_whitespace() && in_word {
+                if seen as f32 > self.credit {
+                    break;
+                }
+                (next, spent) = (from + i, seen);
+            }
+            in_word = !c.is_whitespace();
+            seen += 1;
+        }
+        if seen as f32 <= self.credit {
+            (next, spent) = (source.len(), seen);
+        }
+        if next == from {
+            return true;
+        }
         let quiet = now.saturating_duration_since(self.changed) >= HOLD;
         if next == source.len() && self.live && !quiet && !source.ends_with(char::is_whitespace) {
             // A word still arriving waits for the rest of it.
             match source[..next].rfind([' ', '\n']) {
-                Some(gap) if gap + 1 > from => next = gap + 1,
+                Some(gap) if gap + 1 > from => {
+                    next = gap + 1;
+                    spent = source[from..next].chars().count();
+                }
                 _ => return false,
             }
         }
+        self.credit = (self.credit - spent as f32).max(0.0);
         self.pos = next;
         true
     }
@@ -136,10 +154,18 @@ impl Reveal {
     }
 }
 
+/// Text drawn at one moment.
+#[derive(Clone, Debug)]
+struct Stamp {
+    from: usize,
+    to: usize,
+    at: Instant,
+}
+
 /// When each stretch of the drawn text appeared, for the words still fading.
 #[derive(Clone, Default, Debug)]
 pub struct Fade {
-    stamps: VecDeque<(usize, Instant)>,
+    stamps: VecDeque<Stamp>,
     settled: usize,
 }
 
@@ -154,32 +180,37 @@ impl Fade {
 
     /// Records that the drawn text reached `len` bytes at `now`.
     pub fn record(&mut self, len: usize, now: Instant) {
-        let top = self.stamps.back().map_or(self.settled, |s| s.0);
+        let top = self.stamps.back().map_or(self.settled, |s| s.to);
         if len > top {
-            self.stamps.push_back((len, now));
+            self.stamps.push_back(Stamp {
+                from: top,
+                to: len,
+                at: now,
+            });
         }
         while self
             .stamps
             .front()
-            .is_some_and(|s| now.saturating_duration_since(s.1) >= FADE)
+            .is_some_and(|s| now.saturating_duration_since(s.at) >= FADE + PAINT)
         {
-            if let Some((len, _)) = self.stamps.pop_front() {
-                self.settled = len;
+            if let Some(stamp) = self.stamps.pop_front() {
+                self.settled = stamp.to;
             }
         }
     }
 
-    /// The opacity of a word starting at byte `at`.
+    /// The opacity of a word starting at byte `at`. Words drawn together start
+    /// one after another over the time until the next are drawn.
     pub fn alpha(&self, at: usize, now: Instant) -> f32 {
         if at < self.settled {
             return 1.0;
         }
-        match self.stamps.iter().find(|s| s.0 > at) {
-            Some((_, when)) => {
-                ease(now.saturating_duration_since(*when).as_secs_f32() / FADE.as_secs_f32())
-            }
-            None => 1.0,
-        }
+        let Some(stamp) = self.stamps.iter().find(|s| s.to > at) else {
+            return 1.0;
+        };
+        let place = at.saturating_sub(stamp.from) as f32 / (stamp.to - stamp.from) as f32;
+        let begins = stamp.at + PAINT.mul_f32(place);
+        ease(now.saturating_duration_since(begins).as_secs_f32() / FADE.as_secs_f32())
     }
 
     pub fn active(&self) -> bool {
@@ -262,5 +293,36 @@ mod tests {
         reveal.set("", &source, true, false, start);
         run(&mut reveal, &source, start, 2000);
         assert!(source.is_char_boundary(reveal.shown()));
+    }
+
+    #[test]
+    fn a_word_waits_for_its_turn() {
+        let start = Instant::now();
+        let source = "word ".repeat(12);
+        let mut reveal = Reveal::new("", true, start);
+        reveal.set("", &source, true, false, start);
+        // At 200 characters a second, a frame has room for less than a word.
+        let (mut now, mut last, mut most) = (start, 0, 0);
+        for _ in 0..12 {
+            now += Duration::from_millis(8);
+            reveal.tick(&source, now);
+            most = most.max(reveal.pos - last);
+            last = reveal.pos;
+        }
+        assert!(last > 0 && most <= 6, "{most} at once, {last} in all");
+    }
+
+    #[test]
+    fn words_drawn_together_start_in_turn() {
+        let start = Instant::now();
+        let mut fade = Fade::settled(10);
+        fade.record(40, start);
+        assert_eq!(fade.alpha(9, start), 1.0);
+        assert_eq!((fade.alpha(10, start), fade.alpha(30, start)), (0.0, 0.0));
+        let soon = start + Duration::from_millis(120);
+        let alphas = [10, 20, 30].map(|at| fade.alpha(at, soon));
+        assert!(alphas[0] > alphas[1] && alphas[1] > alphas[2] && alphas[2] > 0.0);
+        fade.record(40, start + FADE + PAINT);
+        assert!(!fade.active());
     }
 }

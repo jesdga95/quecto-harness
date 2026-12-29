@@ -1013,12 +1013,14 @@ fn streamed_code_colours_in_place() {
     // The reveal is paced by the clock.
     let grow = |cx: &mut HeadlessAppContext, source: &'static str| {
         cx.update(|cx| state.update(cx, |s, cx| s.set_text(source, true, cx)));
-        std::thread::sleep(std::time::Duration::from_millis(600));
-        cx.update_window(window, |_, window, cx| {
-            window.refresh();
-            window.draw(cx).clear(cx);
-        })
-        .expect("window");
+        for _ in 0..40 {
+            std::thread::sleep(std::time::Duration::from_millis(16));
+            cx.update_window(window, |_, window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            })
+            .expect("window");
+        }
     };
     let seen = |cx: &mut HeadlessAppContext| {
         let height = cx.update(|cx| state.read(cx).layout().expect("drawn").height);
@@ -1040,6 +1042,64 @@ fn streamed_code_colours_in_place() {
     let coloured = seen(&mut cx);
     assert_eq!(plain.0, coloured.0);
     assert_ne!(plain.1, coloured.1);
+}
+
+/// Words that stream in only ever get darker. One drawn solid before its fade
+/// begins would lighten the page again.
+fn streamed_words_never_flash() {
+    let mut cx = HeadlessAppContext::with_platform(
+        gpui_platform::current_platform(true).text_system(),
+        Arc::new(NoAssets),
+        gpui_platform::current_headless_renderer,
+    );
+    cx.update(|cx| {
+        theme::init(cx).expect("theme");
+        theme::set_pref(cx, theme::SchemePref::Light);
+        text::init(cx).expect("fonts");
+    });
+    let window: AnyWindowHandle = cx
+        .open_window(size(px(800.), px(200.)), |_, cx| {
+            cx.new(|cx| Page(vec![cx.new(ProseState::new)]))
+        })
+        .expect("window")
+        .into();
+    let state = cx
+        .update_window(window, |view, _, cx| {
+            view.downcast::<Page>().expect("page").read(cx).0[0].clone()
+        })
+        .expect("window");
+    let words = "Herons wade in the shallows and wait for a fish to pass by them. ".repeat(3);
+    let ends: Vec<usize> = words.match_indices(' ').map(|(i, _)| i + 1).collect();
+    let shots = std::env::var_os("STREAM_SHOTS").map(std::path::PathBuf::from);
+    let mut ink = Vec::new();
+    for frame in 0..120 {
+        // Five words at a time, as a server sends them.
+        let arrived = ends[(frame / 8 * 5 + 4).min(ends.len() - 1)];
+        cx.update(|cx| {
+            state.update(cx, |s, cx| {
+                s.set_text(words[..arrived].to_owned(), true, cx)
+            })
+        });
+        std::thread::sleep(std::time::Duration::from_millis(8));
+        let image = cx.capture_screenshot(window).expect("a frame");
+        if let Some(folder) = &shots {
+            image
+                .save(folder.join(format!("{frame:03}.png")))
+                .expect("saved");
+        }
+        let back = image.get_pixel(0, image.height() - 1).0;
+        let dark = |p: &image::Rgba<u8>| {
+            u64::from(back[1].saturating_sub(p.0[1])) + u64::from(p.0[1].saturating_sub(back[1]))
+        };
+        ink.push(image.pixels().map(dark).sum::<u64>());
+    }
+    let whole = *ink.last().expect("frames") as f64;
+    assert!(whole > 0.0);
+    let drop = ink.windows(2).map(|w| w[0] as f64 - w[1] as f64);
+    let worst = drop.fold(0.0, f64::max) / whole;
+    let steps = ink.windows(2).filter(|w| w[1] > w[0]).count();
+    println!("frames that grew: {steps}, worst loss: {worst:.4}");
+    assert!(worst < 0.005, "{ink:?}");
 }
 
 /// An area that is no longer painted keeps no layout, and so no grammar, alive.
@@ -1083,6 +1143,8 @@ fn main() {
     println!("tabs_in_the_record: ok");
     streamed_code_colours_in_place();
     println!("streamed_code_colours_in_place: ok");
+    streamed_words_never_flash();
+    println!("streamed_words_never_flash: ok");
     hidden_area_keeps_no_layout();
     println!("hidden_area_keeps_no_layout: ok");
     typed_messages();

@@ -537,8 +537,14 @@ impl Stage {
         self.check(got == want, &format!("{what}: got {got}, want {want}"));
     }
 
+    /// Words of a reply go on appearing for a moment after its turn has ended.
     pub fn expect_text(&mut self, text: &str) {
-        let ok = self.sees(text);
+        let end = Instant::now() + Duration::from_secs(2);
+        let mut ok = self.sees(text);
+        while !ok && Instant::now() < end {
+            self.step();
+            ok = self.sees(text);
+        }
         self.check(ok, &format!("the words {text:?} are not on screen"));
     }
 
