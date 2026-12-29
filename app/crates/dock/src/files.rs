@@ -483,7 +483,7 @@ impl FilesPane {
                 shown: None,
             });
             let source = picture::Source::Project {
-                session: self.store.session.read(cx).id.clone(),
+                project: self.store.app.read(cx).project_path.clone(),
                 path: path.clone(),
             };
             let got = picture::fetch(&self.store, source, cx);
@@ -840,7 +840,7 @@ fn copy_item(store: &Store, path: &str) -> MenuItem {
     let (store, path) = (store.clone(), path.to_owned());
     MenuItem::new("Copy image", Icon::Copy, move |_, cx| {
         let source = picture::Source::Project {
-            session: store.session.read(cx).id.clone(),
+            project: store.app.read(cx).project_path.clone(),
             path: path.clone(),
         };
         picture::copy(&store, source, &path, cx)

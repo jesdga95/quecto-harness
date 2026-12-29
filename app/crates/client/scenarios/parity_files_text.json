@@ -646,7 +646,27 @@
      ]
     }
    },
+   "GET /api/projects/dir": {
+    "body": {
+     "root": "/Users/demo/Projects/quecto-harness",
+     "path": "",
+     "entries": [
+      {
+       "name": "go.mod",
+       "bytes": 120
+      }
+     ]
+    }
+   },
    "GET /api/sessions/sess_a/file": {
+    "body": {
+     "path": "go.mod",
+     "kind": "text",
+     "bytes": 120,
+     "content": "module quecto-harness\n\ngo 1.25\n"
+    }
+   },
+   "GET /api/projects/file": {
     "body": {
      "path": "go.mod",
      "kind": "text",

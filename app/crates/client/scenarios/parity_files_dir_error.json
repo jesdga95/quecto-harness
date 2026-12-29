@@ -639,6 +639,12 @@
     "body": {
      "error": "The folder could not be read."
     }
+   },
+   "GET /api/projects/dir": {
+    "status": 500,
+    "body": {
+     "error": "The folder could not be read."
+    }
    }
   },
   "events": {},

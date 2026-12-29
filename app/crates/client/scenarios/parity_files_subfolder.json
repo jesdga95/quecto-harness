@@ -662,7 +662,51 @@
      ]
     }
    },
+   "GET /api/projects/dir": {
+    "body": {
+     "root": "/Users/demo/Projects/quecto-harness",
+     "path": "",
+     "entries": [
+      {
+       "name": "internal",
+       "dir": true
+      },
+      {
+       "name": "web",
+       "dir": true
+      },
+      {
+       "name": "AGENTS.md",
+       "bytes": 2100
+      },
+      {
+       "name": "go.mod",
+       "bytes": 90
+      },
+      {
+       "name": "Makefile",
+       "bytes": 640
+      }
+     ]
+    }
+   },
    "GET /api/sessions/sess_a/dir?path=internal": {
+    "body": {
+     "root": "/Users/demo/Projects/quecto-harness",
+     "path": "internal",
+     "entries": [
+      {
+       "name": "server",
+       "dir": true
+      },
+      {
+       "name": "store.go",
+       "bytes": 900
+      }
+     ]
+    }
+   },
+   "GET /api/projects/dir?path=internal": {
     "body": {
      "root": "/Users/demo/Projects/quecto-harness",
      "path": "internal",

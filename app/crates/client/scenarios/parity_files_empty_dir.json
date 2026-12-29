@@ -640,6 +640,13 @@
      "path": "",
      "entries": []
     }
+   },
+   "GET /api/projects/dir": {
+    "body": {
+     "root": "/Users/demo/Projects/quecto-harness",
+     "path": "",
+     "entries": []
+    }
    }
   },
   "events": {},

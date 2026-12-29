@@ -838,10 +838,7 @@ fn linked(written: &[&str], link: &str, cx: &mut TestAppContext) -> Vec<String> 
     settle(&mock, cx);
     let asked = mock.requests().into_iter();
     asked
-        .filter_map(|r| {
-            r.1.split_once("/file?path=")
-                .map(|p| p.1.replace("%2F", "/"))
-        })
+        .filter_map(|r| r.1.split_once("path=").map(|p| p.1.replace("%2F", "/")))
         .collect()
 }
 

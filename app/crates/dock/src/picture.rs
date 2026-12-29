@@ -22,8 +22,8 @@ fn format(path: &str) -> Option<ImageFormat> {
 
 /// Where a file's bytes are held by the harness.
 pub(crate) enum Source {
-    /// One in the session's project.
-    Project { session: String, path: String },
+    /// One in the project.
+    Project { project: String, path: String },
     /// One stored for a message.
     Stored(String),
 }
@@ -33,7 +33,7 @@ pub(crate) fn fetch(store: &Store, source: Source, cx: &App) -> Task<Result<Vec<
     let client = store.client.clone();
     cx.spawn(async move |_| {
         let got = match source {
-            Source::Project { session, path } => client.file_bytes(&session, &path).await,
+            Source::Project { project, path } => client.file_bytes(&project, &path).await,
             Source::Stored(file) => client.attachment_bytes(&file).await,
         };
         match got {

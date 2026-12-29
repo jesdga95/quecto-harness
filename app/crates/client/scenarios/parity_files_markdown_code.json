@@ -646,7 +646,27 @@
      ]
     }
    },
+   "GET /api/projects/dir": {
+    "body": {
+     "root": "/Users/demo/Projects/quecto-harness",
+     "path": "",
+     "entries": [
+      {
+       "name": "README.md",
+       "bytes": 120
+      }
+     ]
+    }
+   },
    "GET /api/sessions/sess_a/file": {
+    "body": {
+     "path": "README.md",
+     "kind": "text",
+     "bytes": 120,
+     "content": "# Quecto\n\nA small agent.\n"
+    }
+   },
+   "GET /api/projects/file": {
     "body": {
      "path": "README.md",
      "kind": "text",

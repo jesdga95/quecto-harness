@@ -661,6 +661,34 @@
       }
      ]
     }
+   },
+   "GET /api/projects/dir": {
+    "body": {
+     "root": "/Users/demo/Projects/quecto-harness",
+     "path": "",
+     "entries": [
+      {
+       "name": "internal",
+       "dir": true
+      },
+      {
+       "name": "web",
+       "dir": true
+      },
+      {
+       "name": "AGENTS.md",
+       "bytes": 2100
+      },
+      {
+       "name": "go.mod",
+       "bytes": 90
+      },
+      {
+       "name": "Makefile",
+       "bytes": 640
+      }
+     ]
+    }
    }
   },
   "events": {},

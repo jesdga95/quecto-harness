@@ -78,10 +78,7 @@ fn scan(
     let asked = |mock: &Mock| -> Vec<String> {
         let requests = mock.requests().into_iter();
         requests
-            .filter_map(|r| {
-                r.1.split_once("/file?path=")
-                    .map(|p| p.1.replace("%2F", "/"))
-            })
+            .filter_map(|r| r.1.split_once("path=").map(|p| p.1.replace("%2F", "/")))
             .collect()
     };
     let before = asked(&mock).len();
