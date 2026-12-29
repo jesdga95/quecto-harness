@@ -352,7 +352,6 @@ impl Sidebar {
             .bottom_0()
             .flex()
             .items_center()
-            .pt(u(3.5))
             .when_some(self.focus.get(key), |d, (_, act)| d.track_focus(act))
             .when(!shown, |d| {
                 d.group_opacity(0.0)
