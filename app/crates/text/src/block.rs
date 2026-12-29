@@ -211,6 +211,8 @@ impl Ctx<'_> {
     }
 
     fn label(&self, text: &str, face: Face, x: f32, baseline: f32, ink: Ink) -> (Run, f32) {
+        // A file's name may hold a line break, and a label has one line.
+        let text = &text.replace(['\n', '\r'], " ");
         let line = self.shaper.shape(text, &face);
         let width = f32::from(line.width);
         let run = Run {

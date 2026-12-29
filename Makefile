@@ -7,6 +7,7 @@ app:
 test:
 	tools/cargo test --manifest-path server/Cargo.toml --workspace
 	tools/cargo test --manifest-path app/Cargo.toml --workspace --exclude day
+	tools/cargo test --manifest-path app/Cargo.toml -p text --features headless --test layout
 	app/crates/day/run
 
 check:
