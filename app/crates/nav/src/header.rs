@@ -200,6 +200,9 @@ impl Header {
         let left = self.left_pad(inset);
         let figures = self.width - left - 14.0 > DROP_FIGURES;
         let (panel, open, wide, crowded) = (dock.panel, dock.section, dock.wide, dock.crowded);
+        // Agents and Shell list the open conversation's own work, so with no
+        // conversation open they have nothing to show and no button.
+        let conversation_open = !session.id.is_empty();
         let planned = session.draft.is_some();
         let runs = session.runs.len();
         let agents = if session
@@ -397,42 +400,47 @@ impl Header {
             window,
             cx,
         ));
-        let mut team = vec![Icon::UsersThree.size(16.0).into_any_element()];
-        if runs > 0 {
-            if let Some(kind) = agents {
-                team.push(Mark::new(kind).into_any_element());
+        // Agents and Shell list the open conversation's own work, so with no
+        // conversation open they have nothing to show and no button.
+        let open = conversation_open;
+        if open {
+            let mut team = vec![Icon::UsersThree.size(16.0).into_any_element()];
+            if runs > 0 {
+                if let Some(kind) = agents {
+                    team.push(Mark::new(kind).into_any_element());
+                }
+                if figures {
+                    team.push(figure(runs.to_string(), cx).into_any_element());
+                }
             }
-            if figures {
-                team.push(figure(runs.to_string(), cx).into_any_element());
+            row = row.child(button(
+                "header.section:agents",
+                "Agents",
+                Section::Agents,
+                runs > 0,
+                team,
+                window,
+                cx,
+            ));
+            let mut shell = vec![Icon::Terminal.size(16.0).into_any_element()];
+            if processes > 0 {
+                if running {
+                    shell.push(Mark::new(MarkKind::Background).into_any_element());
+                }
+                if figures {
+                    shell.push(figure(processes.to_string(), cx).into_any_element());
+                }
             }
+            row = row.child(button(
+                "header.section:processes",
+                "Shell",
+                Section::Processes,
+                processes > 0,
+                shell,
+                window,
+                cx,
+            ));
         }
-        row = row.child(button(
-            "header.section:agents",
-            "Agents",
-            Section::Agents,
-            runs > 0,
-            team,
-            window,
-            cx,
-        ));
-        let mut shell = vec![Icon::Terminal.size(16.0).into_any_element()];
-        if processes > 0 {
-            if running {
-                shell.push(Mark::new(MarkKind::Background).into_any_element());
-            }
-            if figures {
-                shell.push(figure(processes.to_string(), cx).into_any_element());
-            }
-        }
-        row = row.child(button(
-            "header.section:processes",
-            "Shell",
-            Section::Processes,
-            processes > 0,
-            shell,
-            window,
-            cx,
-        ));
         if measured.measured || attached > 0 {
             row = row.child(divider(cx));
         }

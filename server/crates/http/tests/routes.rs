@@ -839,6 +839,61 @@ fn folders_are_listed_inside_the_project() {
 }
 
 #[test]
+fn the_file_routes_answer_a_project_with_no_session() {
+    let f = Fixture::new();
+    std::fs::create_dir_all(format!("{}/web", f.project)).unwrap();
+    f.write("hello.py", b"print('hi')\n");
+    let outside = tempfile::tempdir().unwrap();
+    let secret = outside.path().join("secret.txt");
+    std::fs::write(&secret, "no").unwrap();
+    let q = |extra: &str| {
+        format!(
+            "/api/projects{}?project={}&{}",
+            extra,
+            query(&f.project),
+            ""
+        )
+    };
+
+    let body = f.get(&q("/dir")).json();
+    assert_eq!(body["root"], f.project.as_str());
+    assert_eq!(body["path"], "");
+    let names: Vec<&str> = list(&body["entries"])
+        .iter()
+        .filter_map(|e| e["name"].as_str())
+        .collect();
+    assert_eq!(names, ["web", "hello.py"]);
+    let w = f.get(&format!(
+        "/api/projects/dir?project={}&path={}",
+        query(&f.project),
+        query("..")
+    ));
+    assert_eq!(w.status, 403, "{}", w.text());
+
+    let file = f.get(&format!(
+        "/api/projects/file?project={}&path={}",
+        query(&f.project),
+        query("hello.py")
+    ));
+    assert_eq!(file.json()["content"], "print('hi')\n");
+    let w = f.get(&format!(
+        "/api/projects/file?project={}&path={}",
+        query(&f.project),
+        query(secret.to_str().unwrap())
+    ));
+    assert_eq!(w.status, 403, "{}", w.text());
+
+    let w = f.get("/api/projects/dir?project=/nope");
+    assert_eq!(w.status, 404, "{}", w.text());
+    let w = f.call(
+        "POST",
+        &format!("/api/projects/files/nope?project={}", query(&f.project)),
+        json!({}),
+    );
+    assert_eq!(w.status, 404, "{}", w.text());
+}
+
+#[test]
 fn project_files_are_found_by_name() {
     let f = Fixture::new();
     for name in [

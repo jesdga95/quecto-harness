@@ -646,7 +646,25 @@
      ]
     }
    },
+   "GET /api/projects/dir": {
+    "body": {
+     "root": "/Users/demo/Projects/quecto-harness",
+     "path": "",
+     "entries": [
+      {
+       "name": "gone.txt",
+       "bytes": 1
+      }
+     ]
+    }
+   },
    "GET /api/sessions/sess_a/file": {
+    "status": 404,
+    "body": {
+     "error": "No such file."
+    }
+   },
+   "GET /api/projects/file": {
     "status": 404,
     "body": {
      "error": "No such file."

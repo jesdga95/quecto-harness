@@ -646,7 +646,27 @@
      ]
     }
    },
+   "GET /api/projects/dir": {
+    "body": {
+     "root": "/Users/demo/Projects/quecto-harness",
+     "path": "",
+     "entries": [
+      {
+       "name": "dump.sql",
+       "bytes": 41943040
+      }
+     ]
+    }
+   },
    "GET /api/sessions/sess_a/file": {
+    "body": {
+     "path": "dump.sql",
+     "kind": "large",
+     "bytes": 41943040,
+     "content": ""
+    }
+   },
+   "GET /api/projects/file": {
     "body": {
      "path": "dump.sql",
      "kind": "large",

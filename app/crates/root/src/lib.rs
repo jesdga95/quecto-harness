@@ -358,17 +358,15 @@ impl Root {
             )
     }
 
-    /// The header over the conversation and the panel. `width` is theirs.
-    fn conversation(
+    /// The crowded flag for a window of this width, and the panel beside the
+    /// conversation when it is open. Shared by the conversation and the empty
+    /// screen, which carry the same header and dock.
+    fn panel_side(
         &mut self,
         width: f32,
-        away: bool,
         window: &Window,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let lights = self.options.traffic_lights;
-        self.header
-            .update(cx, |h, cx| h.set_frame(width, away, lights, cx));
+    ) -> Option<AnyElement> {
         let dock = self.store.dock.read(cx);
         let (panel, wide) = (dock.panel, dock.wide);
         let crowded = width < SIDE_BY_SIDE;
@@ -386,6 +384,45 @@ impl Root {
         let (page, hair) = (t.page, t.hair);
         let zoom = t.zoom();
         let window_width = f32::from(window.viewport_size().width) / zoom;
+        panel.then(|| {
+            let side = div()
+                .debug_selector(|| "dock.root".into())
+                .flex()
+                .flex_col()
+                .min_h(px(0.0))
+                .bg(page)
+                .children(self.dock.clone());
+            if full {
+                side.flex_1().min_w(px(0.0))
+            } else {
+                side.flex_shrink_0()
+                    .w(u((window_width * 0.38).clamp(400.0, 820.0)))
+                    .border_l(u(1.0))
+                    .border_color(hair)
+            }
+            .into_any_element()
+        })
+    }
+
+    /// Whether the panel takes the whole width, hiding what it sits beside.
+    fn panel_full(&self, width: f32, cx: &App) -> bool {
+        let dock = self.store.dock.read(cx);
+        dock.panel && (dock.wide || width < SIDE_BY_SIDE)
+    }
+
+    /// The header over the conversation and the panel. `width` is theirs.
+    fn conversation(
+        &mut self,
+        width: f32,
+        away: bool,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let lights = self.options.traffic_lights;
+        self.header
+            .update(cx, |h, cx| h.set_frame(width, away, lights, cx));
+        let side = self.panel_side(width, window, cx);
+        let hidden = self.panel_full(width, cx);
         let mut header_style = StyleRefinement::default();
         header_style.size.width = Some(gpui::relative(1.0).into());
         header_style.size.height = Some(u(HEADER).into());
@@ -422,24 +459,6 @@ impl Root {
             );
         // Hidden rather than dropped: the composer keeps what is typed, since
         // its view lives on.
-        let hidden = panel && full;
-        let side = panel.then(|| {
-            let side = div()
-                .debug_selector(|| "dock.root".into())
-                .flex()
-                .flex_col()
-                .min_h(px(0.0))
-                .bg(page)
-                .children(self.dock.clone());
-            if full {
-                side.flex_1().min_w(px(0.0))
-            } else {
-                side.flex_shrink_0()
-                    .w(u((window_width * 0.38).clamp(400.0, 820.0)))
-                    .border_l(u(1.0))
-                    .border_color(hair)
-            }
-        });
         div()
             .relative()
             .flex()
@@ -454,6 +473,61 @@ impl Root {
                     .flex_1()
                     .min_h(px(0.0))
                     .when(!hidden, |d| d.child(column))
+                    .children(side),
+            )
+            .into_any_element()
+    }
+
+    /// The empty screen under the same header: the project as the title, and
+    /// the dock beside it when a section is open.
+    fn empty_page(
+        &mut self,
+        width: f32,
+        away: bool,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let lights = self.options.traffic_lights;
+        self.header
+            .update(cx, |h, cx| h.set_frame(width, away, lights, cx));
+        let side = self.panel_side(width, window, cx);
+        let hidden = self.panel_full(width, cx);
+        let mut header_style = StyleRefinement::default();
+        header_style.size.width = Some(gpui::relative(1.0).into());
+        header_style.size.height = Some(u(HEADER).into());
+        header_style.flex_shrink = Some(0.0);
+        let hero = div()
+            .relative()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.0))
+            .child(self.hero.clone())
+            .when(lights, |d| {
+                d.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .right_0()
+                        .h(u(40.0))
+                        .window_drag(),
+                )
+            });
+        div()
+            .relative()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w(px(0.0))
+            .min_h(px(0.0))
+            .child(AnyView::from(self.header.clone()).cached(header_style))
+            .child(
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_h(px(0.0))
+                    .when(!hidden, |d| d.child(hero))
                     .children(side),
             )
             .into_any_element()
@@ -479,25 +553,18 @@ impl Root {
         });
         let main_width = width - if away { 0.0 } else { SIDEBAR_WIDTH };
         let body = if self.empty {
-            div()
-                .relative()
-                .flex()
-                .flex_col()
-                .flex_1()
-                .min_h(px(0.0))
-                .child(self.hero.clone())
-                .when(lights, |d| {
-                    d.child(
-                        div()
-                            .absolute()
-                            .top_0()
-                            .left_0()
-                            .right_0()
-                            .h(u(40.0))
-                            .window_drag(),
-                    )
-                })
-                .into_any_element()
+            if self.store.app.read(cx).project_path.is_empty() {
+                div()
+                    .relative()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h(px(0.0))
+                    .child(self.hero.clone())
+                    .into_any_element()
+            } else {
+                self.empty_page(main_width, away, window, cx)
+            }
         } else {
             self.conversation(main_width, away, window, cx)
         };

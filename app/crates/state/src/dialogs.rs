@@ -274,14 +274,15 @@ impl Store {
         })
     }
 
-    /// Reveals, copies or opens a file of the open session.
+    /// Reveals, copies or opens a file of the project, with a conversation
+    /// open or not.
     pub fn file_action(&self, path: String, action: FileAction, cx: &mut App) -> Reply<()> {
-        let id = self.session.read(cx).id.clone();
+        let project = self.app.read(cx).project_path.clone();
         self.reply(cx, move |store, cx| async move {
-            if id.is_empty() {
-                return Err("No session is open".to_owned());
+            if project.is_empty() {
+                return Err("No project is open".to_owned());
             }
-            let got = store.client.file_action(&id, &path, action).await;
+            let got = store.client.file_action(&project, &path, action).await;
             got.map_err(|e| {
                 cx.update(|cx| store.toast(&e.message, ToastKind::Error, false, cx));
                 e.message

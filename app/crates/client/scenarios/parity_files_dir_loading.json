@@ -636,6 +636,9 @@
    },
    "GET /api/sessions/sess_a/dir": {
     "hang": true
+   },
+   "GET /api/projects/dir": {
+    "hang": true
    }
   },
   "events": {},

@@ -192,11 +192,15 @@ impl Client {
             .await
     }
 
-    /// An image or a video in the session's project.
-    pub async fn file_bytes(&self, id: &str, path: &str) -> Result<Response> {
+    /// An image or a video in the project.
+    pub async fn file_bytes(&self, project: &str, path: &str) -> Result<Response> {
         self.raw(
             "GET",
-            format!("/api/sessions/{}/file?raw=1&path={}", enc(id), enc(path)),
+            format!(
+                "/api/projects/file?project={}&raw=1&path={}",
+                enc(project),
+                enc(path)
+            ),
             None,
         )
         .await
@@ -496,9 +500,13 @@ impl Client {
         Ok(())
     }
 
-    pub async fn read_file(&self, id: &str, path: &str) -> Result<ProjectFile> {
+    pub async fn read_file(&self, project: &str, path: &str) -> Result<ProjectFile> {
         let wire: p::ProjectFile = self
-            .get(Self::session_path(id, &format!("/file?path={}", enc(path))))
+            .get(format!(
+                "/api/projects/file?project={}&path={}",
+                enc(project),
+                enc(path)
+            ))
             .await?;
         Ok(ProjectFile {
             path: if wire.path.is_empty() {
@@ -512,9 +520,13 @@ impl Client {
         })
     }
 
-    pub async fn list_dir(&self, id: &str, path: &str) -> Result<ProjectDir> {
+    pub async fn list_dir(&self, project: &str, path: &str) -> Result<ProjectDir> {
         let mut wire: ProjectDir = self
-            .get(Self::session_path(id, &format!("/dir?path={}", enc(path))))
+            .get(format!(
+                "/api/projects/dir?project={}&path={}",
+                enc(project),
+                enc(path)
+            ))
             .await?;
         wire.entries.retain(|e| !e.name.is_empty());
         if wire.path.is_empty() {
@@ -523,13 +535,17 @@ impl Client {
         Ok(wire)
     }
 
-    pub async fn file_action(&self, id: &str, path: &str, action: FileAction) -> Result<()> {
+    pub async fn file_action(&self, project: &str, path: &str, action: FileAction) -> Result<()> {
         let action = match action {
             FileAction::Reveal => "reveal",
             FileAction::Copy => "copy",
             FileAction::Open => "open",
         };
-        let path = Self::session_path(id, &format!("/files/{action}?path={}", enc(path)));
+        let path = format!(
+            "/api/projects/files/{action}?project={}&path={}",
+            enc(project),
+            enc(path)
+        );
         let _: p::OkReply = self.empty("POST", path).await?;
         Ok(())
     }

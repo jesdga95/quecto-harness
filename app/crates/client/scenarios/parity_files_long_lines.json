@@ -646,7 +646,27 @@
      ]
     }
    },
+   "GET /api/projects/dir": {
+    "body": {
+     "root": "/Users/demo/Projects/quecto-harness",
+     "path": "",
+     "entries": [
+      {
+       "name": "wide.txt",
+       "bytes": 120
+      }
+     ]
+    }
+   },
    "GET /api/sessions/sess_a/file": {
+    "body": {
+     "path": "wide.txt",
+     "kind": "text",
+     "bytes": 120,
+     "content": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word "
+    }
+   },
+   "GET /api/projects/file": {
     "body": {
      "path": "wide.txt",
      "kind": "text",

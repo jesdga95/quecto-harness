@@ -243,11 +243,34 @@ async fn project(app: &Arc<App>, id: String) -> Result<String, Reply> {
         })
 }
 
+/// The project a file route acts on. A session route names it through the
+/// session; a project route takes it in the query, since the panel browses a
+/// project before any session exists.
+async fn root(app: &Arc<App>, req: &Req, session: Option<String>) -> Result<String, Reply> {
+    match session {
+        Some(id) => project(app, id).await,
+        None => {
+            let asked = req.query("project");
+            app.blocking(move |app| {
+                if app.cfg.has_project(&asked) {
+                    Ok(asked)
+                } else {
+                    Err(reply::error(
+                        StatusCode::NOT_FOUND,
+                        "No project at that path: add it first",
+                    ))
+                }
+            })
+            .await
+        }
+    }
+}
+
 /// One file of the project. Text comes back as JSON. `raw=1` serves the bytes
 /// of an image or a video only, since a page or drawing served from this
 /// origin would run with the reader's session.
-pub async fn view(app: &Arc<App>, req: Req, id: String) -> Result<Reply, Reply> {
-    let root = project(app, id).await?;
+pub async fn view(app: &Arc<App>, req: Req, session: Option<String>) -> Result<Reply, Reply> {
+    let root = root(app, &req, session).await?;
     Ok(app
         .blocking(move |_| {
             // Opening a pipe or a device waits for a writer, which may never come.
@@ -311,8 +334,8 @@ pub async fn view(app: &Arc<App>, req: Req, id: String) -> Result<Reply, Reply> 
 }
 
 /// One folder of the project.
-pub async fn folder(app: &Arc<App>, req: Req, id: String) -> Result<Reply, Reply> {
-    let root = project(app, id).await?;
+pub async fn folder(app: &Arc<App>, req: Req, session: Option<String>) -> Result<Reply, Reply> {
+    let root = root(app, &req, session).await?;
     let asked = req.query("path");
     Ok(app
         .blocking(move |_| match tools::list_dir(&root, &asked) {
@@ -338,8 +361,13 @@ pub async fn folder(app: &Arc<App>, req: Req, id: String) -> Result<Reply, Reply
 }
 
 /// Acts on a path of the project through the desktop of this machine.
-pub async fn action(app: &Arc<App>, req: Req, id: String, action: String) -> Result<Reply, Reply> {
-    let root = project(app, id).await?;
+pub async fn action(
+    app: &Arc<App>,
+    req: Req,
+    session: Option<String>,
+    action: String,
+) -> Result<Reply, Reply> {
+    let root = root(app, &req, session).await?;
     let refuse = |status, message: String| Err(reply::error(status, message));
     if !matches!(action.as_str(), "reveal" | "copy" | "open") {
         return refuse(

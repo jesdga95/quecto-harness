@@ -63,6 +63,11 @@ async fn dispatch(app: &Arc<App>, req: Req, method: &str, path: &[&str]) -> Resu
         ("PUT", ["projects"]) => projects::reorder(app, req).await?,
         ("DELETE", ["projects"]) => projects::remove(app, req).await?,
         ("GET", ["projects", "files"]) => projects::files(app, req).await,
+        ("GET", ["projects", "dir"]) => files::folder(app, req, None).await?,
+        ("GET", ["projects", "file"]) => files::view(app, req, None).await?,
+        ("POST", ["projects", "files", action]) => {
+            files::action(app, req, None, own(action)).await?
+        }
         ("GET", ["allowlist"]) => projects::allowlist(app, req).await,
         ("DELETE", ["allowlist"]) => projects::remove_rule(app, req).await?,
 
@@ -90,10 +95,10 @@ async fn dispatch(app: &Arc<App>, req: Req, method: &str, path: &[&str]) -> Resu
         ("POST", ["sessions", id, "calls", call, action]) => {
             sessions::shell_action(app, own(id), own(call), own(action)).await
         }
-        ("GET", ["sessions", id, "file"]) => files::view(app, req, own(id)).await?,
-        ("GET", ["sessions", id, "dir"]) => files::folder(app, req, own(id)).await?,
+        ("GET", ["sessions", id, "file"]) => files::view(app, req, Some(own(id))).await?,
+        ("GET", ["sessions", id, "dir"]) => files::folder(app, req, Some(own(id))).await?,
         ("POST", ["sessions", id, "files", action]) => {
-            files::action(app, req, own(id), own(action)).await?
+            files::action(app, req, Some(own(id)), own(action)).await?
         }
         ("PUT", ["sessions", id, "mode"]) => sessions::mode(app, req, own(id)).await?,
         ("PUT", ["sessions", id, "effort"]) => sessions::effort(app, req, own(id)).await?,

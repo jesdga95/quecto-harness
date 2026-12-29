@@ -198,6 +198,9 @@ fn check(method: &str, path: &str, body: &[u8]) -> Option<Option<String>> {
         ("POST", ["fs", "paste"]) => roundtrip::<p::PasteReply>(body),
         (_, ["projects"]) => roundtrip::<p::Projects>(body),
         ("GET", ["projects", "files"]) => roundtrip::<p::FoundFiles>(body),
+        ("GET", ["projects", "file"]) => roundtrip::<p::ProjectFile>(body),
+        ("GET", ["projects", "dir"]) => roundtrip::<p::ProjectDir>(body),
+        (_, ["projects", "files", _]) => roundtrip::<p::OkReply>(body),
         ("GET", ["git"]) => roundtrip::<p::Git>(body),
         ("GET", ["git", "log"]) => roundtrip::<p::GitLog>(body),
         ("GET", ["git", "show"]) => roundtrip::<p::GitShow>(body),
@@ -297,7 +300,7 @@ fn against_the_go_server() {
     let fake = model.url.clone();
     let config = json!({
         "agents": [{"id": "agt_fake", "name": "Fake", "url": fake, "protocol": "chat", "model": "test-model"}],
-        "agent": "agt_fake", "permissions": "ask", "projects": [project], "background_after_s": 30,
+        "agent": "agt_fake", "permissions": "ask", "projects": [project.clone()], "background_after_s": 30,
     });
     std::fs::write(home.join("config.json"), config.to_string()).expect("config");
 
@@ -522,25 +525,25 @@ fn against_the_go_server() {
     println!("Rows after the turn: {kinds:?}");
 
     assert_eq!(
-        block_on(client.read_file(&id, "made.txt"))
+        block_on(client.read_file(&project, "made.txt"))
             .expect("read")
             .content,
         "line one\nline two \u{1F600}\n"
     );
     assert!(
-        block_on(client.list_dir(&id, ""))
+        block_on(client.list_dir(&project, ""))
             .expect("dir")
             .entries
             .iter()
             .any(|e| e.name == "made.txt")
     );
     assert!(
-        !block_on(client.file_bytes(&id, "dot.png"))
+        !block_on(client.file_bytes(&project, "dot.png"))
             .expect("bytes")
             .body
             .is_empty()
     );
-    assert!(block_on(client.file_action(&id, "no-such-file", FileAction::Reveal)).is_err());
+    assert!(block_on(client.file_action(&project, "no-such-file", FileAction::Reveal)).is_err());
     assert!(
         block_on(client.list_allowlist(&project))
             .expect("allowlist")

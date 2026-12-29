@@ -646,7 +646,27 @@
      ]
     }
    },
+   "GET /api/projects/dir": {
+    "body": {
+     "root": "/Users/demo/Projects/quecto-harness",
+     "path": "",
+     "entries": [
+      {
+       "name": "hub.go",
+       "bytes": 120
+      }
+     ]
+    }
+   },
    "GET /api/sessions/sess_a/file": {
+    "body": {
+     "path": "hub.go",
+     "kind": "text",
+     "bytes": 120,
+     "content": "package server\n\n// Hub fans events out.\ntype Hub struct {\n\tsubs map[string][]chan Event\n}\n"
+    }
+   },
+   "GET /api/projects/file": {
     "body": {
      "path": "hub.go",
      "kind": "text",

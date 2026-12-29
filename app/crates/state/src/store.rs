@@ -1712,19 +1712,21 @@ impl Store {
         });
     }
 
+    /// Browses the project, with a conversation open or not, since the panel
+    /// reads a project before its first message.
     pub fn browse(&self, path: String, cx: &mut App) {
         Self::edit(&self.dock, cx, |d| {
             d.show_section(Section::Files);
             d.artifact_id.clear();
         });
-        let id = self.session.read(cx).id.clone();
-        if id.is_empty() {
+        let project = self.app.read(cx).project_path.clone();
+        if project.is_empty() {
             return;
         }
         self.spawn(cx, move |store, cx| async move {
-            let got = store.client.list_dir(&id, &path).await;
+            let got = store.client.list_dir(&project, &path).await;
             cx.update(|cx| {
-                if store.session.read(cx).id != id {
+                if store.app.read(cx).project_path != project {
                     return;
                 }
                 Self::edit(&store.dock, cx, |d| match got {
@@ -1758,15 +1760,15 @@ impl Store {
     }
 
     fn read_file(&self, raw: &str, loud: bool, open: Option<i64>, cx: &mut App) {
-        let id = self.session.read(cx).id.clone();
-        if id.is_empty() {
+        let project = self.app.read(cx).project_path.clone();
+        if project.is_empty() {
             return;
         }
-        let path = in_project(raw, &self.app.read(cx).project_path);
+        let path = in_project(raw, &project);
         self.spawn(cx, move |store, cx| async move {
-            let got = store.client.read_file(&id, &path).await;
+            let got = store.client.read_file(&project, &path).await;
             cx.update(|cx| {
-                if store.session.read(cx).id != id {
+                if store.app.read(cx).project_path != project {
                     return;
                 }
                 match got {
